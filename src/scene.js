@@ -5,7 +5,7 @@ import { makeMob, animateMob } from "./mob-art.js?v=14";
 import { makeAtlasTower } from "./tower-art.js?v=14";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=14";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool, routePassCounts, rangeCells, elementInfo } from "./logic.js?v=14";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo } from "./logic.js?v=14";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -23,18 +23,19 @@ function labelTexture(text) {
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
 // A small camera-facing crafting rune, rendered above an eligible defender.
-function bindRuneTexture() {
-  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
-  const ctx=canvas.getContext("2d");
-  const glow=ctx.createRadialGradient(64,64,12,64,64,62);
-  glow.addColorStop(0,"#f8d27d80");glow.addColorStop(1,"#f8d27d00");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
-  ctx.beginPath();ctx.arc(64,64,40,0,Math.PI*2);ctx.fillStyle="#403321";ctx.fill();
-  ctx.lineWidth=5;ctx.strokeStyle="#ffe5a2";ctx.stroke();
-  // Interlocking diamonds indicate a compatible combination.
-  ctx.lineJoin="round";ctx.lineWidth=6;ctx.strokeStyle="#ffe5a2";
-  for(const x of [51,77]) {
-    ctx.beginPath();ctx.moveTo(x,43);ctx.lineTo(x+21,64);ctx.lineTo(x,85);ctx.lineTo(x-21,64);ctx.closePath();ctx.stroke();
+function bindRuneTexture(hint) {
+  const canvas=document.createElement("canvas");canvas.width=160;canvas.height=160;
+  const ctx=canvas.getContext("2d"),color=hint.color;
+  const glow=ctx.createRadialGradient(80,80,24,80,80,79);
+  glow.addColorStop(0,color+"80");glow.addColorStop(1,color+"00");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,160,160);
+  ctx.beginPath();ctx.arc(80,80,57,0,Math.PI*2);ctx.fillStyle="#182331";ctx.fill();
+  ctx.lineWidth=6;ctx.strokeStyle=color;ctx.stroke();
+  ctx.fillStyle=color;ctx.font="bold 39px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(hint.multi?"✳":hint.codes[0],80,hint.multi?61:80);
+  if(hint.multi){
+    ctx.font="bold 21px system-ui";
+    ctx.fillText(hint.codes.length>3?hint.codes.slice(0,2).join("·")+"+":hint.codes.join("·"),80,103);
   }
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
 }
@@ -94,7 +95,7 @@ export class AtlasScene {
     this.objects=group();this.scene.add(this.objects);this.towerObjects=new Map();
     this.bindMarkers=group();this.scene.add(this.bindMarkers);
     this.bindMarkerMap=new Map();this.bindSignature="";
-    this.bindTexture=bindRuneTexture();
+
     this.reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
     this.enemyObjects=group();this.scene.add(this.enemyObjects);this.enemyMap=new Map();
     this.mobRing=new THREE.Mesh(new THREE.RingGeometry(.35,.46,24),new THREE.MeshBasicMaterial({color:0xffdb87,side:THREE.DoubleSide}));
@@ -238,19 +239,23 @@ export class AtlasScene {
     const key=game.phase+":"+pool.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|")+":selected:"+game.selectedTowers.join(",");
     if(key===this.bindSignature)return;
     this.bindSignature=key;
-    const ids=bindingMarkerIds(game);
+    const hints=bindingMarkerGroups(game);
     for(const [id,marker] of this.bindMarkerMap){
-      if(ids.has(id))continue;
-      this.bindMarkers.remove(marker);marker.material.dispose();this.bindMarkerMap.delete(id);
+      if(hints.has(id))continue;
+      this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();this.bindMarkerMap.delete(id);
     }
     for(const tower of pool){
-      if(!ids.has(tower.id))continue;
+      const hint=hints.get(tower.id);if(!hint)continue;
+      const hintKey=JSON.stringify(hint);
       let marker=this.bindMarkerMap.get(tower.id);
       if(!marker){
-        marker=new THREE.Sprite(new THREE.SpriteMaterial({map:this.bindTexture,transparent:true,depthTest:false,depthWrite:false}));
+        marker=new THREE.Sprite(new THREE.SpriteMaterial({map:bindRuneTexture(hint),transparent:true,depthTest:false,depthWrite:false}));
         marker.renderOrder=5;
         this.bindMarkers.add(marker);this.bindMarkerMap.set(tower.id,marker);
+      }else if(marker.userData.hintKey!==hintKey){
+        marker.material.map.dispose();marker.material.map=bindRuneTexture(hint);marker.material.needsUpdate=true;
       }
+      marker.userData.hintKey=hintKey;
       marker.userData.tile={x:tower.x,z:tower.z};
       marker.userData.baseY=tower.stage>=2?2.65:tower.crafted?2.05:1.92;
       marker.userData.phase=tower.id*.7;
@@ -270,7 +275,7 @@ export class AtlasScene {
   attach(game) {
     this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
-    for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.dispose();}
+    for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();}
     this.bindMarkerMap.clear();this.setPlacementPreview(null);this.update(game);
   }
   update(game) {

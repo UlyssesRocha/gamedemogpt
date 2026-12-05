@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -111,4 +111,29 @@ test("demolition is prohibited during combat",()=>{
   g.phase="combat";
   assert.match(demolishTile(g,6,1),/Only older/);
   assert.ok(g.walls.has("6,1"));
+});
+
+test("contextual recipe guide highlights retained glass and missing ember",()=>{
+  const g=createGame(()=>.76);
+  g.hand=["glass","paper","paper","paper","paper"];
+  g.towers=[{id:1,type:"glass",x:1,z:1}];
+  const entries=recipeGuide(g,"glass");
+  assert.equal(entries.length,1);
+  assert.equal(entries[0].recipe.name,"Light Lens");
+  assert.equal(entries[0].ingredients.find(i=>i.type==="glass").status,"owned");
+  assert.equal(entries[0].ingredients.find(i=>i.type==="ember").status,"missing");
+  assert.equal(entries[0].canBind,false);
+});
+test("unkept ingredients are candidates, not bindable defenders",()=>{
+  const g=createGame(()=>0);
+  g.hand=["glass","ember","paper","paper","paper"];
+  const entry=recipeGuide(g,"glass")[0];
+  assert.equal(entry.owned,0);
+  assert.ok(entry.ingredients.every(i=>i.status==="candidate"));
+  assert.equal(entry.available,false);
+  g.towers=[{id:1,type:"glass",x:1,z:1},{id:2,type:"ember",x:2,z:1}];
+  assert.equal(recipeGuide(g,"glass")[0].available,true);
+  assert.equal(recipeGuide(g,"glass")[0].canBind,false);
+  g.phase="ready";
+  assert.equal(recipeGuide(g,"glass")[0].canBind,true);
 });

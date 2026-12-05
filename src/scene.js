@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=13";
-import { makeMob, animateMob } from "./mob-art.js?v=13";
-import { makeAtlasTower } from "./tower-art.js?v=13";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=13";
+import { towerIdentity } from "./tower-identity.js?v=14";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=14";
+import { makeMob, animateMob } from "./mob-art.js?v=14";
+import { makeAtlasTower } from "./tower-art.js?v=14";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=14";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool, routePassCounts } from "./logic.js?v=13";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool, routePassCounts, rangeCells, elementInfo } from "./logic.js?v=14";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -100,6 +101,7 @@ export class AtlasScene {
     this.mobRing.rotation.x=-Math.PI/2;this.mobRing.visible=false;this.scene.add(this.mobRing);
     this.fx=group();this.scene.add(this.fx);this.attacks=new AttackEffects(this.fx);
     this.pathGroup=group();this.scene.add(this.pathGroup);
+    this.rangeGroup=group();this.scene.add(this.rangeGroup);this.rangeKey=null;
     this.showPath=true;this.previewRoute=null;this.routeKey="";
     this.hover=null;this.placementPreview=null;this.previewObjects=group();this.scene.add(this.previewObjects);
     this.hoverBox=box(.98,.035,.98,0x50e1bc);
@@ -201,7 +203,7 @@ export class AtlasScene {
     const rect=this.canvas.getBoundingClientRect();
     const coords=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));
     this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(coords,this.camera);
-    const targets=this.game?.phase==="combat"?this.enemyObjects.children:[...this.objects.children,...this.bindMarkers.children];
+    const targets=this.game?.phase==="combat"?[...this.enemyObjects.children,...this.towerObjects.values()]:[...this.objects.children,...this.bindMarkers.children];
     const hit=this.raycaster.intersectObjects(targets,true)[0];
     if(hit){
       let node=hit.object;
@@ -228,7 +230,7 @@ export class AtlasScene {
         this.previewObjects.add(ghost);
       }
     }
-    this.updateRoute();
+    this.updateRoute();this.updateRange();
   }
   syncBindMarkers(game) {
     // Re-evaluate only when the crafting phase or retained roster changes.
@@ -266,7 +268,7 @@ export class AtlasScene {
     }
   }
   attach(game) {
-    this.game=game;this.signature="";this.bindSignature="";this.attacks.clear();
+    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
     for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.dispose();}
     this.bindMarkerMap.clear();this.setPlacementPreview(null);this.update(game);
@@ -299,14 +301,49 @@ export class AtlasScene {
       this.enemyObjects.remove(obj);this.enemyMap.delete(id);
       obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
     }
-    const mob=game.phase==="combat"?(game.enemies.find(e=>e.id===game.inspectedMob)||
+    const mob=game.phase==="combat"&&!game.inspectedTile?(game.enemies.find(e=>e.id===game.inspectedMob)||
       game.enemies.reduce((best,e)=>!best||e.progress>best.progress?e:best,null)):null;
     this.mobRing.visible=!!mob;
     if(mob)this.mobRing.position.set(mob.x-8,.12,mob.z-8);
     this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now)=>{
       const tower=this.towerObjects.get(id);if(tower)tower.userData.firedAt=now;
     });
-    this.updateRoute();
+    this.updateRoute();this.updateRange();
+  }
+  updateRange(){
+    const g=this.game;if(!g)return;
+    const cell=g.inspectedTile;
+    const piece=cell&&[...g.towers,...g.placements].find(t=>t.x===cell.x&&t.z===cell.z);
+    const pending=this.placementPreview;
+    const chosen=piece??(pending?.valid&&g.phase==="place"?pending:null);
+    const stats=chosen&&elementInfo(chosen.type);
+    const tower=chosen&&stats?{...stats,...chosen}:null;
+    const key=tower?[tower.x,tower.z,tower.type,tower.range].join(":"):"none";
+    if(key===this.rangeKey)return;
+    this.rangeKey=key;disposeChildren(this.rangeGroup);
+    if(!tower)return;
+    const color=towerIdentity(tower.type,stats).color;
+    // Outline each tile without obscuring route heat; the circle shows continuous reach.
+    const points=[];
+    for(const {x,z} of rangeCells(tower)){
+      const a=x-8,b=z-8,h=.094,d=.445;
+      for(const [u,v] of [[[a-d,b-d],[a+d,b-d]],[[a+d,b-d],[a+d,b+d]],[[a+d,b+d],[a-d,b+d]],[[a-d,b+d],[a-d,b-d]]]){
+        points.push(new THREE.Vector3(u[0],h,u[1]),new THREE.Vector3(v[0],h,v[1]));
+      }
+    }
+    if(points.length){
+      const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x168a9c,transparent:true,opacity:.95,depthWrite:false}));
+      lines.renderOrder=3;this.rangeGroup.add(lines);
+    }
+    const circle=[];
+    for(let i=0;i<=96;i++){
+      const a=i/96*Math.PI*2;
+      circle.push(new THREE.Vector3(tower.x-8+Math.cos(a)*tower.range,.115,tower.z-8+Math.sin(a)*tower.range));
+    }
+    const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(circle),new THREE.LineBasicMaterial({color:0x177e90,transparent:true,opacity:.8,depthWrite:false}));
+    edge.renderOrder=3;this.rangeGroup.add(edge);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.48,32),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,depthWrite:false}));
+    ring.rotation.x=-Math.PI/2;ring.position.set(tower.x-8,.15,tower.z-8);this.rangeGroup.add(ring);
   }
   updateRoute() {
     if(!this.game)return;

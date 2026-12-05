@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool } from "./logic.js?v=9";
-import { AtlasScene } from "./scene.js?v=9";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions } from "./logic.js?v=10";
+import { AtlasScene } from "./scene.js?v=10";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -178,9 +178,9 @@ function renderInspector(){
     const removable=canDemolish(game,x,z);
     if(piece){
       const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
-      const bindable=bindableTowerIds(game).has(piece.id);
+      const bindable=bindingOptions(game,piece.id).length>0;
       const mat=piece.crafted?piece:MATERIALS[piece.type];
-      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Tap another marked compatible new piece to bind.":game.phase==="choose"?"No compatible new partner. Clear to see other bindings, or Keep.":"Placed this round · "+game.used.length+"/5 placed";
+      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Press Bind to choose a partner, or tap another marked piece.":game.phase==="choose"?"No compatible new partner. Clear to see other bindings, or Keep.":"Placed this round · "+game.used.length+"/5 placed";
       inspect(mat.name,bindable?"Bindable · New":piece.crafted?"Upgraded · New":"New element",towerDetail(mat),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
@@ -218,11 +218,15 @@ function renderUI(){
   $("draw").hidden=game.phase!=="place";
   const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
   const tile=game.inspectedTile;
+  const options=select.length===1?bindingOptions(game,select[0].id):[];
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
   $("cancelPreview").hidden=!build()||!(pending||tile||drawInspected||select.length||game.selectedPlaced!=null);
   $("keep").hidden=game.phase!=="choose"||game.selectedPlaced==null;$("keep").disabled=game.selectedPlaced==null;
-  $("combine").hidden=!["choose","ready"].includes(game.phase)||!recipe;$("combine").disabled=!recipe;
+  $("combine").hidden=!recipe&&!options.length;
+  $("combine").disabled=!recipe&&!options.length;
+  $("combine").textContent=recipe?"Bind now":"Bind ("+options.length+")";
+  $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" compatible partners");
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=game.phase!=="ready";$("seal").disabled=game.phase!=="ready";
   $("retry").hidden=game.phase!=="gameover";
@@ -303,15 +307,37 @@ $("keep").onclick=()=>{
   const err=keepElement(game,game.selectedPlaced);if(err){toast(err);return;}
   shownPhase=game.phase;clearSelection();scene.update(game);renderUI();
 };
-$("combine").onclick=()=>{
-  if(game.selectedTowers.length!==2)return;
-  const err=combine(game,...game.selectedTowers);if(err){toast(err);return;}
+function executeBinding(sourceId,partnerId){
+  const err=combine(game,sourceId,partnerId);if(err){toast(err);return;}
   if(game.phase==="choose"){
     const result=game.placements.find(p=>p.id===game.selectedPlaced);
     game.inspectedTile=result?{x:result.x,z:result.z}:null;
     toast(game.message);
   }else clearSelection();
   scene.update(game);renderUI();
+}
+function openBindingOptions(source){
+  const options=bindingOptions(game,source.id);
+  if(!options.length){toast("No compatible partner in this phase.");return;}
+  const name=source.name||MATERIALS[source.type]?.name||source.type;
+  $("bindTitle").textContent="Bind "+name;
+  $("bindChoices").replaceChildren(...options.map(({partner,recipe})=>{
+    const button=makeNode("button","bind-choice");
+    const label=makeNode("span","",name+" + "+(partner.name||MATERIALS[partner.type]?.name||partner.type));
+    const outcome=makeNode("strong","","→ "+recipe.name);
+    button.append(label,outcome,makeNode("small","","Partner tile "+(partner.x+1)+", "+(partner.z+1)+" · "+towerDetail(recipe)));
+    button.onclick=()=>{
+      if(!bindingOptions(game,source.id).some(o=>o.partner.id===partner.id)){toast("This pair is no longer available.");$("bindDialog").close();renderUI();return;}
+      $("bindDialog").close();executeBinding(source.id,partner.id);
+    };
+    return button;
+  }));
+  $("bindDialog").showModal();
+}
+$("combine").onclick=()=>{
+  const selected=chosenTowers();
+  if(selected.length===2)executeBinding(selected[0].id,selected[1].id);
+  else if(selected.length===1)openBindingOptions(selected[0]);
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
@@ -358,6 +384,7 @@ document.addEventListener("keydown",e=>{
     case "p":$("path").click();break;
     case "enter":
       if(game.phase==="place")confirmPlacement();
+      else if(game.phase==="ready"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();
       else if(game.phase==="ready")$("seal").click();
       else if(game.phase==="choose"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();
       else if(game.phase==="choose"&&game.selectedPlaced!=null)$("keep").click();

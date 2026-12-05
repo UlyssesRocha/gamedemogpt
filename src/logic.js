@@ -83,6 +83,8 @@ export function calculateRoute(game, extra = null) {
 const randomMaterial = rng => Object.keys(MATERIALS)[Math.min(7, Math.floor(rng() * 8))];
 let nextId=0;
 function newHand(game, rng) {
+  // Only pre-existing tiles are removable this round, not the five new placements.
+  game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
   game.hand = Array.from({length:5}, () => randomMaterial(rng));
   game.used = [];
   game.placements = [];
@@ -137,6 +139,27 @@ export function keepElement(game, pieceId) {
   game.message="Element kept. Combine two compatible defenders or Seal the Page.";
   return null;
 }
+export function canDemolish(game,x,z) {
+  const key=keyOf(x,z);
+  return ["place","choose","ready"].includes(game.phase)
+    && inside(x,z) && !protectedTile(x,z)
+    && game.olderTiles?.has(key)
+    && (game.walls.has(key)||game.towers.some(t=>t.x===x&&t.z===z));
+}
+export function demolishTile(game,x,z) {
+  if(!canDemolish(game,x,z))return "Only older barriers and defenders can be removed during building.";
+  const key=keyOf(x,z);
+  const oldTower=game.towers.find(t=>t.x===x&&t.z===z);
+  game.walls.delete(key);
+  if(oldTower){
+    game.towers=game.towers.filter(t=>t.id!==oldTower.id);
+    game.selectedTowers=game.selectedTowers.filter(id=>id!==oldTower.id);
+  }
+  game.olderTiles.delete(key);
+  game.route=calculateRoute(game);
+  game.message=(oldTower?oldTower.name:"Paper barrier")+" removed.";
+  return null;
+}
 export function findRecipe(a,b) {
   return RECIPES.find(r => (r.a===a && r.b===b)||(r.a===b && r.b===a)) ?? null;
 }
@@ -148,6 +171,9 @@ export function combine(game,idA,idB) {
   if (!recipe) return "No two-element recipe exists for this pair yet.";
   game.towers=game.towers.filter(t=>t.id!==idA && t.id!==idB);
   game.walls.add(keyOf(b.x,b.z));
+  // The result and its consumed tile are new this round.
+  game.olderTiles.delete(keyOf(a.x,a.z));
+  game.olderTiles.delete(keyOf(b.x,b.z));
   game.towers.push({ id:++nextId,x:a.x,z:a.z,type:recipe.id,name:recipe.name,color:0xe4c67d,
     damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true });
   game.selectedTowers=[];

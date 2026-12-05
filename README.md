@@ -87,3 +87,8 @@ Copyright: This implementation is an original prototype; it does not include cop
 - The existing 90° buttons and Q/E shortcuts orbit smoothly around the current camera focus over 380 ms, preserving zoom and elevation. The board and all gameplay coordinates remain stationary.
 - Repeated presses queue up to four additional net quarter-turns. Map tapping, panning and zooming are temporarily disabled during a turn; combat continues. Fit Board cancels the animation and restores the default view.
 - The animation respects the system's reduced-motion preference.
+
+## Prototype v0.7 — binding indicators
+
+- Retained defenders with a compatible partner display a floating, pulsing gold double-diamond rune during the ready phase. Tap the rune or defender to select it. All eligible partners are marked, regardless of camera angle.
+- Indicators disappear immediately when binding is unavailable, including combat, demolition of the only partner, and consumption of ingredients. The inspector labels eligible defenders Bindable. Reduced-motion preferences disable pulsing while preserving the rune.

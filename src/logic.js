@@ -324,9 +324,22 @@ export function beginNextWave(game,rng=Math.random) {
   game.wave++;
   newHand(game,rng);
 }
+// Cosmetic rotation across the entire match. No variant changes combat stats.
+export const MOB_TYPES=[
+  {id:"blot",name:"Ink Blot"},
+  {id:"crawler",name:"Blot Crawler"},
+  {id:"wisp",name:"Ink Wisp"},
+  {id:"scarab",name:"Paper Scarab"},
+  {id:"serpent",name:"Stain Serpent"}
+];
+export function mobTypeFor(sequence){
+  return MOB_TYPES[((sequence%MOB_TYPES.length)+MOB_TYPES.length)%MOB_TYPES.length];
+}
 function spawnEnemy(game) {
   const {hp,speed}=waveStats(game.wave);
-  game.enemies.push({id:++nextId,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,
+  const variant=mobTypeFor(game.spawnSequence??0);
+  game.spawnSequence=(game.spawnSequence??0)+1;
+  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,
     speed,slow:0,dot:0});
   game.spawned++;
 }

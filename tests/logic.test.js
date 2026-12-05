@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -212,4 +212,39 @@ test("temporary and retained binding pools cannot mix",()=>{
   assert.equal(keepElement(g,id),null);
   assert.equal(bindingPool(g),g.towers);
   assert.equal(bindableTowerIds(g).size,3);
+});
+
+test("only compatible pieces animate; selecting a piece narrows the markers to its partners",()=>{
+  const g=createGame(()=>0);
+  g.hand=["glass","ember","ink","wax","glass"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const [glass,ember,ink,wax,glass2]=g.placements;
+  const sorted=()=>[...bindingMarkerIds(g)].sort((a,b)=>a-b);
+  const ids=(...pieces)=>pieces.map(t=>t.id).sort((a,b)=>a-b);
+  assert.deepEqual(sorted(),ids(glass,ember,ink,wax,glass2));
+  g.selectedTowers=[glass.id];
+  assert.deepEqual(sorted(),ids(glass,ember));
+  g.selectedTowers=[ember.id];
+  assert.deepEqual(sorted(),ids(glass,ember,glass2));
+  g.selectedTowers=[ember.id,glass2.id];
+  assert.deepEqual(sorted(),ids(ember,glass2));
+  g.selectedTowers=[ember.id,ink.id];
+  assert.equal(bindingMarkerIds(g).size,0);
+  g.selectedTowers=[];
+  assert.equal(bindingMarkerIds(g).size,5);
+});
+test("isolated temporary pieces and older partners cannot generate markers",()=>{
+  const g=createGame(()=>0);
+  g.towers=[{id:900,type:"feather",x:1,z:1}];
+  g.hand=["glass","ember","thread","thread","thread"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const [glass,ember,thread]=g.placements;
+  assert.deepEqual([...bindingMarkerIds(g)].sort((a,b)=>a-b),[glass.id,ember.id]);
+  g.selectedTowers=[thread.id];
+  assert.equal(bindingMarkerIds(g).size,0);
+  g.selectedTowers=[glass.id,ember.id];
+  assert.equal(combine(g,glass.id,ember.id),null);
+  assert.equal(bindingMarkerIds(g).size,0);
+  g.selectedTowers=[];
+  assert.equal(bindingMarkerIds(g).size,0);
 });

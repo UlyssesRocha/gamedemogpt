@@ -1,29 +1,72 @@
-# Game Demo GPT
+# Mazequill — The Living Atlas
 
-This repository is connected to ChatGPT through GitHub.
+**Playable single-player browser prototype** (working title; brand/domain not yet cleared).
 
-## Connection test
+The game combines Gem TD–style maze construction with a miniature parchment-and-origami world. The actual gameplay is **solo** in this version, while three static opponent panels preview the future four-player Race layout. **There is no opponent AI or multiplayer server yet.**
 
-- Test date: 2026-11-30
-- Purpose: Verify that ChatGPT can create files and commit changes to this repository.
-- Status: Test README created through the GitHub integration.
+## Play locally on Windows
 
-## Planned game
+1. Install [Node.js LTS](https://nodejs.org/).
+2. Open this repository in VS Code or a terminal.
+3. Run `npm start` (no `npm install` required for this version).
+4. Open **http://localhost:8000** in Chrome, Edge or another modern browser.
 
-A browser-based, four-player competitive maze tower defense game inspired by Gem TD Race.
+The browser needs internet access to load the pinned Three.js module from jsDelivr. No build tools, database or online account is required to play locally.
 
-- Four independent 17 × 17 player maps
-- Five ordered checkpoints per map
-- Randomly generated building elements
-- Combination-based defensive structures
-- Player-built monster mazes
-- Shared waves triggered by the first player to finish building
-- Low-poly 3D diorama presentation with horizontal 90° camera orbit
+To run the logic tests: `npm test`.
 
-## Technology under consideration
+## How to play
 
-- Three.js for browser rendering
-- Colyseus and Node.js for authoritative multiplayer
-- GitHub for version control
+1. **Place 5** randomly drawn Atlas elements on empty cells of the 17×17 board. Select a card, then click a cell. An invalid placement that blocks the monster path is rejected.
+2. **Keep 1** by selecting any of the five new elements on the board (or in the selection row), then choosing **Keep selected**.
+3. The **other 4** are converted to inert folded-paper maze barriers.
+4. Across subsequent rounds, keep different basic elements. Select two existing defenders and **Bind** them if the Atlas Codex has a valid recipe. One tile becomes the crafted tower; the second remains blocked by a paper barrier.
+5. Choose **Seal the Page** to trigger a monster wave. Ink creatures must travel **Start → seals 1, 2, 3, 4, 5 → Exit**. Towers attack automatically. Keep your Page Integrity above zero.
 
-> This is a connection test and initial project outline, not a playable implementation.
+Controls:
+- **Left click/tap:** Select/put down an Atlas element or defender.
+- **Q/E** or top rotation buttons: Rotate the **camera horizontally** in 90° steps, leaving the map and towers stationary.
+- **Mouse wheel or pinch:** Zoom.
+- **Right-mouse drag or two-finger drag:** Pan.
+- **R:** Reset the camera.
+- **P:** Toggle monster path preview.
+- **Enter:** Start the wave, when building is finished.
+
+## Current prototype scope
+
+- 17×17 playable grid, **five ordered checkpoints**, start and exit.
+- Four-directional shortest-path routing with validation for every placement.
+- **Eight starter elements**: Paper, Ink, Ember, Wax, Compass, Thread, Glass, Feather.
+- Place five per wave, retain one, convert four to walls.
+- **Ten initial two-element crafted recipes** in the Atlas Codex.
+- Local waves, basic target selection, simple damage/status effects, lives, kills and automatic progression.
+- Original **procedural geometric models** in Three.js (temporary art), parchment-inspired UI, 90° horizontal orbiting orthographic camera.
+- **Three mock opponent panels**, purely visual, no opponent simulation.
+- Responsive layout; desktop and touch devices can be tested.
+
+## What is NOT implemented yet
+
+- Real online multiplayer, player accounts, synchronized Race behavior or server authority.
+- The full 6-grade element-quality system or the planned 47 crafted towers.
+- Dedicated asset pipeline, finished illustrations/models, sound, advanced enemy diversity, persistent progression, gameplay economy or recipe balance.
+- Production-ready UI / performance tuning or browser-device testing.
+
+## Next iteration priorities
+
+1. Test and refine maze layout and checkpoint coordinates, path visibility and tower range.
+2. Improve moment-to-moment placement and keeping/combination interactions.
+3. Introduce craftsmanship grades, first advanced recipes, enemy varieties and better balance.
+4. Replace placeholder procedural meshes with authored assets after the art direction is settled.
+5. Add Colyseus-based four-player Race multiplayer after the solo mechanics are proven.
+
+## GitHub Pages
+
+This is a static-site-friendly project: `index.html`, `style.css`, and `src/` can be hosted directly from the **main branch / root** without building assets. In GitHub, open **Settings → Pages → Deploy from a branch → main / (root) → Save**. Availability of Pages hosting for a **private** repository depends on your GitHub account/organization plan and configuration. If the Pages section doesn't permit the configuration, use another static host or adjust visibility only if you're comfortable publishing the repository.
+
+GitHub Pages does not run `server.mjs`; that Node file is only for local development. The production browser site loads the same static files.
+
+## Game design reference
+
+See [docs/atlas-elements-and-combinations.md](docs/atlas-elements-and-combinations.md) for the agreed 8-element foundation and proposed 95-variant expansion target. Prototype recipes are provisional and intentionally simpler than the long-term design.
+
+Copyright: This implementation is an original prototype; it does not include copied art or code from Gem TD or Isle of Arrows.

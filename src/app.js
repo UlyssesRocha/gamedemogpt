@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide } from "./logic.js?v=6";
-import { AtlasScene } from "./scene.js?v=6";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds } from "./logic.js?v=7";
+import { AtlasScene } from "./scene.js?v=7";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -179,7 +179,7 @@ function renderInspector(){
     if(tower){
       const select=chosenTowers();
       const recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
-      inspect(tower.name,removable?"Older defender":"Defender",towerDetail(tower),
+      inspect(tower.name,bindableTowerIds(game).has(tower.id)?"Bindable":removable?"Older defender":"Defender",towerDetail(tower),
         recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(game.phase==="ready"?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
     }
     if(game.walls.has(keyOf(x,z))){

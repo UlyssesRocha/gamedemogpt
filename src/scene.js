@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=10";
+import { makeAtlasTower } from "./tower-art.js?v=11";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=11";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool } from "./logic.js?v=10";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool } from "./logic.js?v=11";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -41,44 +42,7 @@ function makeWall() {
   return g;
 }
 function makeTower(t) {
-  const g=group(),type=t.type, color=t.color??MATERIALS[type]?.color??0xd7b66e;
-  const plinth=cylinder(.40,.45,.22,0x6e6863,6);plinth.position.y=.14;g.add(plinth);
-  const edge=cylinder(.34,.38,.06,0xd4b574,8);edge.position.y=.29;g.add(edge);
-  if(t.crafted) {
-    const tower=cylinder(.28,.34,.54,0xf2dfb2,6);tower.position.y=.57;g.add(tower);
-    const upper=cone(.43,.54,color,5);upper.position.y=1.09;g.add(upper);
-    const orb=sphere(.16,0xffedd2);orb.position.y=1.43;g.add(orb);
-  } else if(type==="paper") {
-    const c=cone(.37,.79,color,3);c.rotation.z=.17;c.position.y=.72;g.add(c);
-    const page=box(.52,.025,.4,0xfff0cd);page.rotation.y=.6;page.position.y=.38;g.add(page);
-  } else if(type==="ink") {
-    const bottle=cylinder(.28,.32,.53,0x343454,7);bottle.position.y=.59;g.add(bottle);
-    const lip=cylinder(.23,.23,.10,0xbfac8c);lip.position.y=.88;g.add(lip);
-    const drop=sphere(.2,0x7861bb);drop.position.y=1.06;g.add(drop);
-  } else if(type==="ember") {
-    const brazier=cylinder(.31,.25,.18,0xa87d54);brazier.position.y=.42;g.add(brazier);
-    const flame=cone(.27,.62,color,5);flame.position.y=.79;g.add(flame);
-    const inner=cone(.12,.39,0xffefad,5);inner.position.y=.79;g.add(inner);
-  } else if(type==="wax") {
-    const seal=cylinder(.31,.31,.34,color,10);seal.position.y=.56;g.add(seal);
-    const stamp=cone(.22,.22,0xe6ac88,6);stamp.position.y=.85;g.add(stamp);
-  } else if(type==="compass") {
-    const disk=cylinder(.32,.32,.12,color,12);disk.position.y=.57;g.add(disk);
-    const needle=cone(.16,.53,0x46372e,3);needle.rotation.z=Math.PI/2;needle.position.y=.65;g.add(needle);
-    const post=cylinder(.05,.05,.35,0xc8b590);post.position.y=.43;g.add(post);
-  } else if(type==="thread") {
-    const spindle=cylinder(.16,.16,.53,0xb49e72);spindle.position.y=.61;g.add(spindle);
-    const reel=cylinder(.26,.26,.34,color,12);reel.position.y=.6;g.add(reel);
-    for(const y of [.39,.82]) {const rim=cylinder(.3,.3,.06,0xdac7a4);rim.position.y=y;g.add(rim);}
-  } else if(type==="glass") {
-    const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color,metalness:.15,roughness:.2,transparent:true,opacity:.87}));
-    crystal.position.y=.72;g.add(crystal);
-  } else if(type==="feather") {
-    const shaft=box(.05,.80,.05,0xf7e6d9);shaft.position.y=.7;shaft.rotation.z=.3;g.add(shaft);
-    const plume=cone(.19,.58,color,3);plume.rotation.z=-.32;plume.position.set(-.11,1.0,0);g.add(plume);
-  }
-  if(t.temp) {const halo=cylinder(.49,.49,.025,0x8eb8bd,16);halo.position.y=.06;g.add(halo);}
-  return g;
+  return makeAtlasTower({...t,color:t.color??MATERIALS[t.type]?.color});
 }
 function makeEnemy() {
   const g=group();
@@ -291,7 +255,7 @@ export class AtlasScene {
         this.bindMarkers.add(marker);this.bindMarkerMap.set(tower.id,marker);
       }
       marker.userData.tile={x:tower.x,z:tower.z};
-      marker.userData.baseY=tower.crafted?2.05:1.67;
+      marker.userData.baseY=tower.crafted?2.05:1.92;
       marker.userData.phase=tower.id*.7;
       marker.position.set(tower.x-8,marker.userData.baseY,tower.z-8);
       marker.scale.setScalar(.88);

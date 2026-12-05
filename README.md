@@ -112,3 +112,10 @@ Copyright: This implementation is an original prototype; it does not include cop
 - The prototype now implements all 47 named crafted entries: 13 first-stage, 13 second-stage, 13 third-stage, and 8 legendary recipes. Exact ingredients, combat stats and pair-only recipe rules are provisional; the full list is in `src/logic.js` and the Atlas Codex. Only the eight basic types are rolled. Craftsmanship grades, grade requirements and recipes with three or more simultaneous ingredients remain unimplemented.
 - Each family progresses from two basic materials to a crafted construct, then uses another basic material at each of stages two and three. Legendary constructs use two stage-three constructs. For example: Paper + Feather → Crane Fold; Crane Fold + Compass → Whisper Crane; Whisper Crane + Feather → Thousand-Wing Guardian. A legal temporary chain can be crafted before choosing one keeper; retained-only crafting remains separate.
 - Upgrade models reuse the family's first-stage silhouette with increasingly elaborate gold ornamentation; legendary models have a shared signature design. The crafting guide displays both incoming and outgoing recipes for crafted ingredients.
+
+## Prototype v0.13 — animated combat art
+
+- Eight basic materials have distinct idle movements and projectile styles; crafted families inherit their visual identity, with larger effects on higher stages. Light Lens and Ink Mirror families use beams. Chain hits draw a secondary link only when the game actually damages a second mob.
+- Visual shot flight, trails, impact rings and tower firing motion do not change the underlying instant-hit combat calculations. Effects persist independently of the short-lived game shot events and are capped at 96 active effects.
+- Five cosmetic enemy variants rotate in spawn order across waves: Ink Blot, Blot Crawler, Ink Wisp, Paper Scarab and Stain Serpent. All share the current wave's HP, speed and gameplay rules. Their names appear in the combat inspector.
+- Reduced-motion preferences suppress decorative idle loops and shorten the visual projectile motion.

@@ -1,0 +1,71 @@
+import * as THREE from "three";
+
+// Visual variants share the same logical position, hit points and speed.
+const dark=0x292640,edge=0x4c436c,eye=0xf3c7f4;
+function mesh(g,geo,c,x,y,z){
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.78,flatShading:true}));
+  m.position.set(x,y,z);g.add(m);return m;
+}
+function orb(g,r,c,x,y,z,sx=1,sy=1,sz=1){
+  const m=mesh(g,new THREE.IcosahedronGeometry(r,0),c,x,y,z);m.scale.set(sx,sy,sz);return m;
+}
+function eyes(g,y,z,spacing=.11){
+  for(const x of [-spacing,spacing])orb(g,.052,eye,x,y,z);
+}
+function moving(g,geo,c,x,y,z,kind){
+  const m=mesh(g,geo,c,x,y,z);m.userData.motion=kind;return m;
+}
+export function makeMob(variant="blot"){
+  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+  switch(variant){
+    case "crawler":
+      orb(body,.25,dark,0,.27,0,1.1,.75,1.3);orb(body,.19,edge,0,.27,-.21);
+      eyes(body,.31,-.37,.075);
+      for(let i=0;i<3;i++)for(const side of [-1,1]){
+        const leg=moving(body,new THREE.BoxGeometry(.28,.065,.075),edge,side*.26,.12,i*.17-.17,"leg");
+        leg.rotation.z=side*.28;leg.rotation.y=side*(i-1)*.42;
+      }break;
+    case "wisp":
+      orb(body,.25,0x564e87,0,.44,0,.85,1.15,.85);
+      const tail=moving(body,new THREE.ConeGeometry(.17,.43,5),dark,0,.24,.10,"tail");tail.rotation.z=Math.PI;
+      eyes(body,.46,-.19,.075);
+      orb(body,.075,0xc29de9,0,.74,0);break;
+    case "scarab":
+      orb(body,.28,dark,0,.24,0,1,.66,1.3);
+      for(const side of [-1,1]){
+        const shell=moving(body,new THREE.BoxGeometry(.24,.11,.44),0xc0a276,side*.13,.39,.06,"shell");
+        shell.rotation.z=side*.24; shell.rotation.y=side*.09;
+        for(let i=0;i<2;i++){const leg=moving(body,new THREE.BoxGeometry(.19,.055,.07),edge,side*.30,.11,i*.22-.09,"leg");leg.rotation.z=side*.3;}
+      }
+      orb(body,.16,edge,0,.26,-.28);eyes(body,.3,-.40,.065);break;
+    case "serpent":
+      for(let i=0;i<4;i++){const seg=orb(body,.19-i*.023,i%2?edge:dark,0,.21-i*.026,-.23+i*.18,1,.9,1.25);seg.userData.motion="snake";}
+      eyes(body,.29,-.40,.07);break;
+    default:
+      orb(body,.31,dark,0,.30,0,1,.98,1);
+      orb(body,.12,edge,.10,.53,.04);eyes(body,.35,-.25);
+      break;
+  }
+  const bar=mesh(root,new THREE.BoxGeometry(.64,.045,.055),0x66d9a6,0,.88,0);
+  root.userData.healthBar=bar;root.userData.body=body;root.userData.variant=variant;
+  root.userData.parts=[];
+  body.traverse(o=>{if(o.userData.motion)root.userData.parts.push({o,kind:o.userData.motion,x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z});});
+  return root;
+}
+export function animateMob(root,e,route,time,reduced=false){
+  const body=root.userData.body,kind=root.userData.variant;
+  const i=Math.min(Math.max(0,Math.floor(e.progress)),Math.max(0,route.length-2)),a=route[i],b=route[i+1];
+  // The authored face points along local -Z.
+  if(a&&b)body.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);
+  const t=time*.001+(e.id??0)*.71, s=reduced?0:Math.sin(t*(kind==="crawler"?14:kind==="wisp"?4:10));
+  body.position.y=kind==="wisp"?.09+s*.07:kind==="blot"?Math.abs(s)*.06:Math.abs(s)*.025;
+  body.scale.set(kind==="blot"?1-s*.07:1,kind==="blot"?1+s*.10:1,kind==="blot"?1-s*.07:1);
+  for(let j=0;j<root.userData.parts.length;j++){
+    const p=root.userData.parts[j],v=reduced?0:Math.sin(t*12+j*1.5);
+    p.o.position.set(p.x,p.y,p.z);p.o.rotation.set(p.rx,p.ry,p.rz);
+    if(p.kind==="leg")p.o.rotation.y+=v*.35;
+    if(p.kind==="shell")p.o.rotation.z+=v*.045;
+    if(p.kind==="tail")p.o.rotation.x+=v*.12;
+    if(p.kind==="snake")p.o.position.x+=v*.075*(j/3);
+  }
+}

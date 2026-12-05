@@ -200,6 +200,15 @@ export function bindableTowerIds(game) {
   return ids;
 }
 // Board hints are selection-aware; keep the full eligibility set for the codex.
+export function bindingOptions(game,sourceId) {
+  const pool=bindingPool(game);
+  const source=pool.find(t=>t.id===sourceId);
+  if(!source)return [];
+  return pool.filter(t=>t.id!==sourceId).flatMap(partner=>{
+    const recipe=findRecipe(source.type,partner.type);
+    return recipe?[{source,partner,recipe}]:[];
+  });
+}
 export function bindingMarkerIds(game) {
   const pool=bindingPool(game);
   const selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean);
@@ -210,7 +219,7 @@ export function bindingMarkerIds(game) {
     return first.id!==second.id&&findRecipe(first.type,second.type)
       ?new Set([first.id,second.id]):new Set();
   }
-  const partners=pool.filter(t=>t.id!==first.id&&findRecipe(first.type,t.type));
+  const partners=bindingOptions(game,first.id).map(option=>option.partner);
   return partners.length?new Set([first.id,...partners.map(t=>t.id)]):new Set();
 }
 export function combine(game,idA,idB) {

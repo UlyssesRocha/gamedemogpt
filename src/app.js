@@ -209,14 +209,14 @@ function renderInspector(){
       const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
       const bindable=bindingOptions(game,piece.id).length>0;
       const mat=piece.crafted?piece:MATERIALS[piece.type];
-      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Press Bind to choose a partner, or tap another marked piece.":game.phase==="choose"?"No compatible new partner. Clear to see other bindings, or Keep.":"Placed this round · "+game.used.length+"/5 placed";
+      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Press Bind to choose a partner, or tap another marked piece.":game.phase==="choose"?"No compatible new partner. Keep to start the wave.":"Placed this round · "+game.used.length+"/5 placed";
       inspect(mat.name,bindable?"Bindable · New":piece.crafted?"Upgraded · New":"New element",towerDetail(mat),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
       const select=chosenTowers();
       const recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
       inspect(tower.name,bindableTowerIds(game).has(tower.id)?"Bindable":removable?"Older defender":"Defender",towerDetail(tower),
-        recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(game.phase==="ready"?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
+        recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(["place","ready"].includes(game.phase)?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
     }
     if(game.walls.has(keyOf(x,z))){
       inspect("Paper barrier",removable?"Older tile":"New tile","Blocks mob movement · No attack",
@@ -245,6 +245,7 @@ function renderUI(){
   $("app").dataset.phase=game.phase;
   $("phase").textContent=({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase;
   $("draw").hidden=game.phase!=="place";
+  $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
   const tile=game.inspectedTile;
   const options=select.length===1?bindingOptions(game,select[0].id):[];

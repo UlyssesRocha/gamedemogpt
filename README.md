@@ -81,3 +81,9 @@ Copyright: This implementation is an original prototype; it does not include cop
 - The bottom-center inspector now shows only the selected element/tower/barrier, or the current building-phase instructions when nothing is selected.
 - The five random draws are still generated each round. Tap an empty tile to preview the next unused draw; **Draw** reveals/cycles through unused materials one at a time. Keep a new defender by tapping it on the board.
 - In combat the inspector reports the number of defenders and barriers, wave progress, active enemies and live HP/speed of a mob. It follows the leading mob by default; tap a mob to inspect it instead.
+
+## Prototype v0.6 — animated camera rotation
+
+- The existing 90° buttons and Q/E shortcuts orbit smoothly around the current camera focus over 380 ms, preserving zoom and elevation. The board and all gameplay coordinates remain stationary.
+- Repeated presses queue up to four additional net quarter-turns. Map tapping, panning and zooming are temporarily disabled during a turn; combat continues. Fit Board cancels the animation and restores the default view.
+- The animation respects the system's reduced-motion preference.

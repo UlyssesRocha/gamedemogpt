@@ -21,8 +21,8 @@ To run the logic tests: `npm test`.
 
 ## How to play
 
-1. **Place 5** randomly drawn Atlas elements on empty cells of the 17×17 board. Select a card, then tap a cell to preview it. Tap the same cell again or press **Place element** to confirm. An invalid placement that blocks the monster path is rejected.
-2. **Keep 1** by selecting any of the five new elements on the board (or in the selection row), then choosing **Keep selected**.
+1. **Place 5** randomly drawn Atlas elements on empty cells of the 17×17 board. Tap an empty cell to preview the next random element; use **Draw** to inspect or cycle through unused draws individually. Tap the same cell again or press **Place element** to confirm. An invalid placement that blocks the monster path is rejected.
+2. **Keep 1** by selecting any of the five new elements on the board, then choosing **Keep selected**.
 3. The **other 4** are converted to inert folded-paper maze barriers.
 4. Across subsequent rounds, keep different basic elements. Select two existing defenders and **Bind** them if the Atlas Codex has a valid recipe. One tile becomes the crafted tower; the second remains blocked by a paper barrier.
 5. Choose **Seal the Page** to trigger a monster wave. Ink creatures must travel **Start → seals 1, 2, 3, 4, 5 → Exit**. Towers attack automatically. Keep your Page Integrity above zero.
@@ -74,3 +74,10 @@ GitHub Pages does not run `server.mjs`; that Node file is only for local develop
 See [docs/atlas-elements-and-combinations.md](docs/atlas-elements-and-combinations.md) for the agreed 8-element foundation and proposed 95-variant expansion target. Prototype recipes are provisional and intentionally simpler than the long-term design.
 
 Copyright: This implementation is an original prototype; it does not include copied art or code from Gem TD or Isle of Arrows.
+
+## Prototype v0.4 — contextual inspector and demolition
+
+- During all building phases, select a defender or barrier from an older chapter and choose **Destroy**. Confirm to remove it permanently, without refund, and reopen its cell. Current-round tiles and checkpoint cells are protected. Demolition is disabled during waves.
+- The bottom-center inspector now shows only the selected element/tower/barrier, or the current building-phase instructions when nothing is selected.
+- The five random draws are still generated each round. Tap an empty tile to preview the next unused draw; **Draw** reveals/cycles through unused materials one at a time. Keep a new defender by tapping it on the board.
+- In combat the inspector reports the number of defenders and barriers, wave progress, active enemies and live HP/speed of a mob. It follows the leading mob by default; tap a mob to inspect it instead.

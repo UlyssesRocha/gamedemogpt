@@ -162,3 +162,12 @@ Optional user-facing language:
 ---
 
 This document is the project's durable design-memory reference stored in GitHub. It is **not** a ChatGPT account Memory entry.
+
+## Mobile interface — approved direction (landscape-only)
+
+- Phone-first, **landscape orientation only**; the 3D board fills the entire viewport, with no permanent sidebars or separate board panel. Portrait shows a rotate-phone prompt, and combat pauses in portrait.
+- Compact floating top HUD: chapter, lives, kills and four player status chips (three inert mocks).
+- Bottom dock: five-element hand during building, contextual placement/keep/bind/seal controls and recipe/path shortcuts. The hand and crafting controls collapse during combat.
+- Pan by dragging one finger; pinch to zoom; use dedicated 90° horizontal orbit controls and a fit-board reset. No free tilt or roll.
+- Tap an empty cell to show an element ghost and revised route. Tap the same valid cell again or press Place element to commit; invalid tiles cannot be confirmed. Drags and multitouch gestures must never place elements.
+- Atlas Codex and menu are temporary overlays. Original procedural 3D assets remain placeholders; no finished art or combat-rule rebalancing is included in this layout update.

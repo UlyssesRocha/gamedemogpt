@@ -178,6 +178,23 @@ export function recipeGuide(game,type) {
 export function findRecipe(a,b) {
   return RECIPES.find(r => (r.a===a && r.b===b)||(r.a===b && r.b===a)) ?? null;
 }
+// Same eligibility rules as combine(): two distinct retained defenders, ready phase.
+export function bindableTowerIds(game) {
+  const ids=new Set();
+  if(game.phase!=="ready")return ids;
+  const byType=new Map();
+  for(const tower of game.towers){
+    if(!byType.has(tower.type))byType.set(tower.type,[]);
+    byType.get(tower.type).push(tower.id);
+  }
+  for(const r of RECIPES){
+    const a=byType.get(r.a),b=byType.get(r.b);
+    if(!a?.length||!b?.length||(r.a===r.b&&a.length<2))continue;
+    for(const id of a)ids.add(id);
+    for(const id of b)ids.add(id);
+  }
+  return ids;
+}
 export function combine(game,idA,idB) {
   if (game.phase!=="ready") return "Combinations are available after keeping a new element.";
   const a=game.towers.find(t=>t.id===idA), b=game.towers.find(t=>t.id===idB);

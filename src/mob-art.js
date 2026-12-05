@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-// Visual variants share the same logical position, hit points and speed.
+// Five gameplay categories use distinct silhouettes and health-bar colours.
 const dark=0x292640,edge=0x4c436c,eye=0xf3c7f4;
 function mesh(g,geo,c,x,y,z){
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.78,flatShading:true}));
@@ -15,7 +15,7 @@ function eyes(g,y,z,spacing=.11){
 function moving(g,geo,c,x,y,z,kind){
   const m=mesh(g,geo,c,x,y,z);m.userData.motion=kind;return m;
 }
-export function makeMob(variant="blot"){
+export function makeMob(variant="blot",categoryColor=0x66d9a6){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   switch(variant){
     case "crawler":
@@ -46,7 +46,7 @@ export function makeMob(variant="blot"){
       orb(body,.12,edge,.10,.53,.04);eyes(body,.35,-.25);
       break;
   }
-  const bar=mesh(root,new THREE.BoxGeometry(.64,.045,.055),0x66d9a6,0,.88,0);
+  const bar=mesh(root,new THREE.BoxGeometry(.64,.045,.055),categoryColor,0,.88,0);
   root.userData.healthBar=bar;root.userData.body=body;root.userData.variant=variant;
   root.userData.parts=[];
   body.traverse(o=>{if(o.userData.motion)root.userData.parts.push({o,kind:o.userData.motion,x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z});});

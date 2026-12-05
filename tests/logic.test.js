@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -247,4 +247,20 @@ test("isolated temporary pieces and older partners cannot generate markers",()=>
   assert.equal(bindingMarkerIds(g).size,0);
   g.selectedTowers=[];
   assert.equal(bindingMarkerIds(g).size,0);
+});
+
+test("single selected piece exposes exact legal binding choices",()=>{
+  const g=createGame(()=>0);
+  g.towers=[{id:900,type:"ember",x:1,z:1}];
+  g.hand=["glass","ember","ember","thread","thread"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const [glass,ember,ember2,thread]=g.placements;
+  const options=bindingOptions(g,glass.id);
+  assert.deepEqual(options.map(o=>o.partner.id),[ember.id,ember2.id]);
+  assert.ok(options.every(o=>o.recipe.name==="Light Lens"));
+  assert.equal(bindingOptions(g,thread.id).length,0);
+  assert.equal(bindingOptions(g,900).length,0);
+  assert.equal(combine(g,glass.id,ember.id),null);
+  assert.equal(bindingOptions(g,glass.id).length,0);
+  assert.equal(bindingOptions(g,g.selectedPlaced).length,0);
 });

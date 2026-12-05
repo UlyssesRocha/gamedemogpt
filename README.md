@@ -119,3 +119,10 @@ Copyright: This implementation is an original prototype; it does not include cop
 - Visual shot flight, trails, impact rings and tower firing motion do not change the underlying instant-hit combat calculations. Effects persist independently of the short-lived game shot events and are capped at 96 active effects.
 - Five cosmetic enemy variants rotate in spawn order across waves: Ink Blot, Blot Crawler, Ink Wisp, Paper Scarab and Stain Serpent. All share the current wave's HP, speed and gameplay rules. Their names appear in the combat inspector.
 - Reduced-motion preferences suppress decorative idle loops and shorten the visual projectile motion.
+
+## Prototype v0.14 — selection, icons and automatic combat
+
+- Selected towers and valid placement previews display outlined grid cells whose centers fall inside the actual attack radius. The radius boundary is shown separately; path heat remains visible. During combat tap a tower to inspect its range, or a mob/empty cell to resume wave information.
+- Shared SVG icons and family colours identify all 55 tower types, with stage markings and distinct legendary motifs. Recipe choosers and codex use visual equations.
+- Confirming Keep begins combat immediately. Retained-only binding is now available in the placement phase; after the fifth placement, only temporary pieces may bind. No extra Seal action.
+- Matching recipe letters and colours identify legal binding groups; magenta stars identify pieces with multiple legal partners. Selecting two compatible pieces narrows the indication to that pair.

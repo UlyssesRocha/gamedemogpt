@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool } from "./logic.js?v=8";
-import { AtlasScene } from "./scene.js?v=8";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool } from "./logic.js?v=9";
+import { AtlasScene } from "./scene.js?v=9";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -180,7 +180,7 @@ function renderInspector(){
       const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
       const bindable=bindableTowerIds(game).has(piece.id);
       const mat=piece.crafted?piece:MATERIALS[piece.type];
-      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Tap another marked compatible new piece to bind.":game.phase==="choose"?"Keep this element or select another.":"Placed this round · "+game.used.length+"/5 placed";
+      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Tap another marked compatible new piece to bind.":game.phase==="choose"?"No compatible new partner. Clear to see other bindings, or Keep.":"Placed this round · "+game.used.length+"/5 placed";
       inspect(mat.name,bindable?"Bindable · New":piece.crafted?"Upgraded · New":"New element",towerDetail(mat),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
@@ -252,10 +252,11 @@ function handleTile(x,z,mobId=null){
     }
   }
   else if(tower&&game.phase==="ready"){
+    const first=chosenTowers()[0];
     const idx=game.selectedTowers.indexOf(tower.id);
     if(idx>=0)game.selectedTowers.splice(idx,1);
-    else if(game.selectedTowers.length===2)game.selectedTowers=[game.selectedTowers[1],tower.id];
-    else game.selectedTowers.push(tower.id);
+    else if(first&&game.selectedTowers.length===1&&findRecipe(first.type,tower.type))game.selectedTowers=[first.id,tower.id];
+    else game.selectedTowers=[tower.id];
     if(!game.selectedTowers.includes(tower.id)){
       const remaining=chosenTowers().at(-1);game.inspectedTile=remaining?{x:remaining.x,z:remaining.z}:null;
     }

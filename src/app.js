@@ -1,6 +1,6 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper } from "./logic.js?v=14";
-import { towerIdentity } from "./tower-identity.js?v=14";
-import { AtlasScene } from "./scene.js?v=14";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS } from "./logic.js?v=15";
+import { towerIdentity } from "./tower-identity.js?v=15";
+import { AtlasScene } from "./scene.js?v=15";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -222,7 +222,7 @@ function renderInspector(){
       inspect("Paper barrier",removable?"Older tile":"New tile","Blocks mob movement · No attack",
         removable?"Destroy to reopen this cell.":"Protected until the next chapter.","▱");return;
     }
-    if(protectedTile(x,z)){inspect("Chapter seal","Protected","Required waypoint on the mob route.","Cannot be removed.");return;}
+    if(protectedTile(x,z)){const stop=STOPS.find(p=>at(p,x,z));inspect(stop.name==="Start"?"Ink entrance":stop.name==="Exit"?"Atlas exit":"Chapter seal "+stop.name,"Protected","Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.");return;}
   }
   if(pending&&game.phase==="place"){
     inspectMaterial(game.hand[pending.handIndex],pending.error?"Invalid tile":"Placement preview",

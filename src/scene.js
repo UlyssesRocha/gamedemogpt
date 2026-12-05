@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { makeAtlasTower } from "./tower-art.js?v=11";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=11";
+import { makeAtlasTower } from "./tower-art.js?v=12";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=12";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool } from "./logic.js?v=11";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool, routePassCounts } from "./logic.js?v=12";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -255,7 +255,7 @@ export class AtlasScene {
         this.bindMarkers.add(marker);this.bindMarkerMap.set(tower.id,marker);
       }
       marker.userData.tile={x:tower.x,z:tower.z};
-      marker.userData.baseY=tower.crafted?2.05:1.92;
+      marker.userData.baseY=tower.stage>=2?2.65:tower.crafted?2.05:1.92;
       marker.userData.phase=tower.id*.7;
       marker.position.set(tower.x-8,marker.userData.baseY,tower.z-8);
       marker.scale.setScalar(.88);
@@ -325,9 +325,19 @@ export class AtlasScene {
     if(key===this.routeKey)return;
     this.routeKey=key;disposeChildren(this.pathGroup);
     if(!this.showPath||!route?.length)return;
+    // Fixed pass-count palette (never relative to this maze's maximum).
+    const colors=[0xeccb80,0xe5a047,0xc65b3c,0x9f353b];
+    for(const [cell,count] of routePassCounts(route)){
+      const [x,z]=cell.split(",").map(Number);
+      const heat=new THREE.Mesh(new THREE.PlaneGeometry(.91,.91),new THREE.MeshBasicMaterial({
+        color:colors[Math.min(count,4)-1],transparent:true,opacity:count===1?.60:count===2?.78:.92,depthWrite:false,side:THREE.DoubleSide
+      }));
+      heat.rotation.x=-Math.PI/2;heat.position.set(x-8,.067,z-8);
+      this.pathGroup.add(heat);
+    }
     const vertices=route.map(p=>new THREE.Vector3(p.x-8,.145,p.z-8));
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(vertices),
-      new THREE.LineBasicMaterial({color:preview?0x6ccdbf:0xecc47a,transparent:true,opacity:.85}));
+      new THREE.LineBasicMaterial({color:preview?0x4cd9c5:0xffefd0,transparent:true,opacity:.7}));
     this.pathGroup.add(line);
   }
   tick(t) {

@@ -138,7 +138,29 @@ export function makeAtlasTower(t){
     case "binding-spool":spool(g,0x76b49b,true);break;
     case "light-lens":crystal(g,0x85d7d9,true);break;
     case "wind-kite":bird(g,true);break;
-    default:gem(g,.35,c,0,.86,0);break;
+    default:{
+      // Advanced models inherit the visual family of the first-stage construct.
+      if(t.family&&t.family!=="legendary"&&t.stage>=2){
+        const inherited=makeAtlasTower({...t,type:t.family,stage:1,temp:false});
+        // Keep one shared base; add the first-stage structure above it.
+        for(const child of [...inherited.children].slice(7))g.add(child);
+        // Remove unused inherited pedestal meshes.
+        inherited.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+        ring(g,.36,.025,palette.gold,0,1.60,0);
+        gem(g,.14,palette.gold,0,1.81,0,{emissive:palette.gold,emissiveIntensity:.2});
+        if(t.stage>=3){
+          ring(g,.26,.021,0xf6e6b9,0,1.91,0,true);
+          for(const x of [-.26,.26])gem(g,.09,0xaee5e0,x,1.60,0);
+        }
+      }else if(t.stage===4){
+        cyl(g,.22,.30,.68,palette.ink,0,.69,0,8);
+        ring(g,.36,.028,palette.gold,0,1.06,0);
+        gem(g,.34,0xaee5e0,0,1.45,0,{emissive:0x277b80,emissiveIntensity:.3});
+        ring(g,.39,.029,palette.gold,0,1.45,0,true);
+        orb(g,.12,palette.gold,0,1.94,0);
+      }else gem(g,.35,c,0,.86,0);
+      break;
+    }
   }
   if(t.temp)cyl(g,.47,.47,.022,0x8eb8bd,0,.065,0,16);
   return g;

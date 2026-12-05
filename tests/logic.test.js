@@ -66,14 +66,25 @@ test("combat spawns and advances ink creatures",()=>{
   assert.ok(g.enemies.some(e=>e.progress>0));
 });
 
-test("prototype waves start fast and weak and scale gradually",()=>{
+test("stronger waves scale health and count while keeping speed bounded",()=>{
   const first=waveStats(1);
-  assert.equal(first.count,3);
-  assert.equal(first.hp,6);
+  assert.equal(first.count,5);
+  assert.equal(first.hp,16);
   assert.equal(first.speed,5);
-  assert.ok(first.hp<=MATERIALS.feather.damage);
-  assert.equal(waveStats(5).count,5);
-  assert.equal(waveStats(10).hp,24);
+  assert.ok(first.hp>MATERIALS.paper.damage);
+  assert.equal(waveStats(5).count,7);
+  assert.equal(waveStats(5).hp,48);
+  assert.equal(waveStats(10).hp,125);
+  assert.equal(waveStats(10).count,10);
+  assert.equal(waveStats(20).hp,399);
+  assert.equal(waveStats(100).count,35);
+  assert.equal(waveStats(100).speed,6.8);
+  assert.equal(waveStats(100).spawnInterval,.42);
+  for(let w=2;w<=100;w++){
+    assert.ok(waveStats(w).hp>waveStats(w-1).hp);
+    assert.ok(waveStats(w).count>=waveStats(w-1).count);
+    assert.ok(waveStats(w).spawnInterval<=waveStats(w-1).spawnInterval);
+  }
   const g=createGame(()=>0);
   g.phase="ready";
   startCombat(g);
@@ -331,15 +342,18 @@ test("five mob variants rotate across waves without changing their stats",()=>{
   const g=createGame(()=>0);
   assert.equal(MOB_TYPES.length,5);
   assert.equal(new Set(MOB_TYPES.map(t=>t.id)).size,5);
-  g.phase="ready";startCombat(g);
-  for(let i=0;i<25;i++)stepCombat(g,.08,()=>0);
-  assert.deepEqual(g.enemies.map(e=>e.variant),MOB_TYPES.slice(0,3).map(t=>t.id));
-  assert.ok(g.enemies.every(e=>e.maxHp===waveStats(1).hp&&e.speed===waveStats(1).speed));
-  beginNextWave(g,()=>0);g.phase="ready";startCombat(g);
-  for(let i=0;i<25;i++)stepCombat(g,.08,()=>0);
-  assert.deepEqual(g.enemies.map(e=>e.variant),[MOB_TYPES[3].id,MOB_TYPES[4].id,MOB_TYPES[0].id]);
+  let sequence=0;
+  for(let wave=1;wave<=4;wave++){
+    g.phase="ready";startCombat(g);
+    for(let i=0;i<200&&g.spawned<g.spawnTotal;i++)stepCombat(g,.05,()=>0);
+    const stats=waveStats(wave);
+    assert.equal(g.spawned,stats.count);
+    assert.deepEqual(g.enemies.map(e=>e.variant),Array.from({length:stats.count},(_,i)=>MOB_TYPES[(sequence+i)%5].id));
+    assert.ok(g.enemies.every(e=>e.maxHp===stats.hp&&e.speed===stats.speed));
+    sequence+=stats.count;
+    beginNextWave(g,()=>0);
+  }
   assert.equal(mobTypeFor(5).id,MOB_TYPES[0].id);
-  assert.ok(g.enemies.every(e=>e.maxHp===waveStats(2).hp&&e.speed===waveStats(2).speed));
 });
 test("shot events expose tower identity and exact targets without changing damage",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g);
@@ -418,4 +432,17 @@ test("checkpoint progress survives death of leading mob without changing combat"
   assert.equal(checkpointStates(g)[1],"reached");
   assert.equal(checkpointStates(g)[2],"focus");
   assert.equal(g.kills,1);
+});
+
+test("wave one rewards a crafted tower over a basic tower at the same position",()=>{
+  function defend(type){
+    const g=createGame(()=>0);g.phase="ready";
+    const t=elementInfo(type);
+    g.towers=[{...t,id:900,type,x:7,z:7,cooldown:0,color:1}];
+    g.route=calculateRoute(g);
+    startCombat(g);
+    for(let i=0;i<1500&&g.phase==="combat";i++)stepCombat(g,.05,()=>0);
+    return g.kills;
+  }
+  assert.ok(defend("crane-fold")>defend("paper"));
 });

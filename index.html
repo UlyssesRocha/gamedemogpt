@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172331">
+  <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
+  <title>Mazequill — The Living Atlas</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="crest" aria-hidden="true">✦</span>
+        <div><h1>MAZEQUILL</h1><span>THE LIVING ATLAS <b>· SINGLE-PLAYER PROTOTYPE</b></span></div>
+      </div>
+      <div class="topstats">
+        <div><span>CHAPTER</span><strong id="wave">01</strong></div>
+        <div><span>PAGE INTEGRITY</span><strong id="lives">20</strong></div>
+        <div><span>INK DEFEATED</span><strong id="kills">0</strong></div>
+      </div>
+      <button id="restart" class="ghost" title="Restart the prototype">↻ Reset</button>
+    </header>
+    <main class="layout">
+      <aside class="side-left">
+        <div class="panel parchment">
+          <div class="eyebrow">YOUR ATLAS</div>
+          <h2>Chapter of the Inkwell</h2>
+          <p>Fold the maze. Defend the page.</p>
+          <div class="stat-row"><span>Map</span><strong>17 × 17</strong></div>
+          <div class="stat-row"><span>Seals</span><strong>5 in order</strong></div>
+          <div class="stat-row"><span>Maze length</span><strong><span id="mazeLength">—</span> tiles</strong></div>
+          <div class="stat-row"><span>Defenders</span><strong id="towerCount">0</strong></div>
+          <div class="stat-row"><span>Ink creatures</span><strong id="enemies">0</strong></div>
+          <hr>
+          <div class="eyebrow">CURRENT PHASE</div>
+          <div id="phase" class="phase">Placement</div>
+          <p id="message" role="status" aria-live="polite"></p>
+          <div class="button-row"><button id="keep" class="primary" disabled>Keep selected</button></div>
+          <button id="combine" class="secondary" disabled>Bind selected defenders</button>
+          <button id="seal" class="primary action" disabled>Seal the Page →</button>
+        </div>
+        <details class="panel codex" open>
+          <summary>Atlas Codex · First recipes</summary>
+          <p>Select two retained elements on the board to bind them. The consumed second tile becomes a paper barrier.</p>
+          <div id="recipes" class="recipes"></div>
+        </details>
+      </aside>
+      <section class="board-section" aria-label="3D game board">
+        <div class="board-toolbar">
+          <span id="stage-label">BUILD • Place five elements</span>
+          <div class="camera-buttons">
+            <button id="rotL" title="Rotate camera 90° left (Q)">↶ 90°</button>
+            <button id="resetView" title="Reset camera">⌂</button>
+            <button id="rotR" title="Rotate camera 90° right (E)">90° ↷</button>
+            <button id="path" aria-pressed="true" title="Toggle the route preview (P)">Path: On</button>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="world" aria-label="Interactive 17 by 17 board with five numbered seals"></canvas></div>
+        <div class="board-foot">
+          <span id="help">Click an empty tile to place the selected element.</span>
+          <span>Drag with right mouse to pan · Wheel to zoom · Q/E rotate</span>
+        </div>
+      </section>
+      <aside class="side-right">
+        <div class="panel rivals">
+          <div class="eyebrow">RACE ROOM · PREVIEW</div>
+          <h2>Four Atlas Keepers</h2>
+          <div class="player active"><span class="player-mark">01</span><div><strong>You · Active</strong><small>Real gameplay on your map</small></div><span class="dot"></span></div>
+          <div class="player mock"><span class="player-mark">02</span><div><strong>Empty Slot</strong><small>Mock player · no simulation</small></div><span class="dot"></span></div>
+          <div class="player mock"><span class="player-mark">03</span><div><strong>Empty Slot</strong><small>Mock player · no simulation</small></div><span class="dot"></span></div>
+          <div class="player mock"><span class="player-mark">04</span><div><strong>Empty Slot</strong><small>Mock player · no simulation</small></div><span class="dot"></span></div>
+          <p class="placeholder-note">Multiplayer is not connected. These slots are visual placeholders only.</p>
+        </div>
+        <div class="panel note">
+          <div class="eyebrow">MAZE RULE</div>
+          <p>Ink creatures must travel from <strong>S</strong> through seals <strong>1 → 2 → 3 → 4 → 5</strong>, then reach <strong>E</strong>.</p>
+          <p>Every placed defender and folded paper barrier blocks one tile. Placements that sever a route are rejected.</p>
+        </div>
+      </aside>
+    </main>
+    <footer class="bottom">
+      <div class="hand-header"><div><span class="eyebrow">DRAWN ELEMENTS</span><strong id="handTitle">Place 5 randomly drawn elements</strong></div><span id="handCounter">0 / 5 placed</span></div>
+      <div id="hand" class="hand" role="group" aria-label="Atlas element hand"></div>
+      <div id="choiceWrap" class="choice-wrap" hidden><span>Choose one to keep:</span><div id="choices" class="choices"></div></div>
+      <div id="selection" class="selection">Element notes will appear here.</div>
+    </footer>
+    <div id="toast" class="toast" role="alert" hidden></div>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

@@ -199,6 +199,20 @@ export function bindableTowerIds(game) {
   }
   return ids;
 }
+// Board hints are selection-aware; keep the full eligibility set for the codex.
+export function bindingMarkerIds(game) {
+  const pool=bindingPool(game);
+  const selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean);
+  if(selected.length===0)return bindableTowerIds(game);
+  const first=selected[0];
+  if(selected.length>=2){
+    const second=selected[1];
+    return first.id!==second.id&&findRecipe(first.type,second.type)
+      ?new Set([first.id,second.id]):new Set();
+  }
+  const partners=pool.filter(t=>t.id!==first.id&&findRecipe(first.type,t.type));
+  return partners.length?new Set([first.id,...partners.map(t=>t.id)]):new Set();
+}
 export function combine(game,idA,idB) {
   if (!["choose","ready"].includes(game.phase)) return "Place all five elements before binding.";
   const pool=bindingPool(game);

@@ -91,6 +91,7 @@ function openGuide(){
   const entries=recipeGuide(game,type),list=$("guideRecipes");
   list.replaceChildren();
   $("guideIntro").textContent=entries.length?(temporary?"Only the new temporary elements can bind before choosing a keeper. Green indicates a matching new placement.":"Keep matching ingredients to unlock these towers. Your retained elements are highlighted in green."):craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No combinations are implemented for this element yet.";
+  let originRow=null;
   if(craftedRecipe){
     const row=makeNode("article","guide-recipe");
     row.append(makeNode("h3","","Made from"));
@@ -106,9 +107,7 @@ function openGuide(){
     result.append(makeNode("span","result-icon","✦"),makeNode("b","",name),makeNode("small","","Crafted tower"));chain.append(result);row.append(chain);
     if(!entries.length)row.append(makeNode("p","guide-note","This is a final upgrade in the current recipe catalogue."));
     if(!entries.length)list.append(row);
-    else list.dataset.origin=craftedRecipe.name;
-    // The original recipe is appended after actionable upgrades below.
-    var originRow=entries.length?row:null;
+    else originRow=row;
   }
   for(const entry of entries){
     const {recipe,ingredients,available,canBind,crafted}=entry;

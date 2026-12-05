@@ -1,6 +1,6 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS } from "./logic.js?v=16";
-import { towerIdentity } from "./tower-identity.js?v=16";
-import { AtlasScene } from "./scene.js?v=16";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=17";
+import { towerIdentity } from "./tower-identity.js?v=17";
+import { AtlasScene } from "./scene.js?v=17";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -48,7 +48,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspector").classList.toggle("expandable",!!type&&build());
   $("inspectGuide").hidden=!type||!build();
   $("inspector").setAttribute("aria-label",type?"Open "+title+" crafting guide":"Selection and wave information");
-  $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;
+  $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;$("inspectTag").style.color="";
   $("inspectDetail").textContent=detail;$("inspectExtra").textContent=extra;
   const result=chosenTowers().length===2?findRecipe(...chosenTowers().map(t=>t.type)):null;
   if(type&&result&&extra.startsWith("Bind →"))$("inspectExtra").replaceChildren(makeNode("span","","Bind → "),towerLabel(result.id));
@@ -60,8 +60,8 @@ function towerDetail(t){
   return "DMG "+t.damage+" · Range "+t.range+" · "+t.interval.toFixed(2)+"s/shot";
 }
 function inspectMaterial(type,tag,extra){
-  const m=MATERIALS[type];if(!m)return;
-  inspect(m.name,tag,towerDetail(m),extra||effects[m.effect],symbol[type],type);
+  const m=elementInfo(type);if(!m)return;
+  inspect(m.name,tag+" · "+(materialTier(type)?.name??"Crafted"),towerDetail(m),extra||effects[m.effect],symbol[type],type);
 }
 function makeNode(tag,className,text){
   const el=document.createElement(tag);
@@ -189,12 +189,13 @@ function renderInspector(){
     const active=game.enemies.length,finished=game.spawned-active;
     const summary=game.towers.length+" defenders · "+game.walls.size+" barriers · "+active+" active";
     if(mob){
-      inspect(mob.name||"Ink creature",finished+"/"+game.spawnTotal+" resolved",
+      inspect(mob.name||"Ink creature",(mob.category||"Standard")+" · "+finished+"/"+game.spawnTotal+" resolved",
         "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+(mob.speed*(mob.slow>0?.55:1)).toFixed(1)+" tiles/s",
         summary,"◕");
+      if(mob.categoryColor)$("inspectTag").style.color="#"+mob.categoryColor.toString(16).padStart(6,"0");
     }else{
       inspect("Wave "+game.wave,"Combat",
-        finished+"/"+game.spawnTotal+" resolved · Mob HP "+stats.hp+" · Speed "+stats.speed.toFixed(1),summary,"◕");
+        finished+"/"+game.spawnTotal+" resolved · Base HP "+stats.hp+" · Base speed "+stats.speed.toFixed(1),summary,"◕");
     }
     return;
   }
@@ -210,7 +211,7 @@ function renderInspector(){
       const bindable=bindingOptions(game,piece.id).length>0;
       const mat=piece.crafted?piece:MATERIALS[piece.type];
       const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Press Bind to choose a partner, or tap another marked piece.":game.phase==="choose"?"No compatible new partner. Keep to start the wave.":"Placed this round · "+game.used.length+"/5 placed";
-      inspect(mat.name,bindable?"Bindable · New":piece.crafted?"Upgraded · New":"New element",towerDetail(mat),hint,symbol[piece.type]||"✦",piece.type);return;
+      inspect(mat.name,bindable?"Bindable · New":piece.crafted?(materialTier(piece.type)?.name??"Upgraded")+" · New":"New · "+(materialTier(piece.type)?.name??"Material"),towerDetail(mat),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
       const select=chosenTowers();
@@ -228,7 +229,7 @@ function renderInspector(){
     inspectMaterial(game.hand[pending.handIndex],pending.error?"Invalid tile":"Placement preview",
       pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place");return;
   }
-  if(drawInspected&&game.phase==="place"){inspectMaterial(game.hand[game.selectedHand],"Next element",effects[MATERIALS[game.hand[game.selectedHand]].effect]+" · Tap an empty tile.");return;}
+  if(drawInspected&&game.phase==="place"){inspectMaterial(game.hand[game.selectedHand],"Next element",effects[elementInfo(game.hand[game.selectedHand]).effect]+" · Tap an empty tile.");return;}
   if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Tap an empty tile to preview the next element.","Older defenders can bind or be destroyed before the fifth placement.");
   else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked new pieces to bind, or choose one to keep.","Keep starts the wave immediately. Other new tiles become barriers.");
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
@@ -388,7 +389,28 @@ $("path").onclick=()=>{
   $("path").querySelector("small").textContent="Heat "+(scene.showPath?"on":"off");
   $("path").setAttribute("aria-pressed",String(scene.showPath));
 };
-$("codexOpen").onclick=()=>$("codexDialog").showModal();
+function renderProgression(){
+  const fmt=n=>Number(n.toFixed(1))+"%";
+  const materials=materialOdds(game.wave),mobs=mobOdds(game.wave);
+  const panel=$("progressionOdds");
+  panel.replaceChildren(makeNode("h3","","Chapter "+game.wave+" · Draw and enemy chances"));
+  const columns=makeNode("div","odds-columns");
+  for(const [title,rows] of [["Material draws",materials],["Enemy spawns",mobs]]){
+    const col=makeNode("section","odds-section");
+    col.append(makeNode("h4","",title));
+    for(const row of rows){
+      const line=makeNode("div","odds-line");
+      const label=makeNode("span","",row.category?row.name+" · "+row.category:row.name);
+      if(row.color)label.style.color="#"+row.color.toString(16).padStart(6,"0");
+      line.append(label,makeNode("b","",fmt(row.chance)));col.append(line);
+      const sub=makeNode("small","",row.category?mobStats(game.wave,row).hp+" HP · "+mobStats(game.wave,row).speed+" tiles/s":row.id==="relic"?"All Stage 1 constructs":row.id==="exalted"?"All Stage 2 constructs":row.types.map(t=>elementInfo(t).name).join(" · "));
+      col.append(sub);
+    }
+    columns.append(col);
+  }
+  panel.append(columns,makeNode("p","","Odds are per draw/spawn. Stage 3 and Legendary towers still require binding."));
+}
+$("codexOpen").onclick=()=>{renderProgression();$("codexDialog").showModal();};
 $("menuOpen").onclick=()=>$("menuDialog").showModal();
 document.querySelectorAll("[data-close]").forEach(button=>button.onclick=() => $(button.dataset.close).close());
 document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("click",e=>{

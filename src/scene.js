@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=9";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=10";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool } from "./logic.js?v=9";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool } from "./logic.js?v=10";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));

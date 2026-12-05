@@ -88,9 +88,10 @@ export class AtlasScene {
     this.camera.position.set(23,30,23);this.camera.lookAt(0,0,0);
     this.controls=new OrbitControls(this.camera,canvas);
     this.controls.target.set(0,0,0);this.controls.enableRotate=false;
-    this.controls.enableDamping=true;this.controls.dampingFactor=.08;this.controls.minZoom=.70;this.controls.maxZoom=2.2;
-    this.controls.mouseButtons={LEFT:null,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
-    this.controls.touches={ONE:null,TWO:THREE.TOUCH.DOLLY_PAN};
+    this.controls.enableDamping=true;this.controls.dampingFactor=.08;this.controls.minZoom=.55;this.controls.maxZoom=3.8;
+    this.controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+    this.controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
+    this.controls.screenSpacePanning=true;
     this.controls.update();
     this.scene.add(new THREE.HemisphereLight(0xfff5df,0x536078,2));
     const sun=new THREE.DirectionalLight(0xffe5b7,2.6);sun.position.set(-9,24,12);this.scene.add(sun);
@@ -117,25 +118,46 @@ export class AtlasScene {
     this.fx=group();this.scene.add(this.fx);
     this.pathGroup=group();this.scene.add(this.pathGroup);
     this.showPath=true;this.previewRoute=null;this.routeKey="";
-    this.hover=null;this.hoverBox=box(.98,.035,.98,0x50e1bc);
+    this.hover=null;this.placementPreview=null;this.previewObjects=group();this.scene.add(this.previewObjects);
+    this.hoverBox=box(.98,.035,.98,0x50e1bc);
     this.hoverBox.material.transparent=true;this.hoverBox.material.opacity=.52;this.hoverBox.position.y=.12;this.hoverBox.visible=false;this.scene.add(this.hoverBox);
     this.raycaster=new THREE.Raycaster();this.rayPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-    this.down=null;
-    canvas.addEventListener("pointerdown",e=>{this.down={x:e.clientX,y:e.clientY,button:e.button}});
-    canvas.addEventListener("pointermove",e=>this.movePointer(e));
-    canvas.addEventListener("pointerleave",()=>{this.hover=null;this.hoverBox.visible=false;this.updateRoute();});
-    canvas.addEventListener("pointerup",e=>{
-      if(!this.down||this.down.button!==0||Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)>7) return;
-      const tile=this.tileAt(e);if(tile)this.onTile(tile.x,tile.z);
+    // A gesture is a tap only if exactly one pointer participated and never dragged.
+    this.activePointers=new Map();this.tapCandidate=null;
+    canvas.addEventListener("pointerdown",e=>{
+      this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(this.activePointers.size===1&&e.button===0)
+        this.tapCandidate={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+      else this.tapCandidate=null;
+      canvas.setPointerCapture?.(e.pointerId);
     });
+    canvas.addEventListener("pointermove",e=>{
+      if(this.tapCandidate?.id===e.pointerId&&Math.hypot(e.clientX-this.tapCandidate.x,e.clientY-this.tapCandidate.y)>8)
+        this.tapCandidate.moved=true;
+    });
+    const finish=(e,cancel=false)=>{
+      const tap=this.tapCandidate;
+      this.activePointers.delete(e.pointerId);
+      this.tapCandidate=null;
+      if(cancel||!tap||tap.id!==e.pointerId||tap.moved||this.activePointers.size>0||
+        Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)return;
+      // Refresh matrices after the camera controls have processed the gesture.
+      this.camera.updateMatrixWorld(true);
+      const tile=this.tileAt(e);if(tile)this.onTile(tile.x,tile.z);
+    };
+    canvas.addEventListener("pointerup",e=>finish(e));
+    canvas.addEventListener("pointercancel",e=>finish(e,true));
+    canvas.addEventListener("lostpointercapture",e=>{this.activePointers.delete(e.pointerId);this.tapCandidate=null;});
     canvas.addEventListener("contextmenu",e=>e.preventDefault());
     this.last=performance.now();this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas.parentElement);
     this.resize();
     requestAnimationFrame(t=>this.tick(t));
   }
   resize() {
-    const w=Math.max(300,this.canvas.parentElement.clientWidth),h=Math.max(240,this.canvas.parentElement.clientHeight);
-    const aspect=w/h, viewH=24;
+    const w=Math.max(1,this.canvas.parentElement.clientWidth),h=Math.max(1,this.canvas.parentElement.clientHeight);
+    // Keep the full diamond-shaped board visible by default. Preserve the
+    // user's zoom on resize; provide a little vertical room for floating HUD.
+    const aspect=w/h, viewH=Math.max(22,25/aspect);
     this.camera.left=-viewH*aspect/2;this.camera.right=viewH*aspect/2;
     this.camera.top=viewH/2;this.camera.bottom=-viewH/2;
     this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);
@@ -153,32 +175,42 @@ export class AtlasScene {
   tileAt(event) {
     const rect=this.canvas.getBoundingClientRect();
     const coords=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));
-    this.raycaster.setFromCamera(coords,this.camera);
+    this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(coords,this.camera);
     const p=new THREE.Vector3();if(!this.raycaster.ray.intersectPlane(this.rayPlane,p))return null;
     const x=Math.round(p.x+8),z=Math.round(p.z+8);return inside(x,z)?{x,z}:null;
   }
-  movePointer(e) {
-    const tile=this.tileAt(e);
-    if(tile?.x===this.hover?.x&&tile?.z===this.hover?.z)return;
-    this.hover=tile;this.hoverBox.visible=!!tile;
-    if(tile){this.hoverBox.position.set(tile.x-8,.12,tile.z-8);
-      const valid=!!this.game && this.game.phase==="place" && !protectedTile(tile.x,tile.z)
-        && !occupiedCells(this.game).has(keyOf(tile.x,tile.z))
-        && !!calculateRoute(this.game,keyOf(tile.x,tile.z));
+  setPlacementPreview(tile,type,valid) {
+    this.placementPreview=tile?{...tile,type,valid}:null;
+    this.hover=tile;
+    disposeChildren(this.previewObjects);
+    this.hoverBox.visible=!!tile;
+    if(tile) {
+      this.hoverBox.position.set(tile.x-8,.12,tile.z-8);
       this.hoverBox.material.color.setHex(valid?0x49cda8:0xd88482);
+      if(type&&valid){
+        const ghost=makeTower({type,color:MATERIALS[type].color});
+        ghost.position.set(tile.x-8,0,tile.z-8);
+        ghost.traverse(o=>{if(o.isMesh){o.material.transparent=true;o.material.opacity=.50;o.material.depthWrite=false;}});
+        this.previewObjects.add(ghost);
+      }
     }
     this.updateRoute();
   }
-  attach(game) {this.game=game;this.signature="";this.update(game);}
+  attach(game) {this.game=game;this.signature="";this.setPlacementPreview(null);this.update(game);}
   update(game) {
     this.game=game;
-    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id)});
+    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced});
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);
       for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeWall();obj.position.set(x-8,.04,z-8);this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:MATERIALS[p.type].color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
-        obj.userData.id=t.id;this.objects.add(obj);
+        obj.userData.id=t.id;
+        if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id){
+          const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
+          ring.rotation.x=-Math.PI/2;ring.position.y=.075;obj.add(ring);
+        }
+        this.objects.add(obj);
       }
     }
     for(const e of game.enemies) {
@@ -201,11 +233,11 @@ export class AtlasScene {
   }
   updateRoute() {
     if(!this.game)return;
-    const g=this.game,preview=this.hover&&g.phase==="place"&&!protectedTile(this.hover.x,this.hover.z)
-      && !occupiedCells(g).has(keyOf(this.hover.x,this.hover.z))
-      ? calculateRoute(g,keyOf(this.hover.x,this.hover.z)):null;
+    const g=this.game,pending=this.placementPreview;
+    const preview=pending?.valid&&g.phase==="place"
+      ? calculateRoute(g,keyOf(pending.x,pending.z)):null;
     const route=preview??g.route;
-    const key=(this.showPath?"on":"off")+":"+route.map(p=>p.x+","+p.z).join("|");
+    const key=(this.showPath?"on":"off")+":"+(preview?"preview":"normal")+":"+(route??[]).map(p=>p.x+","+p.z).join("|");
     if(key===this.routeKey)return;
     this.routeKey=key;disposeChildren(this.pathGroup);
     if(!this.showPath||!route?.length)return;

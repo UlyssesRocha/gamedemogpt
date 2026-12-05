@@ -116,7 +116,7 @@ export function placeElement(game, x, z, handIndex) {
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
   if (game.placements.length===5) {
     game.phase="choose";
-    game.message="All five placed. Click one of your new elements to keep it.";
+    game.message="All five placed. Bind compatible new elements or choose one to keep.";
   } else {
     game.message=(5-game.placements.length)+" placements remaining.";
   }
@@ -128,13 +128,14 @@ export function keepElement(game, pieceId) {
   if (!chosen) return "Select one of the five newly placed elements.";
   for (const piece of game.placements) {
     if (piece.id===chosen.id) {
-      const base=MATERIALS[piece.type];
+      const base=piece.crafted?piece:MATERIALS[piece.type];
       game.towers.push({...piece, ...base, name:base.name, cooldown:0, grade:1});
     } else game.walls.add(keyOf(piece.x,piece.z));
   }
   game.placements=[];
   game.phase="ready";
   game.selectedPlaced=null;
+  game.selectedTowers=[];
   game.route=calculateRoute(game);
   game.message="Element kept. Combine two compatible defenders or Seal the Page.";
   return null;
@@ -160,8 +161,8 @@ export function demolishTile(game,x,z) {
   game.message=(oldTower?oldTower.name:"Paper barrier")+" removed.";
   return null;
 }
-// Contextual crafting guide. Only retained defenders can be consumed.
-export function recipeGuide(game,type) {
+// Contextual guide distinguishes temporary pairs from retained defender pairs.
+export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained") {
   return RECIPES.filter(r=>r.a===type||r.b===type).map(recipe=>{
     const ingredients=[recipe.a,recipe.b].map(material=>{
       const owned=game.towers.filter(t=>t.type===material).length;
@@ -171,19 +172,22 @@ export function recipeGuide(game,type) {
     });
     const owned=ingredients.filter(i=>i.owned>0).length;
     const available=owned===ingredients.length;
-    const canBind=available&&game.phase==="ready";
-    return {recipe,ingredients,owned,available,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};
+    const temporaryAvailable=ingredients.every(i=>i.placed>0);
+    const canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&game.phase==="ready";
+    return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};
   }).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);
 }
 export function findRecipe(a,b) {
   return RECIPES.find(r => (r.a===a && r.b===b)||(r.a===b && r.b===a)) ?? null;
 }
-// Same eligibility rules as combine(): two distinct retained defenders, ready phase.
+// Binding pools are intentionally separate: new placements in choose, retained towers in ready.
+export function bindingPool(game) {
+  return game.phase==="choose"?game.placements:game.phase==="ready"?game.towers:[];
+}
 export function bindableTowerIds(game) {
   const ids=new Set();
-  if(game.phase!=="ready")return ids;
   const byType=new Map();
-  for(const tower of game.towers){
+  for(const tower of bindingPool(game)){
     if(!byType.has(tower.type))byType.set(tower.type,[]);
     byType.get(tower.type).push(tower.id);
   }
@@ -196,18 +200,29 @@ export function bindableTowerIds(game) {
   return ids;
 }
 export function combine(game,idA,idB) {
-  if (game.phase!=="ready") return "Combinations are available after keeping a new element.";
-  const a=game.towers.find(t=>t.id===idA), b=game.towers.find(t=>t.id===idB);
-  if (!a||!b||a.id===b.id) return "Select two different existing defenders.";
+  if (!["choose","ready"].includes(game.phase)) return "Place all five elements before binding.";
+  const pool=bindingPool(game);
+  const a=pool.find(t=>t.id===idA), b=pool.find(t=>t.id===idB);
+  if (!a||!b||a.id===b.id) return game.phase==="choose"?"Select two different new temporary elements only.":"Select two different retained defenders.";
   const recipe=findRecipe(a.type,b.type);
   if (!recipe) return "No two-element recipe exists for this pair yet.";
+  const result={id:++nextId,x:a.x,z:a.z,type:recipe.id,name:recipe.name,color:0xe4c67d,
+    damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true};
+  if(game.phase==="choose"){
+    game.placements=game.placements.filter(t=>t.id!==idA&&t.id!==idB);
+    game.placements.push(result);
+    game.walls.add(keyOf(b.x,b.z));
+    game.selectedTowers=[result.id];game.selectedPlaced=result.id;
+    game.route=calculateRoute(game);
+    game.message="Upgraded to "+recipe.name+"! Keep it or choose another new element.";
+    return null;
+  }
   game.towers=game.towers.filter(t=>t.id!==idA && t.id!==idB);
   game.walls.add(keyOf(b.x,b.z));
   // The result and its consumed tile are new this round.
   game.olderTiles.delete(keyOf(a.x,a.z));
   game.olderTiles.delete(keyOf(b.x,b.z));
-  game.towers.push({ id:++nextId,x:a.x,z:a.z,type:recipe.id,name:recipe.name,color:0xe4c67d,
-    damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true });
+  game.towers.push(result);
   game.selectedTowers=[];
   game.route=calculateRoute(game);
   game.message="Crafted "+recipe.name+"! The second tile is now a paper barrier.";

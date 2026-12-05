@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -64,4 +64,21 @@ test("combat spawns and advances ink creatures",()=>{
   for(let i=0;i<35;i++)stepCombat(g,.08,()=>0);
   assert.ok(g.spawned>0);
   assert.ok(g.enemies.some(e=>e.progress>0));
+});
+
+test("prototype waves start fast and weak and scale gradually",()=>{
+  const first=waveStats(1);
+  assert.equal(first.count,3);
+  assert.equal(first.hp,6);
+  assert.equal(first.speed,5);
+  assert.ok(first.hp<=MATERIALS.feather.damage);
+  assert.equal(waveStats(5).count,5);
+  assert.equal(waveStats(10).hp,24);
+  const g=createGame(()=>0);
+  g.phase="ready";
+  startCombat(g);
+  assert.equal(g.spawnTotal,first.count);
+  stepCombat(g,.05);
+  assert.equal(g.enemies[0].hp,first.hp);
+  assert.equal(g.enemies[0].speed,first.speed);
 });

@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import { towerIdentity } from "./tower-identity.js?v=14";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=14";
-import { makeMob, animateMob } from "./mob-art.js?v=14";
-import { makeAtlasTower } from "./tower-art.js?v=14";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=14";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=15";
+import { towerIdentity } from "./tower-identity.js?v=15";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=15";
+import { makeMob, animateMob } from "./mob-art.js?v=15";
+import { makeAtlasTower } from "./tower-art.js?v=15";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=15";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo } from "./logic.js?v=14";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=15";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -13,15 +14,6 @@ const cylinder = (r1,r2,h,color,segments=8) => new THREE.Mesh(new THREE.Cylinder
 const cone = (r,h,color,n=4) => new THREE.Mesh(new THREE.ConeGeometry(r,h,n),new THREE.MeshStandardMaterial({color,roughness:.68}));
 const sphere = (r,col) => new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshStandardMaterial({color:col,roughness:.45}));
 const group = () => new THREE.Group();
-function labelTexture(text) {
-  const canvas=document.createElement("canvas");canvas.width=192;canvas.height=192;
-  const ctx=canvas.getContext("2d");
-  ctx.beginPath();ctx.arc(96,96,78,0,Math.PI*2);ctx.fillStyle="#b4584e";ctx.fill();
-  ctx.lineWidth=10;ctx.strokeStyle="#f8db9d";ctx.stroke();
-  ctx.fillStyle="#fff0d5";ctx.font="bold 76px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(text,96,102);
-  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
-}
 // A small camera-facing crafting rune, rendered above an eligible defender.
 function bindRuneTexture(hint) {
   const canvas=document.createElement("canvas");canvas.width=160;canvas.height=160;
@@ -84,13 +76,9 @@ export class AtlasScene {
       tile.position.set(x-8,0,z-8);this.scene.add(tile);
     }
     this.markers=group();this.scene.add(this.markers);
+    this.sealRoute=null;this.sealIndices=[];this.sealWave=null;
     STOPS.forEach((p,i)=>{
-      const g=group();
-      const plinth=cylinder(.48,.5,.12,0x9c544a,12);plinth.position.y=.12;g.add(plinth);
-      const tex=labelTexture(i===0?"S":i===STOPS.length-1?"E":String(i));
-      const material=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
-      const sprite=new THREE.Sprite(material);sprite.position.y=.45;sprite.scale.set(.75,.75,1);g.add(sprite);
-      g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
+      const g=makeChapterSeal(i);g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
     });
     this.objects=group();this.scene.add(this.objects);this.towerObjects=new Map();
     this.bindMarkers=group();this.scene.add(this.bindMarkers);
@@ -274,6 +262,7 @@ export class AtlasScene {
   }
   attach(game) {
     this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();
+    this.sealRoute=null;this.sealWave=null;for(const seal of this.markers.children)resetChapterSeal(seal);
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
     for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();}
     this.bindMarkerMap.clear();this.setPlacementPreview(null);this.update(game);
@@ -374,12 +363,25 @@ export class AtlasScene {
       new THREE.LineBasicMaterial({color:preview?0x4cd9c5:0xffefd0,transparent:true,opacity:.7}));
     this.pathGroup.add(line);
   }
+  animateSeals(t,reduced){
+    const game=this.game;if(!game)return;
+    if(this.sealWave!==game.wave){
+      this.sealWave=game.wave;
+      for(const seal of this.markers.children)resetChapterSeal(seal);
+    }
+    if(this.sealRoute!==game.route){
+      this.sealRoute=game.route;this.sealIndices=checkpointIndices(game.route);
+    }
+    const states=checkpointStates(game,this.sealIndices);
+    this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced));
+  }
   tick(t) {
     const dt=Math.min(.1,(t-this.last)/1000||0);this.last=t;
     if(this.onTick)this.onTick(dt);
     if(this.orbit)this.advanceOrbit(t);else this.controls.update();
     this.animateBindMarkers(t);
     const reduced=this.reducedMotion.matches;
+    this.animateSeals(t,reduced);
     for(const tower of this.towerObjects.values())animateTower(tower,t,reduced);
     for(const e of this.game?.enemies??[]){
       const visual=this.enemyMap.get(e.id);if(visual)animateMob(visual,e,this.game.route,t,reduced);

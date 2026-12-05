@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=16";
-import { towerIdentity } from "./tower-identity.js?v=16";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=16";
-import { makeMob, animateMob } from "./mob-art.js?v=16";
-import { makeAtlasTower } from "./tower-art.js?v=16";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=16";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=17";
+import { towerIdentity } from "./tower-identity.js?v=17";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
+import { makeMob, animateMob } from "./mob-art.js?v=17";
+import { makeAtlasTower } from "./tower-art.js?v=17";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=16";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=17";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -213,7 +213,8 @@ export class AtlasScene {
       this.hoverBox.position.set(tile.x-8,.12,tile.z-8);
       this.hoverBox.material.color.setHex(valid?0x49cda8:0xd88482);
       if(type&&valid){
-        const ghost=makeTower({type,color:MATERIALS[type].color});
+        const info=elementInfo(type);
+        const ghost=makeTower({...info,type,crafted:!!info.stage,color:info.color??0xe4c67d});
         ghost.position.set(tile.x-8,0,tile.z-8);
         ghost.traverse(o=>{if(o.isMesh){o.material.transparent=true;o.material.opacity=.50;o.material.depthWrite=false;}});
         this.previewObjects.add(ghost);
@@ -287,7 +288,7 @@ export class AtlasScene {
       }
     }
     for(const e of game.enemies) {
-      if(!this.enemyMap.has(e.id)){const obj=makeMob(e.variant);obj.userData.mobId=e.id;this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
+      if(!this.enemyMap.has(e.id)){const obj=makeMob(e.variant,e.categoryColor);obj.userData.mobId=e.id;this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
       const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
       visual.userData.healthBar.scale.x=Math.max(0,e.hp/e.maxHp);
     }

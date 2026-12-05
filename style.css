@@ -113,3 +113,44 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
  .inspector{padding:10px 14px;min-height:76px}
  #inspectTitle{font-size:19px}#inspectDetail,#inspectExtra{font-size:13px}
 }
+
+/* Tap-to-expand contextual recipe tutorial. */
+.inspector.expandable{position:relative;pointer-events:auto;cursor:pointer;padding-bottom:24px}
+.inspector.expandable:hover{border-color:#e0bf82}
+.inspect-guide{position:absolute;right:7px;bottom:4px;min-height:18px;padding:1px 7px;border:none;background:transparent;font-size:10px;font-weight:700;color:#f6cd86;display:flex;align-items:center;gap:5px}
+.inspect-guide:focus-visible{outline:2px solid #f8d38f}
+.guide-panel{margin:auto;width:min(640px,calc(100vw - 2 * max(14px,env(safe-area-inset-left))));max-height:calc(100dvh - 24px);padding:13px 16px;overflow:auto}
+.guide-source{display:flex;align-items:center;gap:12px;border:1px solid #b092625e;background:#132331;border-radius:9px;margin-top:10px;padding:8px 12px}
+.guide-source-icon{font-size:31px;color:#f1d79e;min-width:40px;text-align:center}
+.guide-source-info{display:grid;gap:3px}
+.guide-source-info b{font:700 17px Georgia,serif;color:#ffe2a8}
+.guide-source-info small{font-size:11px;color:#b9c9c7}
+.guide-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:10px;color:#b8c6bf;margin:8px 0 11px}
+.guide-legend span{display:flex;align-items:center;gap:5px}
+.guide-legend i{width:8px;height:8px;border-radius:3px;display:inline-block}
+.owned-dot{background:#8addad}.candidate-dot{background:#e9b964}.missing-dot{background:#78858c}
+.guide-recipes{display:grid;gap:9px}
+.guide-recipe{border:1px solid #92836364;background:#152431;border-radius:9px;padding:10px}
+.guide-recipe.ready{border-color:#79b998;background:#1a302e}
+.guide-recipe-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}
+.guide-recipe h3{margin:0;font:700 15px Georgia,serif;color:#ffe1ad}
+.guide-progress{font-size:10px;font-weight:700;color:#bac4c4;text-align:right}
+.guide-progress.complete{color:#a6ebc0}
+.guide-chain{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.25fr);align-items:stretch;gap:7px}
+.guide-ingredient,.guide-result{position:relative;min-width:0;min-height:77px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 3px;border:1px solid #6e7b80;border-radius:7px;background:#273742;text-align:center}
+.guide-ingredient b,.guide-result b{font-size:12px;overflow-wrap:anywhere}
+.guide-ingredient small,.guide-result small{font-size:9px;line-height:1.15}
+.guide-ingredient.owned{color:#c6f7d8;background:#264b3d;border-color:#79c59b}
+.guide-ingredient.candidate{color:#ffe1a5;background:#493c2b;border-color:#c29a54}
+.guide-ingredient.missing{color:#a7b5bd;background:#26323d;border-style:dashed}
+.guide-ingredient.focused{outline:1px solid #f5d29a;outline-offset:2px}
+.focused-label{font-size:8px;color:#f4cf91;font-weight:700}
+.ingredient-icon,.result-icon{font-size:22px;line-height:1}
+.guide-operator{align-self:center;color:#d5bd92;font-size:17px}
+.guide-result{color:#eed4a5;background:#44382c;border-color:#b59861}
+.guide-result.unlocked{background:#334d32;border-color:#b9d488;color:#edf5c0}
+.guide-panel .guide-note,.guide-panel .guide-hint{font-size:11px;margin:7px 0 0}
+.guide-panel .guide-hint{color:#e6c790}
+.guide-select{width:100%;min-height:40px;margin-top:8px;background:#315b45;border-color:#8ccb9f;color:#e2f7d8;font-size:12px;font-weight:700}
+.guide-panel .guide-footnote{font-size:10px;color:#aebfbd;margin:10px 0 0}
+@media(max-height:430px){.guide-panel{padding:10px 13px}.guide-source{margin-top:6px;padding:6px 10px}.guide-panel p{margin-top:6px;margin-bottom:6px}.guide-ingredient,.guide-result{min-height:68px}.guide-recipe{padding:8px}}

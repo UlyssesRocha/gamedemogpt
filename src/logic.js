@@ -157,13 +157,49 @@ export function checkpointStates(game,indices=checkpointIndices(game.route)){
   const next=game.phase==="combat"?indices.findIndex((n,i)=>i>0&&n>=0&&n>progress):-1;
   return indices.map((n,i)=>active&&n>=0&&n<=progress?"reached":i===next?"focus":"dormant");
 }
-const randomMaterial = rng => Object.keys(MATERIALS)[Math.min(7, Math.floor(rng() * 8))];
+// Percentages interpolate between chapter milestones; all draws use injected RNG.
+function progressionWeights(wave,rows){
+  const w=Math.max(1,wave);
+  for(let i=1;i<rows.length;i++){
+    if(w<=rows[i][0]){
+      const [a,...left]=rows[i-1],[b,...right]=rows[i];
+      const t=(w-a)/(b-a);
+      return left.map((v,j)=>v+(right[j]-v)*t);
+    }
+  }
+  return rows.at(-1).slice(1);
+}
+function weightedIndex(weights,rng){
+  let n=Math.max(0,Math.min(1-Number.EPSILON,rng()))*weights.reduce((a,b)=>a+b,0);
+  for(let i=0;i<weights.length;i++){if(weights[i]>0&&n<weights[i])return i;n-=weights[i];}
+  return weights.findLastIndex(v=>v>0);
+}
+export const MATERIAL_TIERS=[
+  {id:"common",name:"Common",types:["paper","ink","wax"]},
+  {id:"refined",name:"Refined",types:["ember","thread","feather"]},
+  {id:"rare",name:"Rare",types:["compass","glass"]},
+  {id:"relic",name:"Relic · Stage 1",types:RECIPES.filter(r=>r.stage===1).map(r=>r.id)},
+  {id:"exalted",name:"Exalted · Stage 2",types:RECIPES.filter(r=>r.stage===2).map(r=>r.id)}
+];
+const DRAW_CURVE=[
+  [1,60,30,10,0,0],[5,48,35,17,0,0],[10,35,32,25,8,0],
+  [14,30,30,27,13,0],[20,25,27,28,15,5],[30,20,25,25,22,8]
+];
+export function materialOdds(wave){
+  return MATERIAL_TIERS.map((tier,i)=>({...tier,chance:progressionWeights(wave,DRAW_CURVE)[i]}));
+}
+export function materialTier(type){return MATERIAL_TIERS.find(t=>t.types.includes(type));}
+export function drawMaterial(wave,rng=Math.random){
+  const tier=MATERIAL_TIERS[weightedIndex(progressionWeights(wave,DRAW_CURVE),rng)];
+  return tier.types[Math.max(0,Math.min(tier.types.length-1,Math.floor(rng()*tier.types.length)))];
+}
+
 let nextId=0;
 function newHand(game, rng) {
   game.waveFrontier=-1;
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
-  game.hand = Array.from({length:5}, () => randomMaterial(rng));
+  game.hand = Array.from({length:5}, () => drawMaterial(game.wave,rng));
   game.used = [];
   game.placements = [];
   game.selectedHand = 0;
@@ -188,7 +224,10 @@ export function placeElement(game, x, z, handIndex) {
   if (occupiedCells(game).has(keyOf(x,z))) return "This tile is occupied.";
   const route=calculateRoute(game,keyOf(x,z));
   if (!route) return "That placement blocks a required checkpoint route.";
-  game.placements.push({id:++nextId,x,z,type:game.hand[handIndex]});
+  const type=game.hand[handIndex],info=elementInfo(type);
+  const piece={id:++nextId,x,z,type};
+  if(info.stage)Object.assign(piece,{...info,color:0xe4c67d,crafted:true,grade:1,cooldown:0});
+  game.placements.push(piece);
   game.used.push(handIndex);
   game.route=route;
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
@@ -387,21 +426,32 @@ export function beginNextWave(game,rng=Math.random) {
 }
 // Cosmetic rotation across the entire match. No variant changes combat stats.
 export const MOB_TYPES=[
-  {id:"blot",name:"Ink Blot"},
-  {id:"crawler",name:"Blot Crawler"},
-  {id:"wisp",name:"Ink Wisp"},
-  {id:"scarab",name:"Paper Scarab"},
-  {id:"serpent",name:"Stain Serpent"}
+  {id:"blot",name:"Ink Blot",category:"Easy",hpFactor:1,speedFactor:.90,color:0x80cba2},
+  {id:"crawler",name:"Blot Crawler",category:"Standard",hpFactor:1.15,speedFactor:1,color:0x93b9ec},
+  {id:"wisp",name:"Ink Wisp",category:"Swift",hpFactor:.90,speedFactor:1.22,color:0xb9a3ef},
+  {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.65,speedFactor:.78,color:0xe4bc72},
+  {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85}
 ];
-export function mobTypeFor(sequence){
-  return MOB_TYPES[((sequence%MOB_TYPES.length)+MOB_TYPES.length)%MOB_TYPES.length];
+const MOB_CURVE=[
+  [1,70,25,5,0,0],[5,40,35,15,10,0],[10,20,30,25,20,5],
+  [20,10,15,25,30,20],[30,5,10,20,35,30]
+];
+export function mobOdds(wave){
+  const weights=progressionWeights(wave,MOB_CURVE);
+  return MOB_TYPES.map((type,i)=>({...type,chance:weights[i]}));
 }
-function spawnEnemy(game) {
-  const {hp,speed}=waveStats(game.wave);
-  const variant=mobTypeFor(game.spawnSequence??0);
+export function mobTypeFor(wave,rng=Math.random){
+  return MOB_TYPES[weightedIndex(progressionWeights(wave,MOB_CURVE),rng)];
+}
+export function mobStats(wave,type){
+  const base=waveStats(wave);
+  return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100};
+}
+function spawnEnemy(game,rng) {
+  const variant=mobTypeFor(game.wave,rng),{hp,speed}=mobStats(game.wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
-  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,
-    speed,slow:0,dot:0});
+  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,
+    progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,slow:0,dot:0});
   game.spawned++;
 }
 export function stepCombat(game,dt,rng=Math.random) {
@@ -412,7 +462,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   const spawnInterval=waveStats(game.wave).spawnInterval;
   if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
     game.spawnClock-=spawnInterval;
-    spawnEnemy(game);
+    spawnEnemy(game,rng);
   }
   for(const enemy of game.enemies) {
     if(enemy.dot>0) {enemy.hp-=5.5*dt; enemy.dot=Math.max(0,enemy.dot-dt);}

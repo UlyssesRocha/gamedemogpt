@@ -66,13 +66,13 @@
       </div>
       <div id="guideSource" class="guide-source"></div>
       <p id="guideIntro"></p>
-      <div class="guide-legend"><span><i class="owned-dot"></i>Owned defender</span><span><i class="candidate-dot"></i>Current draw</span><span><i class="missing-dot"></i>Missing</span></div>
+      <div class="guide-legend"><span><i class="owned-dot"></i>Eligible ingredient</span><span><i class="candidate-dot"></i>Not eligible yet</span><span><i class="missing-dot"></i>Missing</span></div>
       <div id="guideRecipes" class="guide-recipes"></div>
-      <p class="guide-footnote">Only retained defenders can be bound. Keep one new element per chapter, then bind compatible defenders during the ready phase.</p>
+      <p class="guide-footnote">After placing five tiles, bind compatible new elements before keeping one. During the ready phase, retained defenders can bind separately. Never mix temporary and retained elements.</p>
     </dialog>
     <dialog id="codexDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2>Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
-      <p>Keep matching ingredients across waves. In the ready phase, select two defenders on the board and bind them. The second tile becomes a paper barrier.</p>
+      <p>After all five placements, select two compatible new elements and bind them, then keep one result. In the ready phase, retained defenders can bind separately. The consumed second tile becomes a paper barrier.</p>
       <div id="recipes" class="recipes"></div>
     </dialog>
     <dialog id="menuDialog" class="overlay-panel">
@@ -89,6 +89,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=7"></script>
+  <script type="module" src="./src/app.js?v=8"></script>
 </body>
 </html>

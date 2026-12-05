@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=8";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=9";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindableTowerIds, bindingPool } from "./logic.js?v=8";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool } from "./logic.js?v=9";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -274,10 +274,10 @@ export class AtlasScene {
   syncBindMarkers(game) {
     // Re-evaluate only when the crafting phase or retained roster changes.
     const pool=bindingPool(game);
-    const key=game.phase+":"+pool.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|");
+    const key=game.phase+":"+pool.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|")+":selected:"+game.selectedTowers.join(",");
     if(key===this.bindSignature)return;
     this.bindSignature=key;
-    const ids=bindableTowerIds(game);
+    const ids=bindingMarkerIds(game);
     for(const [id,marker] of this.bindMarkerMap){
       if(ids.has(id))continue;
       this.bindMarkers.remove(marker);marker.material.dispose();this.bindMarkerMap.delete(id);

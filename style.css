@@ -31,37 +31,17 @@ button:active:not(:disabled){filter:brightness(1.15)}
 .camera-controls{position:absolute;right:var(--right);top:47%;transform:translateY(-50%);display:grid;gap:6px}
 .camera-controls button{display:grid;place-content:center;justify-items:center;width:44px;height:44px;min-height:44px;border-radius:50%;font-size:25px;line-height:1;background:rgba(24,30,37,.91);box-shadow:0 3px 9px #1118}
 .camera-controls small{font-size:9px;font-weight:700;line-height:1}
-.context-hud{position:absolute;left:var(--left);bottom:calc(var(--bottom) + 79px);max-width:min(64%,450px);pointer-events:none}
-#message,#selection{display:table;max-width:100%;text-shadow:0 1px 4px #10151c;background:rgba(23,29,35,.82);border-radius:5px;padding:4px 7px;font-size:11px;line-height:1.3}
-#message{color:#f6e2bb;font-weight:650}#selection{color:#c9d7d2;margin-top:2px}
-#message:empty,#selection:empty{display:none}
 .action-dock{position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);display:flex;align-items:flex-end;justify-content:space-between;gap:9px;pointer-events:none}
 .action-dock>*{pointer-events:auto}
 .dock-left{display:flex;gap:5px;flex:none}
 .tool-button{display:grid;place-content:center;justify-items:center;gap:1px;width:53px;height:57px;min-height:44px}
 .tool-button span{font-size:21px;line-height:1.1;color:#e1c48c}.tool-button small{font-size:10px;white-space:nowrap}
-.hand-area{flex:0 1 410px;min-width:0;padding:5px 6px 6px;background:rgba(25,29,34,.88);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 12px #0004}
-.hand-caption{display:flex;justify-content:space-between;gap:5px;align-items:center;padding:0 3px 4px;font-size:10px;color:#dcc8a3}
-.hand-caption b{font-size:10px;color:#ffdf9c;white-space:nowrap}
-.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.element-card{min-width:0;height:44px;min-height:44px;display:grid;justify-items:center;align-content:center;gap:1px;padding:3px 2px;background:linear-gradient(150deg,#f0ddac,#bba176);border-color:#c8ac76;border-radius:6px;color:#392e23;overflow:hidden}
-.element-card b{font:700 10px Georgia,serif;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.element-card small{display:none}
-.element-card .symbol{font-size:21px;line-height:1;color:var(--accent,#514344);text-shadow:0 1px 1px #fff6,0 0 1px #3a2d23}
-.element-card.selected{border:2px solid #fff1c6;background:#ffedb9;box-shadow:0 0 8px #ffe094aa;outline:1px solid #e5bd69}
-.element-card.used{opacity:.36}
-.element-card .index{font-size:9px;color:#544433}
 .actions{display:flex;align-items:flex-end;gap:5px;flex:none}
 .actions button{font-weight:750;font-size:12px;padding:8px 13px;min-height:48px}
 .primary{color:#432d17;background:linear-gradient(#f9dfa1,#c89d52);border:1px solid #ffe7b2;box-shadow:0 3px 10px #17140b66}
 .secondary{padding:8px 12px;font-weight:650}
 #place,#keep,#seal,#retry{min-width:112px}#seal{background:linear-gradient(#ffe5a5,#d6a24b)}
-#combatStatus{padding:8px 11px;background:var(--glass);border-radius:8px;border:1px solid var(--border);display:grid;gap:2px;min-width:110px;font-size:12px}
-#combatStatus small{font-size:10px;color:#b9c6bf}
-#app[data-phase="combat"] .hand-area,#app[data-phase="ready"] .hand-area,#app[data-phase="gameover"] .hand-area{display:none}
-#app[data-phase="combat"] #message,#app[data-phase="combat"] #selection{display:none}
 #app[data-phase="combat"] #codexOpen{display:none}
-#app[data-phase="combat"] .context-hud{display:none}
 .overlay-panel{position:fixed;margin:auto var(--right) var(--bottom) auto;width:min(420px,65vw);max-height:calc(100dvh - 20px);overflow:auto;padding:14px;background:#202c38;border:1px solid #c5a76e;border-radius:12px;color:#f0e4ca;box-shadow:0 10px 35px #0008;touch-action:pan-y}
 .overlay-panel::backdrop{background:#11192566}
 .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-heading button{min-width:44px}
@@ -98,4 +78,38 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
   .tool-button{width:68px;height:66px}.actions button{font-size:14px;min-height:54px;padding:11px 18px}
   .context-hud{bottom:calc(var(--bottom) + 108px)}#message,#selection{font-size:13px}
   .camera-controls button{width:52px;height:52px}
+}
+
+/* Board-first inspector replaces the permanent element inventory. */
+.action-dock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:8px}
+.inspector{
+  justify-self:center;align-self:end;width:100%;max-width:420px;min-width:0;
+  padding:7px 10px 8px;background:rgba(25,29,34,.91);
+  border:1px solid var(--border);border-radius:9px;box-shadow:0 3px 12px #0005;
+  color:#eee0c4;pointer-events:none;min-height:64px;
+}
+.inspector-top{display:flex;align-items:center;gap:6px;min-width:0;margin-bottom:3px}
+#inspectIcon{color:var(--gold);font-size:18px;line-height:1}
+#inspectTitle{font:700 15px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#inspectTag{margin-left:auto;text-align:right;flex-shrink:0;max-width:48%;font-size:10px;font-weight:650;color:#e6bc78}
+#inspectDetail,#inspectExtra{font-size:11px;line-height:1.32;overflow-wrap:anywhere}
+#inspectExtra{color:#b7c5c4;margin-top:2px}
+#inspectExtra:empty{display:none}
+.actions:empty{display:none}
+.danger{color:#ffdad0;background:#773e40;border-color:#bc7d6b;font-weight:750}
+#draw[hidden]{display:none!important}
+#app[data-phase="combat"] .actions{display:none}
+#app[data-phase="combat"] .action-dock{grid-template-columns:auto minmax(0,1fr) auto}
+#app[data-phase="combat"] .action-dock:after{content:"";width:44px}
+@media (max-width:730px) and (orientation:landscape){
+ .action-dock{gap:5px}
+ .inspector{padding:5px 7px;min-height:57px}
+ #inspectTitle{font-size:13px}#inspectTag{font-size:9px}
+ #inspectDetail,#inspectExtra{font-size:10px}
+ .actions{max-width:150px;flex-wrap:wrap;justify-content:flex-end;gap:3px}
+ .actions button{min-height:44px;min-width:0!important;padding:6px 8px}
+}
+@media (min-height:600px) and (orientation:landscape){
+ .inspector{padding:10px 14px;min-height:76px}
+ #inspectTitle{font-size:19px}#inspectDetail,#inspectExtra{font-size:13px}
 }

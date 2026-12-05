@@ -83,6 +83,18 @@ export function routePassCounts(route) {
   }
   return counts;
 }
+export function inAttackRange(tower,x,z) {
+  return Math.hypot(x-tower.x,z-tower.z)<=tower.range;
+}
+// Grid cells whose centers are within the same Euclidean radius used in combat.
+export function rangeCells(tower) {
+  if(!tower||!Number.isFinite(tower.range)||tower.range<0)return [];
+  const cells=[];
+  for(let x=0;x<SIZE;x++)for(let z=0;z<SIZE;z++){
+    if((x!==tower.x||z!==tower.z)&&inAttackRange(tower,x,z))cells.push({x,z});
+  }
+  return cells;
+}
 export const inside = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE;
 export const protectedTile = (x, z) => STOPS.some(p => p.x === x && p.z === z);
 const directions = [[1,0],[0,1],[-1,0],[0,-1]];
@@ -366,7 +378,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   for(const tower of game.towers) {
     tower.cooldown-=dt;
     if(tower.cooldown>0) continue;
-    const targets=game.enemies.filter(e=>e.hp>0&&!e.escaped && Math.hypot(e.x-tower.x,e.z-tower.z)<=tower.range)
+    const targets=game.enemies.filter(e=>e.hp>0&&!e.escaped && inAttackRange(tower,e.x,e.z))
       .sort((a,b)=>b.progress-a.progress);
     if(!targets.length) continue;
     const e=targets[0];e.hp-=tower.damage;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=6";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=7";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute } from "./logic.js?v=6";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindableTowerIds } from "./logic.js?v=7";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -17,6 +17,22 @@ function labelTexture(text) {
   ctx.fillStyle="#fff0d5";ctx.font="bold 76px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";
   ctx.fillText(text,96,102);
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
+// A small camera-facing crafting rune, rendered above an eligible defender.
+function bindRuneTexture() {
+  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
+  const ctx=canvas.getContext("2d");
+  const glow=ctx.createRadialGradient(64,64,12,64,64,62);
+  glow.addColorStop(0,"#f8d27d80");glow.addColorStop(1,"#f8d27d00");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
+  ctx.beginPath();ctx.arc(64,64,40,0,Math.PI*2);ctx.fillStyle="#403321";ctx.fill();
+  ctx.lineWidth=5;ctx.strokeStyle="#ffe5a2";ctx.stroke();
+  // Interlocking diamonds indicate a compatible combination.
+  ctx.lineJoin="round";ctx.lineWidth=6;ctx.strokeStyle="#ffe5a2";
+  for(const x of [51,77]) {
+    ctx.beginPath();ctx.moveTo(x,43);ctx.lineTo(x+21,64);ctx.lineTo(x,85);ctx.lineTo(x-21,64);ctx.closePath();ctx.stroke();
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
 }
 function makeWall() {
   const g=group();const block=box(.89,.52,.89,0xe5d4a9);block.position.y=.29;g.add(block);
@@ -116,6 +132,10 @@ export class AtlasScene {
       g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
     });
     this.objects=group();this.scene.add(this.objects);
+    this.bindMarkers=group();this.scene.add(this.bindMarkers);
+    this.bindMarkerMap=new Map();this.bindSignature="";
+    this.bindTexture=bindRuneTexture();
+    this.reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
     this.enemyObjects=group();this.scene.add(this.enemyObjects);this.enemyMap=new Map();
     this.mobRing=new THREE.Mesh(new THREE.RingGeometry(.35,.46,24),new THREE.MeshBasicMaterial({color:0xffdb87,side:THREE.DoubleSide}));
     this.mobRing.rotation.x=-Math.PI/2;this.mobRing.visible=false;this.scene.add(this.mobRing);
@@ -222,11 +242,11 @@ export class AtlasScene {
     const rect=this.canvas.getBoundingClientRect();
     const coords=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));
     this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(coords,this.camera);
-    const targets=this.game?.phase==="combat"?this.enemyObjects.children:this.objects.children;
+    const targets=this.game?.phase==="combat"?this.enemyObjects.children:[...this.objects.children,...this.bindMarkers.children];
     const hit=this.raycaster.intersectObjects(targets,true)[0];
     if(hit){
       let node=hit.object;
-      while(node&&node.parent!==this.enemyObjects&&node.parent!==this.objects)node=node.parent;
+      while(node&&node.parent!==this.enemyObjects&&node.parent!==this.objects&&node.parent!==this.bindMarkers)node=node.parent;
       if(node?.userData.mobId!=null)return {x:null,z:null,mobId:node.userData.mobId};
       if(node?.userData.tile)return node.userData.tile;
     }
@@ -251,9 +271,47 @@ export class AtlasScene {
     }
     this.updateRoute();
   }
-  attach(game) {this.game=game;this.signature="";this.setPlacementPreview(null);this.update(game);}
+  syncBindMarkers(game) {
+    // Re-evaluate only when the crafting phase or retained roster changes.
+    const key=game.phase+":"+game.towers.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|");
+    if(key===this.bindSignature)return;
+    this.bindSignature=key;
+    const ids=bindableTowerIds(game);
+    for(const [id,marker] of this.bindMarkerMap){
+      if(ids.has(id))continue;
+      this.bindMarkers.remove(marker);marker.material.dispose();this.bindMarkerMap.delete(id);
+    }
+    for(const tower of game.towers){
+      if(!ids.has(tower.id))continue;
+      let marker=this.bindMarkerMap.get(tower.id);
+      if(!marker){
+        marker=new THREE.Sprite(new THREE.SpriteMaterial({map:this.bindTexture,transparent:true,depthTest:false,depthWrite:false}));
+        marker.renderOrder=5;
+        this.bindMarkers.add(marker);this.bindMarkerMap.set(tower.id,marker);
+      }
+      marker.userData.tile={x:tower.x,z:tower.z};
+      marker.userData.baseY=tower.crafted?2.05:1.67;
+      marker.userData.phase=tower.id*.7;
+      marker.position.set(tower.x-8,marker.userData.baseY,tower.z-8);
+      marker.scale.setScalar(.88);
+    }
+  }
+  animateBindMarkers(time) {
+    const reduced=this.reducedMotion.matches;
+    for(const marker of this.bindMarkerMap.values()){
+      const pulse=reduced?0:Math.sin(time*.0045+marker.userData.phase);
+      marker.position.y=marker.userData.baseY+.10*pulse;
+      marker.scale.setScalar(.88+.075*pulse);
+      marker.material.opacity=reduced?1:.89+.11*pulse;
+    }
+  }
+  attach(game) {
+    this.game=game;this.signature="";this.bindSignature="";
+    for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.dispose();}
+    this.bindMarkerMap.clear();this.setPlacementPreview(null);this.update(game);
+  }
   update(game) {
-    this.game=game;
+    this.game=game;this.syncBindMarkers(game);
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);
@@ -311,6 +369,7 @@ export class AtlasScene {
     const dt=Math.min(.1,(t-this.last)/1000||0);this.last=t;
     if(this.onTick)this.onTick(dt);
     if(this.orbit)this.advanceOrbit(t);else this.controls.update();
+    this.animateBindMarkers(t);
     this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));
   }

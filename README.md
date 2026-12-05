@@ -134,3 +134,9 @@ The five numbered waypoints are low-profile brass-and-wax seals with distinct mu
 ## Prototype v0.16 — stronger mobs
 
 Wave health now starts at 16 and rises by a quadratic curve (16 + 5n + floor(0.8n²), n = wave - 1). Wave size starts at five, grows gradually to a 35-mob cap, and spawn intervals fall from 0.60 to 0.42 seconds. Movement starts at 5 tiles/s and caps at 6.8. Tower stats, lives and the five cosmetic creature variants remain unchanged. These are provisional difficulty values, not a fully playtested progression balance.
+
+## Prototype v0.17 — chapter-scaled rarity and enemy categories
+
+The five existing mob silhouettes now represent real categories: Easy Ink Blot (1× base HP, 0.90× speed), Standard Crawler (1.15× HP, 1× speed), Swift Wisp (0.90× HP, 1.22× speed), Heavy Scarab (1.65× HP, 0.78× speed), Elite Serpent (2.10× HP, 1.05× speed). Weighted independent spawn draws shift from 70/25/5/0/0 percent in chapter 1 to 5/10/20/35/30 percent in chapter 30. The v0.16 base scaling remains intact.
+
+Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare (Compass, Glass), Relic (Stage 1 constructs), Exalted (Stage 2 constructs). Independent tier rolls interpolate between chapter milestones; within-tier outcomes are uniform. Relics become possible in chapter 6 and Exalted in chapter 15. Stage 3 and Legendary towers always require binding. All basic types remain available. Pre-crafted finds occupy one draw/placement, use the same binding rules and one-keeper limit, and are not awarded on enemy kills. The Codex shows the current chapter's odds and actual enemy HP/speed. Odds are provisional; six planned craftsmanship grades remain unimplemented.

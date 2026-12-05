@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=15";
-import { towerIdentity } from "./tower-identity.js?v=15";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=15";
-import { makeMob, animateMob } from "./mob-art.js?v=15";
-import { makeAtlasTower } from "./tower-art.js?v=15";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=15";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=16";
+import { towerIdentity } from "./tower-identity.js?v=16";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=16";
+import { makeMob, animateMob } from "./mob-art.js?v=16";
+import { makeAtlasTower } from "./tower-art.js?v=16";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=16";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=15";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=16";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));

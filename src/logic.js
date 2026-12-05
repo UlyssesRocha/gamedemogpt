@@ -141,9 +141,26 @@ export function calculateRoute(game, extra = null) {
   }
   return result;
 }
+// Waypoint order is based on the actual routed path, not geographic proximity.
+export function checkpointIndices(route){
+  let cursor=0;
+  return STOPS.map(stop=>{
+    const index=(route??[]).findIndex((p,i)=>i>=cursor&&p.x===stop.x&&p.z===stop.z);
+    if(index>=0)cursor=index+1;
+    return index;
+  });
+}
+export function checkpointStates(game,indices=checkpointIndices(game.route)){
+  const active=game.phase==="combat"||game.phase==="gameover";
+  const progress=active?(game.waveFrontier??-1):-1;
+  // Start is an entrance, not the next objective. Pulse seal I before the first spawn.
+  const next=game.phase==="combat"?indices.findIndex((n,i)=>i>0&&n>=0&&n>progress):-1;
+  return indices.map((n,i)=>active&&n>=0&&n<=progress?"reached":i===next?"focus":"dormant");
+}
 const randomMaterial = rng => Object.keys(MATERIALS)[Math.min(7, Math.floor(rng() * 8))];
 let nextId=0;
 function newHand(game, rng) {
+  game.waveFrontier=-1;
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
   game.hand = Array.from({length:5}, () => randomMaterial(rng));
@@ -324,6 +341,7 @@ export function waveStats(wave) {
 export function startCombat(game) {
   if (game.phase!=="ready") return "Complete placement and select a keeper first.";
   game.phase="combat";
+  game.waveFrontier=-1;
   game.spawned=0;
   game.spawnTotal=waveStats(game.wave).count;
   game.spawnClock=waveStats(game.wave).spawnInterval;
@@ -401,6 +419,8 @@ export function stepCombat(game,dt,rng=Math.random) {
     if(enemy.slow>0) enemy.slow=Math.max(0,enemy.slow-dt);
     const speed=enemy.speed*(enemy.slow>0?.55:1);
     enemy.progress+=speed*dt;
+    // Remember the furthest live creature even if it dies or exits later this tick.
+    if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,game.route.length-1));
     const index=Math.floor(enemy.progress), t=enemy.progress-index;
     if(index>=game.route.length-1) {enemy.escaped=true;continue;}
     const a=game.route[index],b=game.route[index+1];

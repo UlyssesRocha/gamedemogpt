@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=14">
   <script type="importmap">
     {
       "imports": {
@@ -38,6 +38,7 @@
       <button id="resetView" title="Fit board" aria-label="Fit entire board">⌖</button>
     </div>
     <div id="heatLegend" class="heat-legend" aria-label="Route passages per mob"><span>Route</span><span><i></i>1×</span><span><i></i>2×</span><span><i></i>3+</span></div>
+    <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple partners</span></div>
     <footer class="action-dock">
       <div class="dock-left">
         <button id="codexOpen" class="tool-button" title="Atlas Codex"><span>▤</span><small>Recipes</small></button>
@@ -54,7 +55,7 @@
         <button id="cancelPreview" class="secondary" hidden>Clear</button>
         <button id="destroy" class="danger" hidden>Destroy</button>
         <button id="place" class="primary" hidden disabled>Place</button>
-        <button id="keep" class="primary" hidden disabled>Keep</button>
+        <button id="keep" class="primary" hidden disabled>Keep &amp; start</button>
         <button id="combine" class="primary bind-action" hidden disabled>Bind</button>
         <button id="seal" class="primary" hidden disabled>Seal the Page</button>
         <button id="retry" class="primary" hidden>Play again</button>
@@ -74,11 +75,11 @@
       <p id="guideIntro"></p>
       <div class="guide-legend"><span><i class="owned-dot"></i>Eligible ingredient</span><span><i class="candidate-dot"></i>Not eligible yet</span><span><i class="missing-dot"></i>Missing</span></div>
       <div id="guideRecipes" class="guide-recipes"></div>
-      <p class="guide-footnote">After placing five tiles, bind compatible new elements before keeping one. During the ready phase, retained defenders can bind separately. Never mix temporary and retained elements.</p>
+      <p class="guide-footnote">After placing five tiles, bind compatible new elements before keeping one. Before the fifth placement, retained defenders can bind separately. Keeping a defender immediately starts the wave. Never mix temporary and retained elements.</p>
     </dialog>
     <dialog id="codexDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2>Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
-      <p>After all five placements, select two compatible new elements and bind them, then keep one result. In the ready phase, retained defenders can bind separately. The consumed second tile becomes a paper barrier.</p>
+      <p>After all five placements, select two compatible new elements and bind them, then keep one result. Before the fifth placement, retained defenders can bind separately. The consumed second tile becomes a paper barrier.</p>
       <div id="recipes" class="recipes"></div>
     </dialog>
     <dialog id="menuDialog" class="overlay-panel">
@@ -95,6 +96,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=13"></script>
+  <script type="module" src="./src/app.js?v=14"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions } from "./logic.js?v=11";
-import { AtlasScene } from "./scene.js?v=11";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo } from "./logic.js?v=12";
+import { AtlasScene } from "./scene.js?v=12";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -50,7 +50,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;
   $("inspectDetail").textContent=detail;$("inspectExtra").textContent=extra;
   $("inspectIcon").textContent=icon;
-  $("inspectIcon").style.color=type&&MATERIALS[type]?"#"+MATERIALS[type].color.toString(16).padStart(6,"0"):"";
+  $("inspectIcon").style.color=type&&MATERIALS[type]?"#"+MATERIALS[type].color.toString(16).padStart(6,"0"):type?"#f2d49b":"";
 }
 function towerDetail(t){
   return "DMG "+t.damage+" · Range "+t.range+" · "+t.interval.toFixed(2)+"s/shot";
@@ -66,9 +66,9 @@ function makeNode(tag,className,text){
   return el;
 }
 function ingredientCard(item,focus,temporary=false){
-  const material=MATERIALS[item.type];
+  const material=elementInfo(item.type);
   const card=makeNode("div","guide-ingredient "+(temporary?(item.placed?"owned":item.owned||item.drawn?"candidate":"missing"):item.status)+(focus===item.type?" focused":""));
-  card.append(makeNode("span","ingredient-icon",symbol[item.type]),
+  card.append(makeNode("span","ingredient-icon",symbol[item.type]||"✦"),
     makeNode("b","ingredient-name",material.name),
     makeNode("small","ingredient-status",temporary?(item.placed?"✓ New ×"+item.placed:item.owned?"Older only · not eligible":"Not placed"):(item.owned?"✓ Owned ×"+item.owned:item.placed?"Placed · not kept":item.drawn?"Drawn · not kept":"Not owned")));
   if(focus===item.type)card.append(makeNode("span","focused-label","Selected"));
@@ -91,27 +91,30 @@ function openGuide(){
   const entries=recipeGuide(game,type),list=$("guideRecipes");
   list.replaceChildren();
   $("guideIntro").textContent=entries.length?(temporary?"Only the new temporary elements can bind before choosing a keeper. Green indicates a matching new placement.":"Keep matching ingredients to unlock these towers. Your retained elements are highlighted in green."):craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No combinations are implemented for this element yet.";
-  if(craftedRecipe&&!entries.length){
+  if(craftedRecipe){
     const row=makeNode("article","guide-recipe");
     row.append(makeNode("h3","","Made from"));
     const chain=makeNode("div","guide-chain");
     [craftedRecipe.a,craftedRecipe.b].forEach((key,i)=>{
       if(i)chain.append(makeNode("span","guide-operator","+"));
       const c=makeNode("div","guide-ingredient");
-      c.append(makeNode("span","ingredient-icon",symbol[key]),makeNode("b","",MATERIALS[key].name));
+      c.append(makeNode("span","ingredient-icon",symbol[key]||"✦"),makeNode("b","",elementInfo(key).name));
       chain.append(c);
     });
     chain.append(makeNode("span","guide-operator","→"));
     const result=makeNode("div","guide-result");
     result.append(makeNode("span","result-icon","✦"),makeNode("b","",name),makeNode("small","","Crafted tower"));chain.append(result);row.append(chain);
-    row.append(makeNode("p","guide-note","Further upgrades will appear here when advanced recipes are implemented."));
-    list.append(row);
+    if(!entries.length)row.append(makeNode("p","guide-note","This is a final upgrade in the current recipe catalogue."));
+    if(!entries.length)list.append(row);
+    else list.dataset.origin=craftedRecipe.name;
+    // The original recipe is appended after actionable upgrades below.
+    var originRow=entries.length?row:null;
   }
   for(const entry of entries){
     const {recipe,ingredients,available,canBind,crafted}=entry;
     const row=makeNode("article","guide-recipe"+(canBind?" ready":""));
     const title=makeNode("div","guide-recipe-heading");
-    title.append(makeNode("h3","",recipe.name));
+    title.append(makeNode("h3","",recipe.name+" · "+(recipe.stage===4?"Legendary":"Stage "+recipe.stage)));
     const eligible=temporary?entry.temporaryAvailable:available;
     const progress=canBind?"Ready to bind":temporary?ingredients.filter(i=>i.placed).length+"/2 new":available?"Owned · bind in ready phase":entry.owned+"/2 retained";
     title.append(makeNode("span","guide-progress"+(eligible?" complete":""),progress));
@@ -125,7 +128,7 @@ function openGuide(){
     row.append(detail);
     if(!eligible){
       const missing=ingredients.filter(i=>temporary?!i.placed:!i.owned);
-      const note=temporary?"Missing a new placement: "+missing.map(i=>MATERIALS[i.type].name).join(" + ")+". Older defenders cannot join this binding.":missing.length===2?"Retain both ingredients across different chapters.":missing[0].status==="candidate"?"Keep "+MATERIALS[missing[0].type].name+" this chapter to complete the pair.":"Collect and retain "+MATERIALS[missing[0].type].name+".";
+      const note=temporary?"Missing a new placement: "+missing.map(i=>elementInfo(i.type).name).join(" + ")+". Older defenders cannot join this binding.":missing.length===2?"Retain both ingredients across different chapters.":missing[0].status==="candidate"?"Keep "+elementInfo(missing[0].type).name+" this chapter to complete the pair.":"Collect and retain "+elementInfo(missing[0].type).name+".";
       row.append(makeNode("p","guide-hint",note));
     }
     if(canBind){
@@ -147,6 +150,7 @@ function openGuide(){
     }
     list.append(row);
   }
+  if(originRow)list.append(originRow);
   $("guideDialog").showModal();
 }
 $("inspectGuide").onclick=e=>{e.stopPropagation();openGuide();};
@@ -282,7 +286,7 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
 scene.attach(game);
 $("recipes").replaceChildren(...RECIPES.map(r=>{
   const div=document.createElement("div");div.className="recipe";
-  div.innerHTML="<b>"+r.name+"</b><small>"+MATERIALS[r.a].name+" + "+MATERIALS[r.b].name+"</small><span>"+r.effect+" · DMG "+r.damage+" · Range "+r.range+"</span>";
+  div.innerHTML="<b>"+r.name+" · "+(r.stage===4?"Legendary":"Stage "+r.stage)+"</b><small>"+elementInfo(r.a).name+" + "+elementInfo(r.b).name+"</small><span>"+r.effect+" · DMG "+r.damage+" · Range "+r.range+"</span>";
   return div;
 }));
 $("draw").onclick=()=>{
@@ -320,11 +324,11 @@ function executeBinding(sourceId,partnerId){
 function openBindingOptions(source){
   const options=bindingOptions(game,source.id);
   if(!options.length){toast("No compatible partner in this phase.");return;}
-  const name=source.name||MATERIALS[source.type]?.name||source.type;
+  const name=source.name||elementInfo(source.type)?.name||source.type;
   $("bindTitle").textContent="Bind "+name;
   $("bindChoices").replaceChildren(...options.map(({partner,recipe})=>{
     const button=makeNode("button","bind-choice");
-    const label=makeNode("span","",name+" + "+(partner.name||MATERIALS[partner.type]?.name||partner.type));
+    const label=makeNode("span","",name+" + "+(partner.name||elementInfo(partner.type)?.name||partner.type));
     const outcome=makeNode("strong","","→ "+recipe.name);
     button.append(label,outcome,makeNode("small","","Partner tile "+(partner.x+1)+", "+(partner.z+1)+" · "+towerDetail(recipe)));
     button.onclick=()=>{
@@ -352,8 +356,8 @@ $("rotL").onclick=()=>scene.rotate(-1);
 $("rotR").onclick=()=>scene.rotate(1);
 $("resetView").onclick=()=>scene.resetCamera();
 $("path").onclick=()=>{
-  scene.showPath=!scene.showPath;scene.updateRoute();
-  $("path").querySelector("small").textContent="Path "+(scene.showPath?"on":"off");
+  scene.showPath=!scene.showPath;scene.updateRoute();$("heatLegend").hidden=!scene.showPath;
+  $("path").querySelector("small").textContent="Heat "+(scene.showPath?"on":"off");
   $("path").setAttribute("aria-pressed",String(scene.showPath));
 };
 $("codexOpen").onclick=()=>$("codexDialog").showModal();

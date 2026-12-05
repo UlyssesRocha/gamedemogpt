@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions } from "./logic.js?v=10";
-import { AtlasScene } from "./scene.js?v=10";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions } from "./logic.js?v=11";
+import { AtlasScene } from "./scene.js?v=11";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -50,6 +50,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;
   $("inspectDetail").textContent=detail;$("inspectExtra").textContent=extra;
   $("inspectIcon").textContent=icon;
+  $("inspectIcon").style.color=type&&MATERIALS[type]?"#"+MATERIALS[type].color.toString(16).padStart(6,"0"):"";
 }
 function towerDetail(t){
   return "DMG "+t.damage+" · Range "+t.range+" · "+t.interval.toFixed(2)+"s/shot";

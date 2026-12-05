@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds } from "./logic.js?v=7";
-import { AtlasScene } from "./scene.js?v=7";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool } from "./logic.js?v=8";
+import { AtlasScene } from "./scene.js?v=8";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -14,7 +14,7 @@ function toast(message){
   $("toast").textContent=message;$("toast").hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3300);
 }
-function chosenTowers(){return game.selectedTowers.map(id=>game.towers.find(t=>t.id===id)).filter(Boolean);}
+function chosenTowers(){return game.selectedTowers.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean);}
 function placementError(x,z){
   if(protectedTile(x,z))return "That tile is a protected seal.";
   if(occupiedCells(game).has(keyOf(x,z)))return "That tile is occupied.";
@@ -39,7 +39,7 @@ function confirmPlacement(){
   const error=placeElement(game,x,z,pending.handIndex);
   if(error){toast(error);return;}
   clearSelection();shownPhase=game.phase;game.inspectedTile={x,z};
-  if(game.phase==="choose")game.selectedPlaced=game.placements.find(p=>at(p,x,z))?.id??null;
+  if(game.phase==="choose"){game.selectedPlaced=game.placements.find(p=>at(p,x,z))?.id??null;game.selectedTowers=game.selectedPlaced==null?[]:[game.selectedPlaced];}
   scene.update(game);renderUI();
 }
 function inspect(title,tag,detail,extra="",icon="✦",type=null){
@@ -64,12 +64,12 @@ function makeNode(tag,className,text){
   if(text!=null)el.textContent=text;
   return el;
 }
-function ingredientCard(item,focus){
+function ingredientCard(item,focus,temporary=false){
   const material=MATERIALS[item.type];
-  const card=makeNode("div","guide-ingredient "+item.status+(focus===item.type?" focused":""));
+  const card=makeNode("div","guide-ingredient "+(temporary?(item.placed?"owned":item.owned||item.drawn?"candidate":"missing"):item.status)+(focus===item.type?" focused":""));
   card.append(makeNode("span","ingredient-icon",symbol[item.type]),
     makeNode("b","ingredient-name",material.name),
-    makeNode("small","ingredient-status",item.owned?"✓ Owned ×"+item.owned:item.placed?"Placed · not kept":item.drawn?"Drawn · not kept":"Not owned"));
+    makeNode("small","ingredient-status",temporary?(item.placed?"✓ New ×"+item.placed:item.owned?"Older only · not eligible":"Not placed"):(item.owned?"✓ Owned ×"+item.owned:item.placed?"Placed · not kept":item.drawn?"Drawn · not kept":"Not owned")));
   if(focus===item.type)card.append(makeNode("span","focused-label","Selected"));
   return card;
 }
@@ -86,9 +86,10 @@ function openGuide(){
   const owned=game.towers.filter(t=>t.type===type).length;
   info.append(makeNode("b","",name),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),makeNode("small","",towerDetail(material||craftedRecipe)));
   source.append(info);
+  const temporary=game.phase==="choose";
   const entries=recipeGuide(game,type),list=$("guideRecipes");
   list.replaceChildren();
-  $("guideIntro").textContent=entries.length?"Keep matching ingredients to unlock these towers. Your retained elements are highlighted in green.":craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No combinations are implemented for this element yet.";
+  $("guideIntro").textContent=entries.length?(temporary?"Only the new temporary elements can bind before choosing a keeper. Green indicates a matching new placement.":"Keep matching ingredients to unlock these towers. Your retained elements are highlighted in green."):craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No combinations are implemented for this element yet.";
   if(craftedRecipe&&!entries.length){
     const row=makeNode("article","guide-recipe");
     row.append(makeNode("h3","","Made from"));
@@ -110,31 +111,34 @@ function openGuide(){
     const row=makeNode("article","guide-recipe"+(canBind?" ready":""));
     const title=makeNode("div","guide-recipe-heading");
     title.append(makeNode("h3","",recipe.name));
-    const progress=canBind?"Ready to bind":available?"Owned · bind in ready phase":entry.owned+"/2 retained";
-    title.append(makeNode("span","guide-progress"+(available?" complete":""),progress));
+    const eligible=temporary?entry.temporaryAvailable:available;
+    const progress=canBind?"Ready to bind":temporary?ingredients.filter(i=>i.placed).length+"/2 new":available?"Owned · bind in ready phase":entry.owned+"/2 retained";
+    title.append(makeNode("span","guide-progress"+(eligible?" complete":""),progress));
     row.append(title);
     const chain=makeNode("div","guide-chain");
-    chain.append(ingredientCard(ingredients[0],type),makeNode("span","guide-operator","+"),ingredientCard(ingredients[1],type),makeNode("span","guide-operator","→"));
+    chain.append(ingredientCard(ingredients[0],type,temporary),makeNode("span","guide-operator","+"),ingredientCard(ingredients[1],type,temporary),makeNode("span","guide-operator","→"));
     const result=makeNode("div","guide-result"+(canBind?" unlocked":""));
-    result.append(makeNode("span","result-icon","✦"),makeNode("b","",recipe.name),makeNode("small","",crafted?"Already crafted ×"+crafted:available?"Ingredients owned":"Target tower"));
+    result.append(makeNode("span","result-icon","✦"),makeNode("b","",recipe.name),makeNode("small","",crafted?"Already crafted ×"+crafted:eligible?"Ingredients available":"Target tower"));
     chain.append(result);row.append(chain);
     const detail=makeNode("p","guide-note",effects[recipe.effect]+" · "+towerDetail(recipe));
     row.append(detail);
-    if(!available){
-      const missing=ingredients.filter(i=>!i.owned);
-      const note=missing.length===2?"Retain both ingredients across different chapters.":missing[0].status==="candidate"?"Keep "+MATERIALS[missing[0].type].name+" this chapter to complete the pair.":"Collect and retain "+MATERIALS[missing[0].type].name+".";
+    if(!eligible){
+      const missing=ingredients.filter(i=>temporary?!i.placed:!i.owned);
+      const note=temporary?"Missing a new placement: "+missing.map(i=>MATERIALS[i.type].name).join(" + ")+". Older defenders cannot join this binding.":missing.length===2?"Retain both ingredients across different chapters.":missing[0].status==="candidate"?"Keep "+MATERIALS[missing[0].type].name+" this chapter to complete the pair.":"Collect and retain "+MATERIALS[missing[0].type].name+".";
       row.append(makeNode("p","guide-hint",note));
     }
     if(canBind){
       const select=makeNode("button","guide-select","Select ingredients on board");
       select.onclick=()=>{
-        if(game.phase!=="ready")return;
-        const selected=game.inspectedTile&&game.towers.find(t=>at(t,game.inspectedTile.x,game.inspectedTile.z)&&t.type===type);
-        const first=selected||game.towers.find(t=>t.type===type);
+        if(!["choose","ready"].includes(game.phase))return;
+        const pool=bindingPool(game);
+        const selected=game.inspectedTile&&pool.find(t=>at(t,game.inspectedTile.x,game.inspectedTile.z)&&t.type===type);
+        const first=selected||pool.find(t=>t.type===type);
         const other=recipe.a===type?recipe.b:recipe.a;
-        const second=game.towers.find(t=>t.type===other);
+        const second=pool.find(t=>t.type===other&&t.id!==first?.id);
         if(!first||!second)return;
         clearSelection();game.selectedTowers=[first.id,second.id];game.inspectedTile={x:first.x,z:first.z};
+        if(game.phase==="choose")game.selectedPlaced=first.id;
         $("guideDialog").close();scene.update(game);renderUI();
         toast("Ingredients selected. Press Bind to craft "+recipe.name+".");
       };
@@ -173,8 +177,11 @@ function renderInspector(){
     const tower=game.towers.find(t=>at(t,x,z));
     const removable=canDemolish(game,x,z);
     if(piece){
-      inspectMaterial(piece.type,game.selectedPlaced===piece.id?"Selected keeper":"New element",
-        game.phase==="choose"?"Keep this element or select another.":"Placed this round · "+game.used.length+"/5 placed");return;
+      const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
+      const bindable=bindableTowerIds(game).has(piece.id);
+      const mat=piece.crafted?piece:MATERIALS[piece.type];
+      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Tap another marked compatible new piece to bind.":game.phase==="choose"?"Keep this element or select another.":"Placed this round · "+game.used.length+"/5 placed";
+      inspect(mat.name,bindable?"Bindable · New":piece.crafted?"Upgraded · New":"New element",towerDetail(mat),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
       const select=chosenTowers();
@@ -194,7 +201,7 @@ function renderInspector(){
   }
   if(drawInspected&&game.phase==="place"){inspectMaterial(game.hand[game.selectedHand],"Next element",effects[MATERIALS[game.hand[game.selectedHand]].effect]+" · Tap an empty tile.");return;}
   if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Tap an empty tile to preview the next element.","Tap an older tile to inspect or destroy it.");
-  else if(game.phase==="choose")inspect("Choose a keeper","Keep 1","Tap one of the five new elements.","The other four become paper barriers.");
+  else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked new pieces to bind, or choose one to keep.","All other new tiles become paper barriers.");
   else inspect("Building phase","Ready","Bind compatible defenders or Seal the Page.","Older tiles can still be removed.");
 }
 function updateHud(){
@@ -207,7 +214,7 @@ function updateHud(){
 }
 function renderUI(){
   $("app").dataset.phase=game.phase;
-  $("phase").textContent=({place:"Building",choose:"Choose keeper",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase;
+  $("phase").textContent=({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase;
   $("draw").hidden=game.phase!=="place";
   const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
   const tile=game.inspectedTile;
@@ -215,7 +222,8 @@ function renderUI(){
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
   $("cancelPreview").hidden=!build()||!(pending||tile||drawInspected||select.length||game.selectedPlaced!=null);
   $("keep").hidden=game.phase!=="choose"||game.selectedPlaced==null;$("keep").disabled=game.selectedPlaced==null;
-  $("combine").hidden=game.phase!=="ready"||!recipe;$("combine").disabled=!recipe;
+  $("combine").hidden=!["choose","ready"].includes(game.phase)||!recipe;$("combine").disabled=!recipe;
+  $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=game.phase!=="ready";$("seal").disabled=game.phase!=="ready";
   $("retry").hidden=game.phase!=="gameover";
   renderInspector();updateHud();
@@ -235,7 +243,14 @@ function handleTile(x,z,mobId=null){
     return;
   }
   clearPreview();drawInspected=false;game.inspectedTile={x,z};game.selectedPlaced=null;
-  if(piece&&game.phase==="choose"){game.selectedPlaced=piece.id;game.selectedTowers=[];}
+  if(piece&&game.phase==="choose"){
+    const first=chosenTowers()[0];
+    if(first&&first.id!==piece.id&&game.selectedTowers.length===1&&findRecipe(first.type,piece.type)){
+      game.selectedTowers=[first.id,piece.id];game.selectedPlaced=first.id;
+    }else{
+      game.selectedTowers=[piece.id];game.selectedPlaced=piece.id;
+    }
+  }
   else if(tower&&game.phase==="ready"){
     const idx=game.selectedTowers.indexOf(tower.id);
     if(idx>=0)game.selectedTowers.splice(idx,1);
@@ -290,7 +305,12 @@ $("keep").onclick=()=>{
 $("combine").onclick=()=>{
   if(game.selectedTowers.length!==2)return;
   const err=combine(game,...game.selectedTowers);if(err){toast(err);return;}
-  clearSelection();scene.update(game);renderUI();
+  if(game.phase==="choose"){
+    const result=game.placements.find(p=>p.id===game.selectedPlaced);
+    game.inspectedTile=result?{x:result.x,z:result.z}:null;
+    toast(game.message);
+  }else clearSelection();
+  scene.update(game);renderUI();
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
@@ -338,6 +358,7 @@ document.addEventListener("keydown",e=>{
     case "enter":
       if(game.phase==="place")confirmPlacement();
       else if(game.phase==="ready")$("seal").click();
+      else if(game.phase==="choose"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();
       else if(game.phase==="choose"&&game.selectedPlaced!=null)$("keep").click();
       break;
     case "escape":clearSelection();scene.update(game);renderUI();break;

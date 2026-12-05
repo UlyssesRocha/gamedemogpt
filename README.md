@@ -90,5 +90,12 @@ Copyright: This implementation is an original prototype; it does not include cop
 
 ## Prototype v0.7 — binding indicators
 
-- Retained defenders with a compatible partner display a floating, pulsing gold double-diamond rune during the ready phase. Tap the rune or defender to select it. All eligible partners are marked, regardless of camera angle.
+- Eligible new placements or retained defenders display a floating, pulsing gold double-diamond rune in their respective binding phases. Tap the rune or defender to select it. All eligible partners are marked, regardless of camera angle.
 - Indicators disappear immediately when binding is unavailable, including combat, demolition of the only partner, and consumption of ingredients. The inspector labels eligible defenders Bindable. Reduced-motion preferences disable pulsing while preserving the rune.
+
+## Prototype v0.8 — temporary placement upgrades
+
+- Place all five new elements, then compatible temporary pairs receive the animated binding rune. Select two and press **Bind** before choosing a keeper.
+- The first selected cell holds the crafted temporary result; the consumed second cell becomes a paper barrier. The result is selected automatically and can be kept or passed over for another remaining new element.
+- You still retain exactly one new defender per chapter, with four new barriers. Two disjoint pairs may be bound before keeping one result; all non-kept results become barriers.
+- Temporary binding cannot use older defenders. The existing retained-only binding phase remains separate after keeping. The crafting guide highlights the ingredients eligible in the current phase.

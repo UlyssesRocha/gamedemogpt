@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=6";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute } from "./logic.js?v=5";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute } from "./logic.js?v=6";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -79,6 +80,7 @@ function disposeChildren(g) {
 export class AtlasScene {
   constructor(canvas,onTile,onTick) {
     this.canvas=canvas;this.onTile=onTile;this.onTick=onTick;this.game=null;
+    this.orbit=null;this.turnQueue=0;this.savedControlState=null;
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x202c39);
     this.scene.fog=new THREE.Fog(0x202c39,45,90);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
@@ -128,7 +130,7 @@ export class AtlasScene {
     this.activePointers=new Map();this.tapCandidate=null;
     canvas.addEventListener("pointerdown",e=>{
       this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      if(this.activePointers.size===1&&e.button===0)
+      if(!this.orbit&&this.activePointers.size===1&&e.button===0)
         this.tapCandidate={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
       else this.tapCandidate=null;
       canvas.setPointerCapture?.(e.pointerId);
@@ -141,7 +143,7 @@ export class AtlasScene {
       const tap=this.tapCandidate;
       this.activePointers.delete(e.pointerId);
       this.tapCandidate=null;
-      if(cancel||!tap||tap.id!==e.pointerId||tap.moved||this.activePointers.size>0||
+      if(cancel||this.orbit||!tap||tap.id!==e.pointerId||tap.moved||this.activePointers.size>0||
         Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)return;
       // Refresh matrices after the camera controls have processed the gesture.
       this.camera.updateMatrixWorld(true);
@@ -165,14 +167,56 @@ export class AtlasScene {
     this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);
   }
   rotate(dir) {
-    const c=this.controls.target,dx=this.camera.position.x-c.x,dz=this.camera.position.z-c.z;
-    const a=dir*Math.PI/2;
-    this.camera.position.x=c.x+dx*Math.cos(a)-dz*Math.sin(a);
-    this.camera.position.z=c.z+dx*Math.sin(a)+dz*Math.cos(a);
-    this.camera.lookAt(c);this.controls.update();
+    if(dir!==1&&dir!==-1)return;
+    if(this.orbit){
+      this.turnQueue=Math.max(-4,Math.min(4,this.turnQueue+dir));
+      return;
+    }
+    if(this.activePointers.size)return;
+    // Flush any remaining pan damping before capturing the camera offset.
+    this.savedControlState={enabled:this.controls.enabled,damping:this.controls.enableDamping};
+    this.controls.enableDamping=false;
+    this.controls.update();
+    this.controls.enabled=false;
+    this.tapCandidate=null;
+    this.beginOrbit(dir,performance.now());
+  }
+  beginOrbit(dir,now) {
+    const target=this.controls.target.clone();
+    const start=this.camera.position.clone().sub(target);
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.orbit={target,start,dir,started:now,duration:reduced?0:TURN_DURATION_MS};
+  }
+  advanceOrbit(now) {
+    const motion=this.orbit;
+    if(!motion)return;
+    const p=motion.duration===0?1:Math.min(1,Math.max(0,(now-motion.started)/motion.duration));
+    const offset=orbitOffset(motion.start,motion.dir,p);
+    this.camera.position.set(motion.target.x+offset.x,motion.target.y+offset.y,motion.target.z+offset.z);
+    this.camera.lookAt(motion.target);
+    this.camera.updateMatrixWorld(true);
+    if(p===1){
+      if(this.turnQueue!==0){
+        const dir=Math.sign(this.turnQueue);this.turnQueue-=dir;this.beginOrbit(dir,now);
+      }else this.finishOrbit();
+    }
+  }
+  finishOrbit() {
+    this.orbit=null;this.turnQueue=0;
+    if(this.savedControlState){
+      const state=this.savedControlState;this.savedControlState=null;
+      this.controls.update();
+      this.controls.enableDamping=state.damping;
+      this.controls.enabled=state.enabled;
+    }
   }
   resetCamera() {
-    this.controls.target.set(0,0,0);this.camera.position.set(23,30,23);this.camera.zoom=1;this.camera.updateProjectionMatrix();this.controls.update();
+    this.finishOrbit();this.tapCandidate=null;
+    const damping=this.controls.enableDamping;
+    this.controls.enableDamping=false;this.controls.update();
+    this.controls.target.set(0,0,0);this.camera.position.set(23,30,23);
+    this.camera.zoom=1;this.camera.updateProjectionMatrix();this.controls.update();
+    this.controls.enableDamping=damping;
   }
   tileAt(event) {
     const rect=this.canvas.getBoundingClientRect();
@@ -266,7 +310,8 @@ export class AtlasScene {
   tick(t) {
     const dt=Math.min(.1,(t-this.last)/1000||0);this.last=t;
     if(this.onTick)this.onTick(dt);
-    this.controls.update();this.renderer.render(this.scene,this.camera);
+    if(this.orbit)this.advanceOrbit(t);else this.controls.update();
+    this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));
   }
 }

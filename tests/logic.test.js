@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, checkpointIndices, checkpointStates,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -386,4 +386,36 @@ test("binding groups identify compatible pairs, multi-partner pieces and selecte
   assert.equal(hints.size,2);assert.equal(hints.get(glass.id).multi,false);
   assert.equal(hints.get(glass.id).color,hints.get(ember.id).color);
   assert.deepEqual(hints.get(glass.id).codes,hints.get(ember.id).codes);
+});
+
+test("chapter seals activate in route order and the next unreached seal pulses",()=>{
+  const g=createGame(()=>0),indices=checkpointIndices(g.route);
+  assert.equal(indices.length,7);
+  assert.equal(indices[0],0);
+  assert.equal(indices.at(-1),g.route.length-1);
+  assert.ok(indices.every((v,i)=>i===0||v>indices[i-1]));
+  assert.ok(checkpointStates(g).every(s=>s==="dormant"));
+  g.phase="ready";startCombat(g);
+  assert.deepEqual(checkpointStates(g),["dormant","focus","dormant","dormant","dormant","dormant","dormant"]);
+  g.waveFrontier=indices[1];
+  assert.deepEqual(checkpointStates(g),["reached","reached","focus","dormant","dormant","dormant","dormant"]);
+  g.waveFrontier=indices[5];
+  assert.equal(checkpointStates(g)[6],"focus");
+  g.waveFrontier=indices[6];
+  assert.ok(checkpointStates(g).every(s=>s==="reached"));
+  beginNextWave(g,()=>0);
+  assert.equal(g.waveFrontier,-1);
+  assert.ok(checkpointStates(g).every(s=>s==="dormant"));
+});
+test("checkpoint progress survives death of leading mob without changing combat",()=>{
+  const g=createGame(()=>0);g.phase="ready";startCombat(g);
+  const indices=checkpointIndices(g.route),p=g.route[indices[1]];
+  g.spawned=1;g.spawnTotal=3;g.spawnClock=0;
+  g.enemies=[{id:900,x:p.x,z:p.z,progress:indices[1],hp:1,maxHp:1,speed:0,slow:0,dot:0}];
+  g.towers=[{id:901,type:"paper",x:p.x+1,z:p.z,range:3,damage:12,interval:1,effect:"dart",cooldown:0}];
+  stepCombat(g,.05,()=>0);
+  assert.equal(g.enemies.length,0);
+  assert.equal(checkpointStates(g)[1],"reached");
+  assert.equal(checkpointStates(g)[2],"focus");
+  assert.equal(g.kills,1);
 });

@@ -181,6 +181,7 @@ export class AtlasScene {
   }
   setPlacementPreview(tile,type,valid) {
     this.placementPreview=tile?{...tile,type,valid}:null;
+    this.previewRoute=tile&&valid&&this.game ? calculateRoute(this.game,keyOf(tile.x,tile.z)) : null;
     this.hover=tile;
     disposeChildren(this.previewObjects);
     this.hoverBox.visible=!!tile;
@@ -234,8 +235,7 @@ export class AtlasScene {
   updateRoute() {
     if(!this.game)return;
     const g=this.game,pending=this.placementPreview;
-    const preview=pending?.valid&&g.phase==="place"
-      ? calculateRoute(g,keyOf(pending.x,pending.z)):null;
+    const preview=pending?.valid&&g.phase==="place" ? this.previewRoute : null;
     const route=preview??g.route;
     const key=(this.showPath?"on":"off")+":"+(preview?"preview":"normal")+":"+(route??[]).map(p=>p.x+","+p.z).join("|");
     if(key===this.routeKey)return;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute } from "./logic.js?v=3";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute } from "./logic.js?v=4";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -115,6 +115,8 @@ export class AtlasScene {
     });
     this.objects=group();this.scene.add(this.objects);
     this.enemyObjects=group();this.scene.add(this.enemyObjects);this.enemyMap=new Map();
+    this.mobRing=new THREE.Mesh(new THREE.RingGeometry(.35,.46,24),new THREE.MeshBasicMaterial({color:0xffdb87,side:THREE.DoubleSide}));
+    this.mobRing.rotation.x=-Math.PI/2;this.mobRing.visible=false;this.scene.add(this.mobRing);
     this.fx=group();this.scene.add(this.fx);
     this.pathGroup=group();this.scene.add(this.pathGroup);
     this.showPath=true;this.previewRoute=null;this.routeKey="";
@@ -143,7 +145,7 @@ export class AtlasScene {
         Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)return;
       // Refresh matrices after the camera controls have processed the gesture.
       this.camera.updateMatrixWorld(true);
-      const tile=this.tileAt(e);if(tile)this.onTile(tile.x,tile.z);
+      const tile=this.tileAt(e);this.onTile(tile?.x??null,tile?.z??null,tile?.mobId??null);
     };
     canvas.addEventListener("pointerup",e=>finish(e));
     canvas.addEventListener("pointercancel",e=>finish(e,true));
@@ -176,6 +178,14 @@ export class AtlasScene {
     const rect=this.canvas.getBoundingClientRect();
     const coords=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));
     this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(coords,this.camera);
+    const targets=this.game?.phase==="combat"?this.enemyObjects.children:this.objects.children;
+    const hit=this.raycaster.intersectObjects(targets,true)[0];
+    if(hit){
+      let node=hit.object;
+      while(node&&node.parent!==this.enemyObjects&&node.parent!==this.objects)node=node.parent;
+      if(node?.userData.mobId!=null)return {x:null,z:null,mobId:node.userData.mobId};
+      if(node?.userData.tile)return node.userData.tile;
+    }
     const p=new THREE.Vector3();if(!this.raycaster.ray.intersectPlane(this.rayPlane,p))return null;
     const x=Math.round(p.x+8),z=Math.round(p.z+8);return inside(x,z)?{x,z}:null;
   }
@@ -200,22 +210,25 @@ export class AtlasScene {
   attach(game) {this.game=game;this.signature="";this.setPlacementPreview(null);this.update(game);}
   update(game) {
     this.game=game;
-    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced});
+    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);
-      for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeWall();obj.position.set(x-8,.04,z-8);this.objects.add(obj);}
+      const inspected=game.inspectedTile;
+      const ringFor=obj=>{
+        const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
+        ring.rotation.x=-Math.PI/2;ring.position.y=.075;obj.add(ring);
+      };
+      for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeWall();obj.position.set(x-8,.04,z-8);obj.userData.tile={x,z};
+        if(inspected?.x===x&&inspected?.z===z)ringFor(obj);this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:MATERIALS[p.type].color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
-        obj.userData.id=t.id;
-        if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id){
-          const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
-          ring.rotation.x=-Math.PI/2;ring.position.y=.075;obj.add(ring);
-        }
+        obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};
+        if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj);
         this.objects.add(obj);
       }
     }
     for(const e of game.enemies) {
-      if(!this.enemyMap.has(e.id)){const obj=makeEnemy();this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
+      if(!this.enemyMap.has(e.id)){const obj=makeEnemy();obj.userData.mobId=e.id;this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
       const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
       visual.userData.healthBar.scale.x=Math.max(0,e.hp/e.maxHp);
     }
@@ -223,6 +236,10 @@ export class AtlasScene {
       this.enemyObjects.remove(obj);this.enemyMap.delete(id);
       obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
     }
+    const mob=game.phase==="combat"?(game.enemies.find(e=>e.id===game.inspectedMob)||
+      game.enemies.reduce((best,e)=>!best||e.progress>best.progress?e:best,null)):null;
+    this.mobRing.visible=!!mob;
+    if(mob)this.mobRing.position.set(mob.x-8,.12,mob.z-8);
     disposeChildren(this.fx);
     for(const shot of game.shots){
       const a=new THREE.Vector3(shot.from.x-8,.85,shot.from.z-8),b=new THREE.Vector3(shot.to.x-8,.35,shot.to.z-8);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -325,4 +325,31 @@ test("retained stage-three towers can bind into a legendary construct",()=>{
   assert.equal(g.towers[0].name,"Eternal Codex");
   assert.ok(g.walls.has("7,1"));
   assert.equal(JSON.stringify(g.route),route);
+});
+
+test("five mob variants rotate across waves without changing their stats",()=>{
+  const g=createGame(()=>0);
+  assert.equal(MOB_TYPES.length,5);
+  assert.equal(new Set(MOB_TYPES.map(t=>t.id)).size,5);
+  g.phase="ready";startCombat(g);
+  for(let i=0;i<25;i++)stepCombat(g,.08,()=>0);
+  assert.deepEqual(g.enemies.map(e=>e.variant),MOB_TYPES.slice(0,3).map(t=>t.id));
+  assert.ok(g.enemies.every(e=>e.maxHp===waveStats(1).hp&&e.speed===waveStats(1).speed));
+  beginNextWave(g,()=>0);g.phase="ready";startCombat(g);
+  for(let i=0;i<25;i++)stepCombat(g,.08,()=>0);
+  assert.deepEqual(g.enemies.map(e=>e.variant),[MOB_TYPES[3].id,MOB_TYPES[4].id,MOB_TYPES[0].id]);
+  assert.equal(mobTypeFor(5).id,MOB_TYPES[0].id);
+  assert.ok(g.enemies.every(e=>e.maxHp===waveStats(2).hp&&e.speed===waveStats(2).speed));
+});
+test("shot events expose tower identity and exact targets without changing damage",()=>{
+  const g=createGame(()=>0);g.phase="ready";startCombat(g);
+  g.towers=[{...MATERIALS.compass,id:900,type:"compass",x:1,z:8,cooldown:0}];
+  g.spawned=g.spawnTotal;
+  g.enemies=[{id:901,x:0,z:8,progress:0,hp:100,maxHp:100,speed:0,slow:0,dot:0},{id:902,x:1,z:8,progress:1,hp:100,maxHp:100,speed:0,slow:0,dot:0}];
+  stepCombat(g,.05);
+  const shot=g.shots[0];
+  assert.equal(shot.towerId,900);assert.equal(shot.towerType,"compass");assert.equal(shot.effect,"chain");
+  assert.equal(shot.targetId,902);assert.equal(shot.secondary.targetId,901);
+  assert.equal(g.enemies.find(e=>e.id===902).hp,100-MATERIALS.compass.damage);
+  assert.equal(g.enemies.find(e=>e.id===901).hp,100-Math.round(MATERIALS.compass.damage*.58));
 });

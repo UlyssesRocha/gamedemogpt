@@ -192,3 +192,5 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .binding-legend{position:absolute;left:var(--left);top:131px;display:flex;flex-wrap:wrap;gap:6px;font-size:10px;background:#192632e8;border-radius:6px;padding:4px 6px;color:#e8e2d2;pointer-events:none}
 .multi-key{color:#f47fe8;font-weight:700}
 @media(max-height:430px){.binding-legend{top:116px;font-size:9px}}
+
+.progression-odds{padding:10px;margin:8px 0;border:1px solid #847350;border-radius:8px;background:#192b39}.progression-odds h3{font:700 15px Georgia,serif;color:#f6d9a0;margin:0 0 8px}.odds-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.odds-section h4{font-size:12px;margin:0 0 5px;color:#ead1a0}.odds-line{display:flex;justify-content:space-between;gap:6px;font-size:11px;margin-top:6px}.odds-line b{color:#e8dec4;white-space:nowrap}.odds-section small{font-size:9px;color:#a9bdc2;display:block}.progression-odds p{font-size:10px;margin:8px 0 0}

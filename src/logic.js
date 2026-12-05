@@ -329,13 +329,13 @@ export function combine(game,idA,idB) {
   game.message="Crafted "+recipe.name+"! The second tile is now a paper barrier.";
   return null;
 }
-// Easy, fast prototype balance: deliberately low-pressure while testing maze design.
+// Stronger waves reward repeated route coverage and staged crafting.
 export function waveStats(wave) {
   return {
-    count: 3 + Math.floor((wave - 1) / 2),
-    hp: 4 + 2 * wave,
-    speed: 5 + Math.min((wave - 1) * .08, 1.5),
-    spawnInterval: .60,
+    count: Math.min(35,5+Math.floor((wave-1)*.65)),
+    hp: 16+5*(wave-1)+Math.floor(.8*(wave-1)**2),
+    speed: 5+Math.min((wave-1)*.1,1.8),
+    spawnInterval: Math.max(.42,.60-(wave-1)*.012),
   };
 }
 export function startCombat(game) {

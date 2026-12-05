@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=4">
   <script type="importmap">
     {
       "imports": {
@@ -37,28 +37,25 @@
       <button id="rotR" title="Rotate right 90°" aria-label="Rotate right 90 degrees">↷<small>90°</small></button>
       <button id="resetView" title="Fit board" aria-label="Fit entire board">⌖</button>
     </div>
-    <div class="context-hud">
-      <div id="message" role="status" aria-live="polite"></div>
-      <div id="selection"></div>
-    </div>
     <footer class="action-dock">
       <div class="dock-left">
         <button id="codexOpen" class="tool-button" title="Atlas Codex"><span>▤</span><small>Recipes</small></button>
         <button id="path" class="tool-button" aria-pressed="true"><span>⌁</span><small>Path on</small></button>
+        <button id="draw" class="tool-button" title="Inspect or cycle unused elements"><span>◇</span><small>Draw</small></button>
       </div>
-      <div class="hand-area">
-        <div class="hand-caption"><span id="handTitle">Place elements</span><b id="handCounter">0/5</b></div>
-        <div id="hand" class="hand" role="group" aria-label="Atlas elements"></div>
-        <div id="choiceWrap" hidden><div id="choices" class="hand" aria-label="Choose a keeper"></div></div>
-      </div>
+      <section id="inspector" class="inspector" aria-label="Selection and wave information">
+        <div class="inspector-top"><span id="inspectIcon" aria-hidden="true">✦</span><b id="inspectTitle">Building phase</b><span id="inspectTag"></span></div>
+        <div id="inspectDetail">Tap an empty tile to preview your next element.</div>
+        <div id="inspectExtra"></div>
+      </section>
       <div class="actions">
-        <button id="cancelPreview" class="secondary" hidden>Cancel</button>
-        <button id="place" class="primary" disabled>Place element</button>
-        <button id="keep" class="primary" hidden disabled>Keep element</button>
+        <button id="cancelPreview" class="secondary" hidden>Clear</button>
+        <button id="destroy" class="danger" hidden>Destroy</button>
+        <button id="place" class="primary" hidden disabled>Place</button>
+        <button id="keep" class="primary" hidden disabled>Keep</button>
         <button id="combine" class="secondary" hidden disabled>Bind</button>
         <button id="seal" class="primary" hidden disabled>Seal the Page</button>
         <button id="retry" class="primary" hidden>Play again</button>
-        <div id="combatStatus" hidden><b>Ink invasion</b><small id="combatCounter"></small></div>
       </div>
     </footer>
     <dialog id="codexDialog" class="overlay-panel">
@@ -72,7 +69,7 @@
       <div class="stat-row"><span>Maze length</span><b id="mazeLength">—</b></div>
       <div class="stat-row"><span>Defenders</span><b id="towerCount">0</b></div>
       <div class="stat-row"><span>Ink creatures</span><b id="enemies">0</b></div>
-      <p>Drag to pan, pinch or scroll to zoom, and use the 90° controls to orbit. Tap a cell to preview; tap it again or press Place element to confirm. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p>
+      <p>Drag to pan, pinch or scroll to zoom, and use the 90° controls to orbit. Tap an empty cell to preview your next draw; tap again or press Place to confirm. Draw lets you inspect unused elements one at a time. Tap an older defender or paper barrier and press Destroy to clear it permanently. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p>
       <p>Three opponent slots are mock players. Multiplayer is not connected.</p>
       <button id="fullscreen" class="secondary">Fullscreen</button>
       <button id="restart" class="secondary">Restart game</button>
@@ -80,6 +77,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=3"></script>
+  <script type="module" src="./src/app.js?v=4"></script>
 </body>
 </html>

@@ -1,11 +1,12 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats } from "./logic.js?v=4";
-import { AtlasScene } from "./scene.js?v=4";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide } from "./logic.js?v=5";
+import { AtlasScene } from "./scene.js?v=5";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
 const effects={dart:"Direct attack",ink:"Ink damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
 let game=createGame(),pending=null,drawInspected=false,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
+let inspectedType=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
 const build=()=>["place","choose","ready"].includes(game.phase);
 const at=(item,x,z)=>item.x===x&&item.z===z;
@@ -41,7 +42,11 @@ function confirmPlacement(){
   if(game.phase==="choose")game.selectedPlaced=game.placements.find(p=>at(p,x,z))?.id??null;
   scene.update(game);renderUI();
 }
-function inspect(title,tag,detail,extra="",icon="✦"){
+function inspect(title,tag,detail,extra="",icon="✦",type=null){
+  inspectedType=type;
+  $("inspector").classList.toggle("expandable",!!type);
+  $("inspectGuide").hidden=!type;
+  $("inspector").setAttribute("aria-label",type?"Open "+title+" crafting guide":"Selection and wave information");
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;
   $("inspectDetail").textContent=detail;$("inspectExtra").textContent=extra;
   $("inspectIcon").textContent=icon;
@@ -51,8 +56,96 @@ function towerDetail(t){
 }
 function inspectMaterial(type,tag,extra){
   const m=MATERIALS[type];if(!m)return;
-  inspect(m.name,tag,towerDetail(m),extra||effects[m.effect],symbol[type]);
+  inspect(m.name,tag,towerDetail(m),extra||effects[m.effect],symbol[type],type);
 }
+function makeNode(tag,className,text){
+  const el=document.createElement(tag);
+  if(className)el.className=className;
+  if(text!=null)el.textContent=text;
+  return el;
+}
+function ingredientCard(item,focus){
+  const material=MATERIALS[item.type];
+  const card=makeNode("div","guide-ingredient "+item.status+(focus===item.type?" focused":""));
+  card.append(makeNode("span","ingredient-icon",symbol[item.type]),
+    makeNode("b","ingredient-name",material.name),
+    makeNode("small","ingredient-status",item.owned?"✓ Owned ×"+item.owned:item.placed?"Placed · not kept":item.drawn?"Drawn · not kept":"Not owned"));
+  if(focus===item.type)card.append(makeNode("span","focused-label","Selected"));
+  return card;
+}
+function openGuide(){
+  const type=inspectedType;
+  if(!type||!build())return;
+  const material=MATERIALS[type],craftedRecipe=RECIPES.find(r=>r.id===type);
+  if(!material&&!craftedRecipe)return;
+  const name=material?.name||craftedRecipe.name;
+  $("guideTitle").textContent=name+" · Combinations";
+  const source=$("guideSource");
+  source.replaceChildren(makeNode("span","guide-source-icon",symbol[type]||"✦"));
+  const info=makeNode("div","guide-source-info");
+  const owned=game.towers.filter(t=>t.type===type).length;
+  info.append(makeNode("b","",name),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),makeNode("small","",towerDetail(material||craftedRecipe)));
+  source.append(info);
+  const entries=recipeGuide(game,type),list=$("guideRecipes");
+  list.replaceChildren();
+  $("guideIntro").textContent=entries.length?"Keep matching ingredients to unlock these towers. Your retained elements are highlighted in green.":craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No combinations are implemented for this element yet.";
+  if(craftedRecipe&&!entries.length){
+    const row=makeNode("article","guide-recipe");
+    row.append(makeNode("h3","","Made from"));
+    const chain=makeNode("div","guide-chain");
+    [craftedRecipe.a,craftedRecipe.b].forEach((key,i)=>{
+      if(i)chain.append(makeNode("span","guide-operator","+"));
+      const c=makeNode("div","guide-ingredient");
+      c.append(makeNode("span","ingredient-icon",symbol[key]),makeNode("b","",MATERIALS[key].name));
+      chain.append(c);
+    });
+    chain.append(makeNode("span","guide-operator","→"));
+    const result=makeNode("div","guide-result");
+    result.append(makeNode("span","result-icon","✦"),makeNode("b","",name),makeNode("small","","Crafted tower"));chain.append(result);row.append(chain);
+    row.append(makeNode("p","guide-note","Further upgrades will appear here when advanced recipes are implemented."));
+    list.append(row);
+  }
+  for(const entry of entries){
+    const {recipe,ingredients,available,canBind,crafted}=entry;
+    const row=makeNode("article","guide-recipe"+(canBind?" ready":""));
+    const title=makeNode("div","guide-recipe-heading");
+    title.append(makeNode("h3","",recipe.name));
+    const progress=canBind?"Ready to bind":available?"Owned · bind in ready phase":entry.owned+"/2 retained";
+    title.append(makeNode("span","guide-progress"+(available?" complete":""),progress));
+    row.append(title);
+    const chain=makeNode("div","guide-chain");
+    chain.append(ingredientCard(ingredients[0],type),makeNode("span","guide-operator","+"),ingredientCard(ingredients[1],type),makeNode("span","guide-operator","→"));
+    const result=makeNode("div","guide-result"+(canBind?" unlocked":""));
+    result.append(makeNode("span","result-icon","✦"),makeNode("b","",recipe.name),makeNode("small","",crafted?"Already crafted ×"+crafted:available?"Ingredients owned":"Target tower"));
+    chain.append(result);row.append(chain);
+    const detail=makeNode("p","guide-note",effects[recipe.effect]+" · "+towerDetail(recipe));
+    row.append(detail);
+    if(!available){
+      const missing=ingredients.filter(i=>!i.owned);
+      const note=missing.length===2?"Retain both ingredients across different chapters.":missing[0].status==="candidate"?"Keep "+MATERIALS[missing[0].type].name+" this chapter to complete the pair.":"Collect and retain "+MATERIALS[missing[0].type].name+".";
+      row.append(makeNode("p","guide-hint",note));
+    }
+    if(canBind){
+      const select=makeNode("button","guide-select","Select ingredients on board");
+      select.onclick=()=>{
+        if(game.phase!=="ready")return;
+        const selected=game.inspectedTile&&game.towers.find(t=>at(t,game.inspectedTile.x,game.inspectedTile.z)&&t.type===type);
+        const first=selected||game.towers.find(t=>t.type===type);
+        const other=recipe.a===type?recipe.b:recipe.a;
+        const second=game.towers.find(t=>t.type===other);
+        if(!first||!second)return;
+        clearSelection();game.selectedTowers=[first.id,second.id];game.inspectedTile={x:first.x,z:first.z};
+        $("guideDialog").close();scene.update(game);renderUI();
+        toast("Ingredients selected. Press Bind to craft "+recipe.name+".");
+      };
+      row.append(select);
+    }
+    list.append(row);
+  }
+  $("guideDialog").showModal();
+}
+$("inspectGuide").onclick=e=>{e.stopPropagation();openGuide();};
+$("inspector").addEventListener("click",()=>{if(inspectedType)openGuide();});
 function currentMob(){
   return game.enemies.find(e=>e.id===game.inspectedMob)||
     game.enemies.reduce((best,e)=>!best||e.progress>best.progress?e:best,null);
@@ -87,7 +180,7 @@ function renderInspector(){
       const select=chosenTowers();
       const recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
       inspect(tower.name,removable?"Older defender":"Defender",towerDetail(tower),
-        recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(game.phase==="ready"?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦");return;
+        recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(game.phase==="ready"?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
     }
     if(game.walls.has(keyOf(x,z))){
       inspect("Paper barrier",removable?"Older tile":"New tile","Blocks mob movement · No attack",

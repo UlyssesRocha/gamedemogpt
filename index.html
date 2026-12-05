@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=14">
+  <link rel="stylesheet" href="./style.css?v=17">
   <script type="importmap">
     {
       "imports": {
@@ -80,6 +80,7 @@
     <dialog id="codexDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2>Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
       <p>After all five placements, select two compatible new elements and bind them, then keep one result. Before the fifth placement, retained defenders can bind separately. The consumed second tile becomes a paper barrier.</p>
+      <div id="progressionOdds" class="progression-odds"></div>
       <div id="recipes" class="recipes"></div>
     </dialog>
     <dialog id="menuDialog" class="overlay-panel">
@@ -96,6 +97,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=16"></script>
+  <script type="module" src="./src/app.js?v=17"></script>
 </body>
 </html>

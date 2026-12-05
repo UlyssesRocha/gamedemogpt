@@ -15,19 +15,23 @@ The browser needs internet access to load the pinned Three.js module from jsDeli
 
 To run the logic tests: `npm test`.
 
+## Play the hosted mobile demo
+
+[Open Mazequill](https://ulyssesrocha.github.io/gamedemogpt/). The updated interface is **landscape-only**. Turn your phone sideways to reveal the full-screen 3D board. Use the game menu's Fullscreen control where your browser supports it. GitHub Pages must complete deployment of the current main branch before the update is visible.
+
 ## How to play
 
-1. **Place 5** randomly drawn Atlas elements on empty cells of the 17×17 board. Select a card, then click a cell. An invalid placement that blocks the monster path is rejected.
+1. **Place 5** randomly drawn Atlas elements on empty cells of the 17×17 board. Select a card, then tap a cell to preview it. Tap the same cell again or press **Place element** to confirm. An invalid placement that blocks the monster path is rejected.
 2. **Keep 1** by selecting any of the five new elements on the board (or in the selection row), then choosing **Keep selected**.
 3. The **other 4** are converted to inert folded-paper maze barriers.
 4. Across subsequent rounds, keep different basic elements. Select two existing defenders and **Bind** them if the Atlas Codex has a valid recipe. One tile becomes the crafted tower; the second remains blocked by a paper barrier.
 5. Choose **Seal the Page** to trigger a monster wave. Ink creatures must travel **Start → seals 1, 2, 3, 4, 5 → Exit**. Towers attack automatically. Keep your Page Integrity above zero.
 
 Controls:
-- **Left click/tap:** Select/put down an Atlas element or defender.
+- **Tap/click:** Preview an element on an empty cell, or select a defender. Tap the same valid preview again (or press Place element) to commit.
 - **Q/E** or top rotation buttons: Rotate the **camera horizontally** in 90° steps, leaving the map and towers stationary.
 - **Mouse wheel or pinch:** Zoom.
-- **Right-mouse drag or two-finger drag:** Pan.
+- **One-finger drag or mouse drag:** Pan. Pinching/two-finger gestures do not place elements.
 - **R:** Reset the camera.
 - **P:** Toggle monster path preview.
 - **Enter:** Start the wave, when building is finished.
@@ -42,7 +46,7 @@ Controls:
 - Local waves, basic target selection, simple damage/status effects, lives, kills and automatic progression.
 - Original **procedural geometric models** in Three.js (temporary art), parchment-inspired UI, 90° horizontal orbiting orthographic camera.
 - **Three mock opponent panels**, purely visual, no opponent simulation.
-- Responsive layout; desktop and touch devices can be tested.
+- Landscape-only board-first layout, floating HUD and hand, on-demand recipe/menu overlays, touch pan and pinch zoom, and a collapsed hand during combat. Portrait displays a rotate-phone prompt; combat pauses in portrait.
 
 ## What is NOT implemented yet
 

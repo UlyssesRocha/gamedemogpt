@@ -154,3 +154,10 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .guide-select{width:100%;min-height:40px;margin-top:8px;background:#315b45;border-color:#8ccb9f;color:#e2f7d8;font-size:12px;font-weight:700}
 .guide-panel .guide-footnote{font-size:10px;color:#aebfbd;margin:10px 0 0}
 @media(max-height:430px){.guide-panel{padding:10px 13px}.guide-source{margin-top:6px;padding:6px 10px}.guide-panel p{margin-top:6px;margin-bottom:6px}.guide-ingredient,.guide-result{min-height:68px}.guide-recipe{padding:8px}}
+
+/* Keep the primary crafting action easy to find and tap in landscape. */
+#combine.bind-action{background:#d9b66d;color:#302416;border:1px solid #f7dca0;font-weight:800;min-height:44px;box-shadow:0 0 12px #d9b66d35}
+.bind-choices{display:grid;gap:7px}
+.bind-choice{display:grid;gap:4px;text-align:left;padding:11px 14px;background:#263b3f;border:1px solid #9eab85;color:#e5eddb;min-height:64px;border-radius:7px}
+.bind-choice strong{font-size:15px;color:#f2d49b}
+.bind-choice span,.bind-choice small{font-size:11px}

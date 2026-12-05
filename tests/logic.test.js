@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -81,4 +81,34 @@ test("prototype waves start fast and weak and scale gradually",()=>{
   stepCombat(g,.05);
   assert.equal(g.enemies[0].hp,first.hp);
   assert.equal(g.enemies[0].speed,first.speed);
+});
+
+test("older barriers and towers can be demolished and their tiles reused",()=>{
+  const g=createGame(()=>0);
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  assert.equal(keepElement(g,g.placements[2].id),null);
+  assert.ok(!canDemolish(g,8,1));
+  assert.ok(!canDemolish(g,6,1));
+  beginNextWave(g,()=>0);
+  assert.ok(canDemolish(g,6,1));
+  assert.ok(canDemolish(g,8,1));
+  const old=g.route.length;
+  g.selectedTowers=[g.towers[0].id];
+  assert.equal(demolishTile(g,6,1),null);
+  assert.equal(demolishTile(g,8,1),null);
+  assert.equal(g.walls.size,3);
+  assert.equal(g.towers.length,0);
+  assert.equal(g.selectedTowers.length,0);
+  assert.ok(g.route.length<=old);
+  assert.equal(placeElement(g,6,1,0),null);
+  assert.ok(!canDemolish(g,6,1));
+  assert.ok(!canDemolish(g,2,2));
+});
+test("demolition is prohibited during combat",()=>{
+  const g=createGame(()=>0);g.walls.add("6,1");
+  beginNextWave(g,()=>0);
+  assert.ok(canDemolish(g,6,1));
+  g.phase="combat";
+  assert.match(demolishTile(g,6,1),/Only older/);
+  assert.ok(g.walls.has("6,1"));
 });

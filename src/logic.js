@@ -155,12 +155,21 @@ export function combine(game,idA,idB) {
   game.message="Crafted "+recipe.name+"! The second tile is now a paper barrier.";
   return null;
 }
+// Easy, fast prototype balance: deliberately low-pressure while testing maze design.
+export function waveStats(wave) {
+  return {
+    count: 3 + Math.floor((wave - 1) / 2),
+    hp: 4 + 2 * wave,
+    speed: 5 + Math.min((wave - 1) * .08, 1.5),
+    spawnInterval: .60,
+  };
+}
 export function startCombat(game) {
   if (game.phase!=="ready") return "Complete placement and select a keeper first.";
   game.phase="combat";
   game.spawned=0;
-  game.spawnTotal=6+game.wave*2;
-  game.spawnClock=.65;
+  game.spawnTotal=waveStats(game.wave).count;
+  game.spawnClock=waveStats(game.wave).spawnInterval;
   game.enemies=[];
   game.shots=[];
   game.message="Ink creatures incoming — defend the five Chapter Seals.";
@@ -171,9 +180,9 @@ export function beginNextWave(game,rng=Math.random) {
   newHand(game,rng);
 }
 function spawnEnemy(game) {
-  const hp=Math.round(19 + game.wave*13 + Math.pow(game.wave,1.25)*2);
+  const {hp,speed}=waveStats(game.wave);
   game.enemies.push({id:++nextId,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,
-    speed:2.25+Math.min(game.wave*.045,.65),slow:0,dot:0});
+    speed,slow:0,dot:0});
   game.spawned++;
 }
 export function stepCombat(game,dt,rng=Math.random) {
@@ -181,8 +190,9 @@ export function stepCombat(game,dt,rng=Math.random) {
   dt=Math.min(Math.max(dt,0),.1);
   game.time+=dt;
   game.spawnClock+=dt;
-  if(game.spawned<game.spawnTotal && game.spawnClock>=.7) {
-    game.spawnClock-=.7;
+  const spawnInterval=waveStats(game.wave).spawnInterval;
+  if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
+    game.spawnClock-=spawnInterval;
     spawnEnemy(game);
   }
   for(const enemy of game.enemies) {

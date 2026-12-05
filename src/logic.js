@@ -1,0 +1,224 @@
+// Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
+export const SIZE = 17;
+export const STOPS = [
+  { x: 0, z: 8, name: "Start" },
+  { x: 2, z: 2, name: "I" },
+  { x: 14, z: 2, name: "II" },
+  { x: 14, z: 14, name: "III" },
+  { x: 2, z: 14, name: "IV" },
+  { x: 8, z: 8, name: "V" },
+  { x: 16, z: 8, name: "Exit" },
+];
+export const MATERIALS = {
+  paper:   { name: "Paper",   color: 0xe9d9ad, damage: 12, range: 3.1, interval: .72, effect: "dart" },
+  ink:     { name: "Ink",     color: 0x7771b4, damage: 8,  range: 3.0, interval: 1.05, effect: "ink" },
+  ember:   { name: "Ember",   color: 0xf3a44f, damage: 14, range: 2.8, interval: 1.0, effect: "ember" },
+  wax:     { name: "Wax",     color: 0xb85358, damage: 8,  range: 2.7, interval: 1.0, effect: "slow" },
+  compass: { name: "Compass", color: 0xd6b36d, damage: 10, range: 3.7, interval: .86, effect: "chain" },
+  thread:  { name: "Thread",  color: 0x76b49b, damage: 8,  range: 2.9, interval: .75, effect: "dart" },
+  glass:   { name: "Glass",   color: 0x85d7d9, damage: 18, range: 3.3, interval: 1.25, effect: "dart" },
+  feather: { name: "Feather", color: 0xc5a5dc, damage: 7, range: 3.2, interval: .42, effect: "dart" },
+};
+export const RECIPES = [
+  ["paper", "ink", "Quill Stand", "ink", 19, 3.6, .85],
+  ["paper", "ember", "Paper Lantern", "ember", 24, 3.1, 1.0],
+  ["paper", "wax", "Seal Press", "slow", 14, 3.5, .95],
+  ["paper", "compass", "Map Marker", "chain", 20, 4.0, .88],
+  ["paper", "feather", "Crane Fold", "dart", 17, 3.7, .48],
+  ["ink", "wax", "Black Seal", "ink", 19, 3.2, .75],
+  ["ink", "compass", "Tracing Needle", "chain", 18, 4.2, .65],
+  ["wax", "thread", "Binding Spool", "slow", 18, 3.1, .7],
+  ["ember", "glass", "Light Lens", "ember", 32, 3.8, 1.15],
+  ["feather", "thread", "Wind Kite", "dart", 16, 4.1, .45],
+].map(([a, b, name, effect, damage, range, interval]) => ({
+  a, b, id: name.toLowerCase().replaceAll(" ", "-"), name, effect, damage, range, interval,
+}));
+export const keyOf = (x, z) => x + "," + z;
+export const inside = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE;
+export const protectedTile = (x, z) => STOPS.some(p => p.x === x && p.z === z);
+const directions = [[1,0],[0,1],[-1,0],[0,-1]];
+export function shortestPath(from, to, occupied) {
+  const queue = [[from.x, from.z]], parents = new Map(), origin = keyOf(from.x,from.z);
+  parents.set(origin, null);
+  for (let head = 0; head < queue.length; head++) {
+    const [x, z] = queue[head], here = keyOf(x,z);
+    if (x === to.x && z === to.z) {
+      const path = []; let current = here;
+      while (current) {
+        const [px,pz] = current.split(",").map(Number);
+        path.push({x:px,z:pz}); current = parents.get(current);
+      }
+      return path.reverse();
+    }
+    for (const [dx,dz] of directions) {
+      const nx=x+dx, nz=z+dz, next=keyOf(nx,nz);
+      if (!inside(nx,nz) || occupied.has(next) || parents.has(next)) continue;
+      parents.set(next,here); queue.push([nx,nz]);
+    }
+  }
+  return null;
+}
+export function occupiedCells(game, extra = null) {
+  const set = new Set(game.walls);
+  for (const tower of game.towers) set.add(keyOf(tower.x,tower.z));
+  for (const piece of game.placements) set.add(keyOf(piece.x,piece.z));
+  if (extra) set.add(extra);
+  return set;
+}
+export function calculateRoute(game, extra = null) {
+  const occupied = occupiedCells(game, extra);
+  const result = [];
+  for (let i = 1; i < STOPS.length; i++) {
+    const segment = shortestPath(STOPS[i-1], STOPS[i], occupied);
+    if (!segment) return null;
+    result.push(...(i === 1 ? segment : segment.slice(1)));
+  }
+  return result;
+}
+const randomMaterial = rng => Object.keys(MATERIALS)[Math.min(7, Math.floor(rng() * 8))];
+let nextId=0;
+function newHand(game, rng) {
+  game.hand = Array.from({length:5}, () => randomMaterial(rng));
+  game.used = [];
+  game.placements = [];
+  game.selectedHand = 0;
+  game.selectedPlaced = null;
+  game.selectedTowers = [];
+  game.phase = "place";
+  game.message = "Place all five elements, then keep one.";
+}
+export function createGame(rng = Math.random) {
+  nextId=0;
+  const game = { wave:1, lives:20, kills:0, phase:"place", walls:new Set(), towers:[], placements:[],
+    enemies:[], shots:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
+    spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
+  game.route = calculateRoute(game);
+  newHand(game,rng);
+  return game;
+}
+export function placeElement(game, x, z, handIndex) {
+  if (game.phase !== "place") return "Finish the current phase first.";
+  if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected checkpoint.";
+  if (game.used.includes(handIndex) || !game.hand[handIndex]) return "Select an unused Atlas element.";
+  if (occupiedCells(game).has(keyOf(x,z))) return "This tile is occupied.";
+  const route=calculateRoute(game,keyOf(x,z));
+  if (!route) return "That placement blocks a required checkpoint route.";
+  game.placements.push({id:++nextId,x,z,type:game.hand[handIndex]});
+  game.used.push(handIndex);
+  game.route=route;
+  game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
+  if (game.placements.length===5) {
+    game.phase="choose";
+    game.message="All five placed. Click one of your new elements to keep it.";
+  } else {
+    game.message=(5-game.placements.length)+" placements remaining.";
+  }
+  return null;
+}
+export function keepElement(game, pieceId) {
+  if (game.phase !== "choose") return "Place all five elements first.";
+  const chosen=game.placements.find(p=>p.id===pieceId);
+  if (!chosen) return "Select one of the five newly placed elements.";
+  for (const piece of game.placements) {
+    if (piece.id===chosen.id) {
+      const base=MATERIALS[piece.type];
+      game.towers.push({...piece, ...base, name:base.name, cooldown:0, grade:1});
+    } else game.walls.add(keyOf(piece.x,piece.z));
+  }
+  game.placements=[];
+  game.phase="ready";
+  game.selectedPlaced=null;
+  game.route=calculateRoute(game);
+  game.message="Element kept. Combine two compatible defenders or Seal the Page.";
+  return null;
+}
+export function findRecipe(a,b) {
+  return RECIPES.find(r => (r.a===a && r.b===b)||(r.a===b && r.b===a)) ?? null;
+}
+export function combine(game,idA,idB) {
+  if (game.phase!=="ready") return "Combinations are available after keeping a new element.";
+  const a=game.towers.find(t=>t.id===idA), b=game.towers.find(t=>t.id===idB);
+  if (!a||!b||a.id===b.id) return "Select two different existing defenders.";
+  const recipe=findRecipe(a.type,b.type);
+  if (!recipe) return "No two-element recipe exists for this pair yet.";
+  game.towers=game.towers.filter(t=>t.id!==idA && t.id!==idB);
+  game.walls.add(keyOf(b.x,b.z));
+  game.towers.push({ id:++nextId,x:a.x,z:a.z,type:recipe.id,name:recipe.name,color:0xe4c67d,
+    damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true });
+  game.selectedTowers=[];
+  game.route=calculateRoute(game);
+  game.message="Crafted "+recipe.name+"! The second tile is now a paper barrier.";
+  return null;
+}
+export function startCombat(game) {
+  if (game.phase!=="ready") return "Complete placement and select a keeper first.";
+  game.phase="combat";
+  game.spawned=0;
+  game.spawnTotal=6+game.wave*2;
+  game.spawnClock=.65;
+  game.enemies=[];
+  game.shots=[];
+  game.message="Ink creatures incoming — defend the five Chapter Seals.";
+  return null;
+}
+export function beginNextWave(game,rng=Math.random) {
+  game.wave++;
+  newHand(game,rng);
+}
+function spawnEnemy(game) {
+  const hp=Math.round(19 + game.wave*13 + Math.pow(game.wave,1.25)*2);
+  game.enemies.push({id:++nextId,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,
+    speed:2.25+Math.min(game.wave*.045,.65),slow:0,dot:0});
+  game.spawned++;
+}
+export function stepCombat(game,dt,rng=Math.random) {
+  if(game.phase!=="combat") return;
+  dt=Math.min(Math.max(dt,0),.1);
+  game.time+=dt;
+  game.spawnClock+=dt;
+  if(game.spawned<game.spawnTotal && game.spawnClock>=.7) {
+    game.spawnClock-=.7;
+    spawnEnemy(game);
+  }
+  for(const enemy of game.enemies) {
+    if(enemy.dot>0) {enemy.hp-=5.5*dt; enemy.dot=Math.max(0,enemy.dot-dt);}
+    if(enemy.slow>0) enemy.slow=Math.max(0,enemy.slow-dt);
+    const speed=enemy.speed*(enemy.slow>0?.55:1);
+    enemy.progress+=speed*dt;
+    const index=Math.floor(enemy.progress), t=enemy.progress-index;
+    if(index>=game.route.length-1) {enemy.escaped=true;continue;}
+    const a=game.route[index],b=game.route[index+1];
+    enemy.x=a.x+(b.x-a.x)*t;enemy.z=a.z+(b.z-a.z)*t;
+  }
+  for(const tower of game.towers) {
+    tower.cooldown-=dt;
+    if(tower.cooldown>0) continue;
+    const targets=game.enemies.filter(e=>e.hp>0&&!e.escaped && Math.hypot(e.x-tower.x,e.z-tower.z)<=tower.range)
+      .sort((a,b)=>b.progress-a.progress);
+    if(!targets.length) continue;
+    const e=targets[0];e.hp-=tower.damage;
+    if(tower.effect==="ink") e.dot=2.6;
+    if(tower.effect==="slow") e.slow=1.7;
+    if(tower.effect==="ember") e.dot=Math.max(e.dot,1.5);
+    if(tower.effect==="chain") {
+      const second=targets[1];
+      if(second) second.hp-=Math.round(tower.damage*.58);
+    }
+    game.shots.push({from:{x:tower.x,z:tower.z},to:{x:e.x,z:e.z},color:tower.color,ttl:.16});
+    tower.cooldown=tower.interval;
+  }
+  for(const shot of game.shots) shot.ttl-=dt;
+  game.shots=game.shots.filter(s=>s.ttl>0);
+  const survived=[];
+  for(const e of game.enemies){
+    if(e.escaped) {game.lives=Math.max(0,game.lives-1);continue;}
+    if(e.hp<=0) {game.kills++;continue;}
+    survived.push(e);
+  }
+  game.enemies=survived;
+  if(game.lives===0) {game.phase="gameover";game.message="The Atlas was overrun. Try a new maze.";return;}
+  if(game.spawned===game.spawnTotal && game.enemies.length===0) {
+    beginNextWave(game,rng);
+    game.message="Chapter defended! Build your next five Atlas elements.";
+  }
+}

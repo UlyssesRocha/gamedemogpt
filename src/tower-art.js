@@ -138,12 +138,15 @@ export function makeAtlasTower(t){
     case "binding-spool":spool(g,0x76b49b,true);break;
     case "light-lens":crystal(g,0x85d7d9,true);break;
     case "wind-kite":bird(g,true);break;
+    case "cinder-script":book(g,0xeac28d);gem(g,.15,0xf3a44f,0,1.34,0,{emissive:0xf38b35,emissiveIntensity:.4});break;
+    case "ink-mirror":crystal(g,0x7771b4,true);orb(g,.11,palette.ink,0,.45,0);break;
+    case "string-prism":crystal(g,0x76b49b);ring(g,.33,.024,palette.gold,0,.91,0,true);break;
     default:{
       // Advanced models inherit the visual family of the first-stage construct.
       if(t.family&&t.family!=="legendary"&&t.stage>=2){
         const inherited=makeAtlasTower({...t,type:t.family,stage:1,temp:false});
         // Keep one shared base; add the first-stage structure above it.
-        for(const child of [...inherited.children].slice(7))g.add(child);
+        for(const child of [...inherited.children].slice(8))g.add(child);
         // Remove unused inherited pedestal meshes.
         inherited.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
         ring(g,.36,.025,palette.gold,0,1.60,0);

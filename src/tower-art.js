@@ -26,6 +26,11 @@ function folded(g,vertices,triangles,c){
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices.flat(),3));geo.setIndex(triangles.flat());geo.computeVertexNormals();
   return mesh(g,geo,c,0,0,0,{side:THREE.DoubleSide});
 }
+// Store rest transforms once; the scene animates only these small moving parts.
+function moving(obj,kind){
+  obj.userData.atlasMotion=kind;
+  return obj;
+}
 function plaque(g,crafted){
   cyl(g,.38,.45,.13,palette.base,0,.10,0,8);
   cyl(g,.40,.42,.06,palette.brass,0,.195,0,8,{metalness:.2});
@@ -39,13 +44,13 @@ function book(g,c=palette.paper){
   cube(g,.035,.10,.44,palette.brass,0,.49,0);
   for(const x of [-.18,.18]){const line=cube(g,.17,.012,.018,0x9d8c73,x,.555,-.08);line.rotation.z=x<0?.19:-.19;}
   const sheet=folded(g,[[-.25,.56,-.09],[-.13,1.20,-.08],[.26,.99,-.05],[.16,.63,.10],[.01,.84,.17]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],c);
-  return sheet;
+  return moving(sheet,"page");
 }
 function quill(g,c=0xc5a5dc,x=0,y=.55,z=0,tilt=0){
   const q=new THREE.Group();g.add(q);q.position.set(x,y,z);q.rotation.z=tilt;
   beam(q,[0,-.12,0],[.13,.85,0],.019,palette.brass,6);
   folded(q,[[0,0,0],[ -.16,.27,0],[-.13,.52,.02],[.15,.88,0],[.28,.54,0],[.24,.27,0],[.075,.42,.085]],[[0,1,6],[1,2,6],[2,3,6],[3,4,6],[4,5,6],[5,0,6]],c);
-  return q;
+  return moving(q,"quill");
 }
 function bottle(g,c=0x7771b4,withQuill=false){
   cyl(g,.28,.31,.12,palette.brass,0,.38,0,8);
@@ -55,12 +60,12 @@ function bottle(g,c=0x7771b4,withQuill=false){
   cyl(g,.12,.12,.045,palette.ink,0,.99,0,8);
   gem(g,.072,c,0,.64,.275);
   if(withQuill)quill(g,palette.paper,.02,.95,0,-.20).scale.setScalar(.65);
-  else gem(g,.15,c,0,1.15,0,{emissive:c,emissiveIntensity:.12});
+  else moving(gem(g,.15,c,0,1.15,0,{emissive:c,emissiveIntensity:.12}),"float");
 }
 function lantern(g,c=0xf3a44f,roof=true){
   cyl(g,.25,.32,.12,palette.brass,0,.41,0,6);
-  const flame=gem(g,.26,c,0,.82,0,{emissive:0xf38b35,emissiveIntensity:.38});flame.scale.set(.62,1.25,.62);
-  const core=gem(g,.14,0xffedb1,0,.70,0,{emissive:0xffb74c,emissiveIntensity:.4});core.scale.set(.75,1.2,.75);
+  const flame=gem(g,.26,c,0,.82,0,{emissive:0xf38b35,emissiveIntensity:.38});flame.scale.set(.62,1.25,.62);moving(flame,"flame");
+  const core=gem(g,.14,0xffedb1,0,.70,0,{emissive:0xffb74c,emissiveIntensity:.4});core.scale.set(.75,1.2,.75);moving(core,"flame");
   for(const a of [0,Math.PI*2/3,Math.PI*4/3]){
     const x=.27*Math.cos(a),z=.27*Math.sin(a);beam(g,[x,.45,z],[x,.99,z],.023,palette.brass);
   }
@@ -74,7 +79,7 @@ function stamp(g,c=0xb85358,dark=false){
   ring(g,.22,.022,palette.gold,0,.56,0);
   cyl(g,.12,.19,.18,palette.brass,0,.64,0,8);
   cyl(g,.12,.08,.31,dark?0x55466b:0x995349,0,.88,0,8);
-  orb(g,.18,c,0,1.07,0);
+  moving(orb(g,.18,c,0,1.07,0),"stamp");
 }
 function compass(g,c=0xd6b36d,needle=false){
   cyl(g,.12,.23,.17,palette.brass,0,.41,0,8);
@@ -84,13 +89,15 @@ function compass(g,c=0xd6b36d,needle=false){
   cyl(dial,.28,.28,.025,palette.parchment,0,.062,0,12);
   ring(dial,.285,.018,palette.gold,0,.09,0);
   const pointer=folded(dial,[[0,.10,-.23],[-.075,.10,0],[0,.16,.035],[.075,.10,0],[0,.10,.23]],[[0,1,2],[0,2,3],[1,4,2],[2,4,3]],needle?0x7771b4:0xa64c44);
-  pointer.rotation.y=.65;
+  pointer.rotation.y=.65;moving(pointer,"needle");
   orb(dial,.047,c,0,.16,0);
 }
 function spool(g,c=0x76b49b,extra=false){
   cyl(g,.29,.30,.075,palette.brass,0,.40,0,10);
   cyl(g,.25,.25,.47,c,0,.68,0,12);
   for(const y of [.50,.60,.70,.80])ring(g,.245,.018,0xa8d4bb,0,y,0);
+  const winding=new THREE.Group();g.add(winding);winding.position.y=.68;
+  const strand=beam(winding,[.25,-.19,0],[.20,.19,.16],.022,0xd1f4dc);moving(winding,"spool");
   cyl(g,.30,.29,.075,palette.parchment,0,.96,0,10);
   cyl(g,.08,.08,.14,palette.brass,0,1.04,0,8);
   if(extra){const h=ring(g,.17,.025,0xb85358,0,1.20,0,true);h.rotation.y=.65;}
@@ -101,18 +108,18 @@ function crystal(g,c=0x85d7d9,lens=false){
   ring(g,.25,.023,palette.brass,0,.48,0);
   if(lens){
     const holder=ring(g,.35,.035,palette.gold,0,.95,0,true);holder.rotation.y=.52;
-    const disk=gem(g,.31,0xa8e4df,0,.95,0,{roughness:.24,metalness:.12,emissive:0x308b89,emissiveIntensity:.16});disk.scale.set(1,1,.36);disk.rotation.y=.52;
+    const disk=gem(g,.31,0xa8e4df,0,.95,0,{roughness:.24,metalness:.12,emissive:0x308b89,emissiveIntensity:.16});disk.scale.set(1,1,.36);disk.rotation.y=.52;moving(disk,"lens");
     for(const x of [-.21,.21])beam(g,[x,.45,0],[x,.77,0],.031,palette.brass);
     orb(g,.08,0xf7bb61,0,1.39,0,{emissive:0xf3a44f,emissiveIntensity:.25});
   }else{
-    const main=gem(g,.32,c,0,.91,0,{roughness:.25,metalness:.18,emissive:0x277b80,emissiveIntensity:.10});main.scale.set(.83,1.55,.83);main.rotation.y=.32;
+    const main=gem(g,.32,c,0,.91,0,{roughness:.25,metalness:.18,emissive:0x277b80,emissiveIntensity:.10});main.scale.set(.83,1.55,.83);main.rotation.y=.32;moving(main,"crystal");
     for(const [x,z] of [[-.20,.09],[.19,-.07]]){const shard=gem(g,.15,0xaee5e0,x,.62,z,{roughness:.25,metalness:.12});shard.scale.y=1.5;shard.rotation.z=x<0?.24:-.24;}
   }
 }
 function bird(g,kite=false){
   cyl(g,.11,.22,.26,palette.brass,0,.45,0,6);
   const y=.94,c=kite?0x76b49b:palette.paper;
-  folded(g,[[0,y+.14,-.28],[0,y+.06,.26],[0,y+.27,0],[-.40,y+.14,.01],[-.18,y-.12,.10],[.40,y+.14,.01],[.18,y-.12,.10]],[[0,2,3],[0,3,4],[2,1,4],[2,4,3],[0,5,2],[0,6,5],[2,6,1],[2,5,6]],c);
+  const wings=folded(g,[[0,y+.14,-.28],[0,y+.06,.26],[0,y+.27,0],[-.40,y+.14,.01],[-.18,y-.12,.10],[.40,y+.14,.01],[.18,y-.12,.10]],[[0,2,3],[0,3,4],[2,1,4],[2,4,3],[0,5,2],[0,6,5],[2,6,1],[2,5,6]],c);moving(wings,"wing");
   if(kite){beam(g,[0,.54,0],[0,.91,0],.018,palette.brass);gem(g,.10,0xc5a5dc,0,1.22,0);}
   else{beam(g,[0,y+.11,-.18],[0,y+.42,-.27],.035,palette.parchment);cone(g,.072,.18,palette.gold,0,y+.43,-.30,4).rotation.x=-Math.PI/2;}
 }
@@ -149,8 +156,8 @@ export function makeAtlasTower(t){
         for(const child of [...inherited.children].slice(8))g.add(child);
         // Remove unused inherited pedestal meshes.
         inherited.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
-        ring(g,.36,.025,palette.gold,0,1.60,0);
-        gem(g,.14,palette.gold,0,1.81,0,{emissive:palette.gold,emissiveIntensity:.2});
+        moving(ring(g,.36,.025,palette.gold,0,1.60,0),"orbit");
+        moving(gem(g,.14,palette.gold,0,1.81,0,{emissive:palette.gold,emissiveIntensity:.2}),"float");
         if(t.stage>=3){
           ring(g,.26,.021,0xf6e6b9,0,1.91,0,true);
           for(const x of [-.26,.26])gem(g,.09,0xaee5e0,x,1.60,0);
@@ -158,8 +165,8 @@ export function makeAtlasTower(t){
       }else if(t.stage===4){
         cyl(g,.22,.30,.68,palette.ink,0,.69,0,8);
         ring(g,.36,.028,palette.gold,0,1.06,0);
-        gem(g,.34,0xaee5e0,0,1.45,0,{emissive:0x277b80,emissiveIntensity:.3});
-        ring(g,.39,.029,palette.gold,0,1.45,0,true);
+        moving(gem(g,.34,0xaee5e0,0,1.45,0,{emissive:0x277b80,emissiveIntensity:.3}),"crystal");
+        moving(ring(g,.39,.029,palette.gold,0,1.45,0,true),"lens");
         orb(g,.12,palette.gold,0,1.94,0);
       }else gem(g,.35,c,0,.86,0);
       break;

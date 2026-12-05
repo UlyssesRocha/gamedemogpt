@@ -360,11 +360,18 @@ export function stepCombat(game,dt,rng=Math.random) {
     if(tower.effect==="ink") e.dot=2.6;
     if(tower.effect==="slow") e.slow=1.7;
     if(tower.effect==="ember") e.dot=Math.max(e.dot,1.5);
+    let secondary=null;
     if(tower.effect==="chain") {
       const second=targets[1];
-      if(second) second.hp-=Math.round(tower.damage*.58);
+      if(second){
+        second.hp-=Math.round(tower.damage*.58);
+        secondary={x:second.x,z:second.z,targetId:second.id};
+      }
     }
-    game.shots.push({from:{x:tower.x,z:tower.z},to:{x:e.x,z:e.z},color:tower.color,ttl:.16});
+    // Render events carry the exact targets and visual identity; damage timing is unchanged.
+    game.shots.push({from:{x:tower.x,z:tower.z},to:{x:e.x,z:e.z},targetId:e.id,
+      towerId:tower.id,towerType:tower.type,family:tower.family,stage:tower.stage??0,
+      effect:tower.effect,color:tower.color,secondary,ttl:.16});
     tower.cooldown=tower.interval;
   }
   for(const shot of game.shots) shot.ttl-=dt;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, checkpointIndices, checkpointStates,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -89,9 +89,9 @@ test("stronger waves scale health and count while keeping speed bounded",()=>{
   g.phase="ready";
   startCombat(g);
   assert.equal(g.spawnTotal,first.count);
-  stepCombat(g,.05);
+  stepCombat(g,.05,()=>0);
   assert.equal(g.enemies[0].hp,first.hp);
-  assert.equal(g.enemies[0].speed,first.speed);
+  assert.equal(g.enemies[0].speed,mobStats(1,MOB_TYPES[0]).speed);
 });
 
 test("older barriers and towers can be demolished and their tiles reused",()=>{
@@ -338,23 +338,27 @@ test("retained stage-three towers can bind into a legendary construct",()=>{
   assert.equal(JSON.stringify(g.route),route);
 });
 
-test("five mob variants rotate across waves without changing their stats",()=>{
-  const g=createGame(()=>0);
+test("mob categories use weighted odds and real stat modifiers",()=>{
   assert.equal(MOB_TYPES.length,5);
-  assert.equal(new Set(MOB_TYPES.map(t=>t.id)).size,5);
-  let sequence=0;
-  for(let wave=1;wave<=4;wave++){
-    g.phase="ready";startCombat(g);
-    for(let i=0;i<200&&g.spawned<g.spawnTotal;i++)stepCombat(g,.05,()=>0);
-    const stats=waveStats(wave);
-    assert.equal(g.spawned,stats.count);
-    assert.deepEqual(g.enemies.map(e=>e.variant),Array.from({length:stats.count},(_,i)=>MOB_TYPES[(sequence+i)%5].id));
-    assert.ok(g.enemies.every(e=>e.maxHp===stats.hp&&e.speed===stats.speed));
-    sequence+=stats.count;
-    beginNextWave(g,()=>0);
+  assert.deepEqual(mobOdds(1).map(t=>t.chance),[70,25,5,0,0]);
+  assert.deepEqual(mobOdds(20).map(t=>t.chance),[10,15,25,30,20]);
+  assert.equal(mobTypeFor(1,()=>0).id,"blot");
+  assert.equal(mobTypeFor(1,()=>.99).id,"wisp");
+  assert.equal(mobTypeFor(20,()=>.99).id,"serpent");
+  for(const wave of [1,5,10,20,30,80]){
+    assert.ok(Math.abs(mobOdds(wave).reduce((s,t)=>s+t.chance,0)-100)<1e-8);
+    const g=createGame(()=>0);g.wave=wave;g.phase="ready";startCombat(g);
+    stepCombat(g,.05,()=>.99);
+    const type=mobTypeFor(wave,()=>.99),stats=mobStats(wave,type);
+    assert.equal(g.enemies[0].variant,type.id);
+    assert.equal(g.enemies[0].maxHp,stats.hp);
+    assert.equal(g.enemies[0].speed,stats.speed);
+    assert.equal(g.enemies[0].category,type.category);
   }
-  assert.equal(mobTypeFor(5).id,MOB_TYPES[0].id);
+  assert.ok(mobStats(10,MOB_TYPES[4]).hp>mobStats(10,MOB_TYPES[0]).hp);
+  assert.ok(mobStats(10,MOB_TYPES[2]).speed>mobStats(10,MOB_TYPES[0]).speed);
 });
+
 test("shot events expose tower identity and exact targets without changing damage",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g);
   g.towers=[{...MATERIALS.compass,id:900,type:"compass",x:1,z:8,cooldown:0}];
@@ -445,4 +449,35 @@ test("wave one rewards a crafted tower over a basic tower at the same position",
     return g.kills;
   }
   assert.ok(defend("crane-fold")>defend("paper"));
+});
+
+test("material odds shift from common materials toward advanced finds",()=>{
+  assert.deepEqual(materialOdds(1).map(t=>t.chance),[60,30,10,0,0]);
+  assert.deepEqual(materialOdds(20).map(t=>t.chance),[25,27,28,15,5]);
+  assert.equal(materialOdds(5)[3].chance,0);assert.equal(materialOdds(14)[4].chance,0);
+  for(let w=1;w<=100;w++){
+    const odds=materialOdds(w);
+    assert.ok(Math.abs(odds.reduce((s,t)=>s+t.chance,0)-100)<1e-8);
+    assert.ok(odds.slice(0,3).every(t=>t.chance>0));
+    for(let i=0;i<100;i++){const type=drawMaterial(w,()=>i/100);assert.ok(elementInfo(type));assert.ok((elementInfo(type).stage??0)<=2);}
+  }
+  assert.equal(materialTier(drawMaterial(1,()=>.999)).id,"rare");
+  assert.equal(materialTier(drawMaterial(10,()=>.999)).id,"relic");
+  assert.equal(materialTier(drawMaterial(20,()=>.999)).id,"exalted");
+});
+test("late chapter hands can contain pre-crafted finds that bind and retain normally",()=>{
+  const g=createGame(()=>0);g.wave=19;beginNextWave(g,()=>.999);
+  assert.ok(g.hand.every(t=>elementInfo(t).stage===2));
+  g.hand=["prism-lantern","compass","glass","paper","ink"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const [prism,compass]=g.placements;
+  assert.equal(prism.stage,2);assert.equal(typeof prism.id,"number");
+  assert.equal(new Set(g.placements.map(p=>p.id)).size,5);
+  assert.equal(combine(g,prism.id,compass.id),null);
+  const upgraded=g.placements.find(t=>t.type==="sevenfold-prism");
+  assert.equal(upgraded.stage,3);assert.equal(keepElement(g,upgraded.id),null);
+  assert.equal(g.towers[0].stage,3);
+  const h=createGame(()=>0);h.hand=["light-lens","wax","wax","wax","wax"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(h,6+i,1,i),null);
+  assert.equal(keepElement(h,h.placements[0].id),null);assert.equal(h.towers[0].damage,32);
 });

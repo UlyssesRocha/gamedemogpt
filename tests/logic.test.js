@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -159,4 +159,57 @@ test("bindable indicators disappear after crafting or demolishing the only partn
   beginNextWave(h,()=>0);h.phase="ready";
   assert.equal(demolishTile(h,2,1),null);
   assert.equal(bindableTowerIds(h).size,0);
+});
+
+test("all five temporary placements can bind before choosing a keeper",()=>{
+  const g=createGame(()=>0);
+  g.hand=["glass","ember","paper","wax","thread"];
+  for(let i=0;i<5;i++){
+    assert.equal(placeElement(g,6+i,1,i),null);
+    if(i<4)assert.equal(bindableTowerIds(g).size,0);
+  }
+  assert.equal(g.phase,"choose");
+  const [glass,ember,paper,wax,thread]=g.placements;
+  assert.equal(bindableTowerIds(g).size,5);
+  assert.equal(recipeGuide(g,"glass")[0].canBind,true);
+  const route=JSON.stringify(g.route);
+  assert.equal(combine(g,glass.id,ember.id),null);
+  const upgraded=g.placements.find(t=>t.type==="light-lens");
+  assert.ok(upgraded.crafted);
+  assert.equal(upgraded.damage,32);
+  assert.equal(g.placements.length,4);
+  assert.equal(g.towers.length,0);
+  assert.equal(g.used.length,5);
+  assert.equal(g.phase,"choose");
+  assert.ok(g.walls.has(keyOf(ember.x,ember.z)));
+  assert.equal(JSON.stringify(g.route),route);
+  assert.ok(!bindableTowerIds(g).has(upgraded.id));
+  assert.equal(g.selectedPlaced,upgraded.id);
+  assert.equal(combine(g,paper.id,wax.id),null);
+  assert.equal(g.placements.length,3);
+  assert.equal(keepElement(g,upgraded.id),null);
+  assert.equal(g.phase,"ready");
+  assert.equal(g.towers.length,1);
+  assert.equal(g.towers[0].name,"Light Lens");
+  assert.equal(g.towers[0].damage,32);
+  assert.equal(g.walls.size,4);
+  assert.equal(JSON.stringify(g.route),route);
+  assert.equal(startCombat(g),null);
+});
+test("temporary and retained binding pools cannot mix",()=>{
+  const g=createGame(()=>0);
+  g.towers=[{id:900,type:"ember",x:1,z:1},{id:901,type:"glass",x:2,z:1}];
+  g.hand=["glass","glass","glass","glass","glass"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const id=g.placements[0].id;
+  assert.equal(bindingPool(g),g.placements);
+  assert.equal(bindableTowerIds(g).size,0);
+  assert.equal(recipeGuide(g,"glass")[0].canBind,false);
+  assert.match(combine(g,id,900),/temporary/);
+  assert.match(combine(g,900,901),/temporary/);
+  assert.equal(g.towers.length,2);
+  assert.equal(g.placements.length,5);
+  assert.equal(keepElement(g,id),null);
+  assert.equal(bindingPool(g),g.towers);
+  assert.equal(bindableTowerIds(g).size,3);
 });

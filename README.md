@@ -130,3 +130,7 @@ Copyright: This implementation is an original prototype; it does not include cop
 ## Prototype v0.15 — living chapter seals
 
 The five numbered waypoints are low-profile brass-and-wax seals with distinct muted colours, legible Roman numerals, engraved ring details, and a brief ripple when first reached. Start and exit use S/E emblems. During building all seals remain dormant. During combat the next unreached objective (based on the furthest living mob progress recorded during the wave) pulses; reached seals retain a softer glow, even if the leading mob dies. The exit becomes the next objective after seal V. All reset for the next wave. Reduced motion removes the pulse, rotation and ripple while retaining brightness differences. No routing, targeting or enemy balance changes.
+
+## Prototype v0.16 — stronger mobs
+
+Wave health now starts at 16 and rises by a quadratic curve (16 + 5n + floor(0.8n²), n = wave - 1). Wave size starts at five, grows gradually to a 35-mob cap, and spawn intervals fall from 0.60 to 0.42 seconds. Movement starts at 5 tiles/s and caps at 6.8. Tower stats, lives and the five cosmetic creature variants remain unchanged. These are provisional difficulty values, not a fully playtested progression balance.

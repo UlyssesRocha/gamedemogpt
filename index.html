@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=10">
   <script type="importmap">
     {
       "imports": {
@@ -54,11 +54,16 @@
         <button id="destroy" class="danger" hidden>Destroy</button>
         <button id="place" class="primary" hidden disabled>Place</button>
         <button id="keep" class="primary" hidden disabled>Keep</button>
-        <button id="combine" class="secondary" hidden disabled>Bind</button>
+        <button id="combine" class="primary bind-action" hidden disabled>Bind</button>
         <button id="seal" class="primary" hidden disabled>Seal the Page</button>
         <button id="retry" class="primary" hidden>Play again</button>
       </div>
     </footer>
+    <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
+      <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose a partner</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
+      <p>Choose a compatible piece to create the upgraded defender on the selected tile. The partner tile becomes a barrier.</p>
+      <div id="bindChoices" class="bind-choices"></div>
+    </dialog>
     <dialog id="guideDialog" class="overlay-panel guide-panel" aria-labelledby="guideTitle">
       <div class="panel-heading">
         <div><span class="eyebrow">ATLAS · CRAFTING GUIDE</span><h2 id="guideTitle">Combinations</h2></div>
@@ -89,6 +94,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=9"></script>
+  <script type="module" src="./src/app.js?v=10"></script>
 </body>
 </html>

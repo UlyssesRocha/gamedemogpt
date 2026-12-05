@@ -69,7 +69,12 @@ export function calculateRoute(game, extra = null) {
   const occupied = occupiedCells(game, extra);
   const result = [];
   for (let i = 1; i < STOPS.length; i++) {
-    const segment = shortestPath(STOPS[i-1], STOPS[i], occupied);
+    // A segment may not physically cross any other numbered seal early.
+    const segmentBlocks = new Set(occupied);
+    STOPS.forEach((stop,j) => {
+      if(j !== i-1 && j !== i) segmentBlocks.add(keyOf(stop.x,stop.z));
+    });
+    const segment = shortestPath(STOPS[i-1], STOPS[i], segmentBlocks);
     if (!segment) return null;
     result.push(...(i === 1 ? segment : segment.slice(1)));
   }

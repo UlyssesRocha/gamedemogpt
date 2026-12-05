@@ -126,3 +126,7 @@ Copyright: This implementation is an original prototype; it does not include cop
 - Shared SVG icons and family colours identify all 55 tower types, with stage markings and distinct legendary motifs. Recipe choosers and codex use visual equations.
 - Confirming Keep begins combat immediately. Retained-only binding is now available in the placement phase; after the fifth placement, only temporary pieces may bind. No extra Seal action.
 - Matching recipe letters and colours identify legal binding groups; magenta stars identify pieces with multiple legal partners. Selecting two compatible pieces narrows the indication to that pair.
+
+## Prototype v0.15 — living chapter seals
+
+The five numbered waypoints are low-profile brass-and-wax seals with distinct muted colours, legible Roman numerals, engraved ring details, and a brief ripple when first reached. Start and exit use S/E emblems. During building all seals remain dormant. During combat the next unreached objective (based on the furthest living mob progress recorded during the wave) pulses; reached seals retain a softer glow, even if the leading mob dies. The exit becomes the next objective after seal V. All reset for the next wave. Reduced motion removes the pulse, rotation and ripple while retaining brightness differences. No routing, targeting or enemy balance changes.

@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo } from "./logic.js?v=12";
-import { AtlasScene } from "./scene.js?v=12";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo } from "./logic.js?v=13";
+import { AtlasScene } from "./scene.js?v=13";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -164,7 +164,7 @@ function renderInspector(){
     const active=game.enemies.length,finished=game.spawned-active;
     const summary=game.towers.length+" defenders · "+game.walls.size+" barriers · "+active+" active";
     if(mob){
-      inspect("Ink creature",finished+"/"+game.spawnTotal+" resolved",
+      inspect(mob.name||"Ink creature",finished+"/"+game.spawnTotal+" resolved",
         "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+(mob.speed*(mob.slow>0?.55:1)).toFixed(1)+" tiles/s",
         summary,"◕");
     }else{

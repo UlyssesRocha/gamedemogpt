@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=7";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=8";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindableTowerIds } from "./logic.js?v=7";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindableTowerIds, bindingPool } from "./logic.js?v=8";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -273,7 +273,8 @@ export class AtlasScene {
   }
   syncBindMarkers(game) {
     // Re-evaluate only when the crafting phase or retained roster changes.
-    const key=game.phase+":"+game.towers.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|");
+    const pool=bindingPool(game);
+    const key=game.phase+":"+pool.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|");
     if(key===this.bindSignature)return;
     this.bindSignature=key;
     const ids=bindableTowerIds(game);
@@ -281,7 +282,7 @@ export class AtlasScene {
       if(ids.has(id))continue;
       this.bindMarkers.remove(marker);marker.material.dispose();this.bindMarkerMap.delete(id);
     }
-    for(const tower of game.towers){
+    for(const tower of pool){
       if(!ids.has(tower.id))continue;
       let marker=this.bindMarkerMap.get(tower.id);
       if(!marker){
@@ -322,7 +323,7 @@ export class AtlasScene {
       };
       for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeWall();obj.position.set(x-8,.04,z-8);obj.userData.tile={x,z};
         if(inspected?.x===x&&inspected?.z===z)ringFor(obj);this.objects.add(obj);}
-      for(const t of [...game.towers,...game.placements.map(p=>({...p,color:MATERIALS[p.type].color,temp:true}))]) {
+      for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
         obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};
         if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj);

@@ -1,8 +1,10 @@
 import * as THREE from "three";
-import { makeAtlasTower } from "./tower-art.js?v=12";
-import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=12";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=13";
+import { makeMob, animateMob } from "./mob-art.js?v=13";
+import { makeAtlasTower } from "./tower-art.js?v=13";
+import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=13";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool, routePassCounts } from "./logic.js?v=12";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerIds, bindingPool, routePassCounts } from "./logic.js?v=13";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -43,13 +45,6 @@ function makeWall() {
 }
 function makeTower(t) {
   return makeAtlasTower({...t,color:t.color??MATERIALS[t.type]?.color});
-}
-function makeEnemy() {
-  const g=group();
-  const body=sphere(.30,darkInk);body.position.y=.31;g.add(body);
-  for(const dx of [-.12,.12]) {const eye=sphere(.055,0xf1c0f4);eye.position.set(dx,.38,-.24);g.add(eye);}
-  const bar=box(.64,.045,.055,0x66d9a6);bar.position.y=.8;g.add(bar);g.userData.healthBar=bar;
-  return g;
 }
 function disposeChildren(g) {
   for(const child of [...g.children]) {
@@ -95,7 +90,7 @@ export class AtlasScene {
       const sprite=new THREE.Sprite(material);sprite.position.y=.45;sprite.scale.set(.75,.75,1);g.add(sprite);
       g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
     });
-    this.objects=group();this.scene.add(this.objects);
+    this.objects=group();this.scene.add(this.objects);this.towerObjects=new Map();
     this.bindMarkers=group();this.scene.add(this.bindMarkers);
     this.bindMarkerMap=new Map();this.bindSignature="";
     this.bindTexture=bindRuneTexture();
@@ -103,7 +98,7 @@ export class AtlasScene {
     this.enemyObjects=group();this.scene.add(this.enemyObjects);this.enemyMap=new Map();
     this.mobRing=new THREE.Mesh(new THREE.RingGeometry(.35,.46,24),new THREE.MeshBasicMaterial({color:0xffdb87,side:THREE.DoubleSide}));
     this.mobRing.rotation.x=-Math.PI/2;this.mobRing.visible=false;this.scene.add(this.mobRing);
-    this.fx=group();this.scene.add(this.fx);
+    this.fx=group();this.scene.add(this.fx);this.attacks=new AttackEffects(this.fx);
     this.pathGroup=group();this.scene.add(this.pathGroup);
     this.showPath=true;this.previewRoute=null;this.routeKey="";
     this.hover=null;this.placementPreview=null;this.previewObjects=group();this.scene.add(this.previewObjects);
@@ -271,7 +266,8 @@ export class AtlasScene {
     }
   }
   attach(game) {
-    this.game=game;this.signature="";this.bindSignature="";
+    this.game=game;this.signature="";this.bindSignature="";this.attacks.clear();
+    disposeChildren(this.enemyObjects);this.enemyMap.clear();
     for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.dispose();}
     this.bindMarkerMap.clear();this.setPlacementPreview(null);this.update(game);
   }
@@ -279,7 +275,7 @@ export class AtlasScene {
     this.game=game;this.syncBindMarkers(game);
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
-      this.signature=signature;disposeChildren(this.objects);
+      this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
       const inspected=game.inspectedTile;
       const ringFor=obj=>{
         const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
@@ -289,13 +285,13 @@ export class AtlasScene {
         if(inspected?.x===x&&inspected?.z===z)ringFor(obj);this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
-        obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};
+        obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);this.towerObjects.set(t.id,obj);
         if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj);
         this.objects.add(obj);
       }
     }
     for(const e of game.enemies) {
-      if(!this.enemyMap.has(e.id)){const obj=makeEnemy();obj.userData.mobId=e.id;this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
+      if(!this.enemyMap.has(e.id)){const obj=makeMob(e.variant);obj.userData.mobId=e.id;this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
       const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
       visual.userData.healthBar.scale.x=Math.max(0,e.hp/e.maxHp);
     }
@@ -307,13 +303,9 @@ export class AtlasScene {
       game.enemies.reduce((best,e)=>!best||e.progress>best.progress?e:best,null)):null;
     this.mobRing.visible=!!mob;
     if(mob)this.mobRing.position.set(mob.x-8,.12,mob.z-8);
-    disposeChildren(this.fx);
-    for(const shot of game.shots){
-      const a=new THREE.Vector3(shot.from.x-8,.85,shot.from.z-8),b=new THREE.Vector3(shot.to.x-8,.35,shot.to.z-8);
-      const geo=new THREE.BufferGeometry().setFromPoints([a,b]);
-      const fx=new THREE.Line(geo,new THREE.LineBasicMaterial({color:shot.color,transparent:true,opacity:shot.ttl/.16}));
-      this.fx.add(fx);
-    }
+    this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now)=>{
+      const tower=this.towerObjects.get(id);if(tower)tower.userData.firedAt=now;
+    });
     this.updateRoute();
   }
   updateRoute() {
@@ -345,6 +337,12 @@ export class AtlasScene {
     if(this.onTick)this.onTick(dt);
     if(this.orbit)this.advanceOrbit(t);else this.controls.update();
     this.animateBindMarkers(t);
+    const reduced=this.reducedMotion.matches;
+    for(const tower of this.towerObjects.values())animateTower(tower,t,reduced);
+    for(const e of this.game?.enemies??[]){
+      const visual=this.enemyMap.get(e.id);if(visual)animateMob(visual,e,this.game.route,t,reduced);
+    }
+    this.attacks.animate(t,this.enemyMap,reduced);
     this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));
   }

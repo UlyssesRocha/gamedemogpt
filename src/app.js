@@ -1,5 +1,5 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide } from "./logic.js?v=5";
-import { AtlasScene } from "./scene.js?v=5";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide } from "./logic.js?v=6";
+import { AtlasScene } from "./scene.js?v=6";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};

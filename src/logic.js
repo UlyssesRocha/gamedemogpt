@@ -186,7 +186,7 @@ const DRAW_CURVE=[
   [14,30,30,27,13,0],[20,25,27,28,15,5],[30,20,25,25,22,8]
 ];
 export function materialOdds(wave){
-  return MATERIAL_TIERS.map((tier,i)=>({...tier,chance:progressionWeights(wave,DRAW_CURVE)[i]}));
+  const weights=progressionWeights(wave,DRAW_CURVE);return MATERIAL_TIERS.map((tier,i)=>({...tier,chance:weights[i]}));
 }
 export function materialTier(type){return MATERIAL_TIERS.find(t=>t.types.includes(type));}
 export function drawMaterial(wave,rng=Math.random){
@@ -226,7 +226,7 @@ export function placeElement(game, x, z, handIndex) {
   if (!route) return "That placement blocks a required checkpoint route.";
   const type=game.hand[handIndex],info=elementInfo(type);
   const piece={id:++nextId,x,z,type};
-  if(info.stage)Object.assign(piece,{...info,color:0xe4c67d,crafted:true,grade:1,cooldown:0});
+  if(info.stage)Object.assign(piece,{...info,id:piece.id,color:0xe4c67d,crafted:true,grade:1,cooldown:0});
   game.placements.push(piece);
   game.used.push(handIndex);
   game.route=route;

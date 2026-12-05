@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="./style.css?v=5">
   <script type="importmap">
     {
       "imports": {
@@ -47,6 +47,7 @@
         <div class="inspector-top"><span id="inspectIcon" aria-hidden="true">✦</span><b id="inspectTitle">Building phase</b><span id="inspectTag"></span></div>
         <div id="inspectDetail">Tap an empty tile to preview your next element.</div>
         <div id="inspectExtra"></div>
+        <button id="inspectGuide" type="button" class="inspect-guide" hidden aria-haspopup="dialog" aria-label="Open selected element crafting guide"><span>▤</span> Combinations <span aria-hidden="true">↗</span></button>
       </section>
       <div class="actions">
         <button id="cancelPreview" class="secondary" hidden>Clear</button>
@@ -58,6 +59,17 @@
         <button id="retry" class="primary" hidden>Play again</button>
       </div>
     </footer>
+    <dialog id="guideDialog" class="overlay-panel guide-panel" aria-labelledby="guideTitle">
+      <div class="panel-heading">
+        <div><span class="eyebrow">ATLAS · CRAFTING GUIDE</span><h2 id="guideTitle">Combinations</h2></div>
+        <button data-close="guideDialog" aria-label="Close crafting guide">✕</button>
+      </div>
+      <div id="guideSource" class="guide-source"></div>
+      <p id="guideIntro"></p>
+      <div class="guide-legend"><span><i class="owned-dot"></i>Owned defender</span><span><i class="candidate-dot"></i>Current draw</span><span><i class="missing-dot"></i>Missing</span></div>
+      <div id="guideRecipes" class="guide-recipes"></div>
+      <p class="guide-footnote">Only retained defenders can be bound. Keep one new element per chapter, then bind compatible defenders during the ready phase.</p>
+    </dialog>
     <dialog id="codexDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2>Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
       <p>Keep matching ingredients across waves. In the ready phase, select two defenders on the board and bind them. The second tile becomes a paper barrier.</p>
@@ -77,6 +89,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=4"></script>
+  <script type="module" src="./src/app.js?v=5"></script>
 </body>
 </html>

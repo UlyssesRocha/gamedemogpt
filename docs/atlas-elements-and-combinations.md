@@ -171,3 +171,10 @@ This document is the project's durable design-memory reference stored in GitHub.
 - Pan by dragging one finger; pinch to zoom; use dedicated 90° horizontal orbit controls and a fit-board reset. No free tilt or roll.
 - Tap an empty cell to show an element ghost and revised route. Tap the same valid cell again or press Place element to commit; invalid tiles cannot be confirmed. Drags and multitouch gestures must never place elements.
 - Atlas Codex and menu are temporary overlays. Original procedural 3D assets remain placeholders; no finished art or combat-rule rebalancing is included in this layout update.
+
+## Prototype v0.12 — route heatmap and full staged recipe catalogue
+
+- Route heat is the predicted number of passages per mob through each cell on the complete ordered checkpoint path. Gold = one, orange = two, red = three, deeper red = four or more. Placement previews use the proposed route; the Heat toggle controls both fill and line. No combat damage changes are implied by the heatmap.
+- The prototype now implements all 47 named crafted entries: 13 first-stage, 13 second-stage, 13 third-stage, and 8 legendary recipes. Exact ingredients, combat stats and pair-only recipe rules are provisional; the full list is in `src/logic.js` and the Atlas Codex. Only the eight basic types are rolled. Craftsmanship grades, grade requirements and recipes with three or more simultaneous ingredients remain unimplemented.
+- Each family progresses from two basic materials to a crafted construct, then uses another basic material at each of stages two and three. Legendary constructs use two stage-three constructs. For example: Paper + Feather → Crane Fold; Crane Fold + Compass → Whisper Crane; Whisper Crane + Feather → Thousand-Wing Guardian. A legal temporary chain can be crafted before choosing one keeper; retained-only crafting remains separate.
+- Upgrade models reuse the family's first-stage silhouette with increasingly elaborate gold ornamentation; legendary models have a shared signature design. The crafting guide displays both incoming and outgoing recipes for crafted ingredients.

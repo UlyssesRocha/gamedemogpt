@@ -161,3 +161,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .bind-choice{display:grid;gap:4px;text-align:left;padding:11px 14px;background:#263b3f;border:1px solid #9eab85;color:#e5eddb;min-height:64px;border-radius:7px}
 .bind-choice strong{font-size:15px;color:#f2d49b}
 .bind-choice span,.bind-choice small{font-size:11px}
+
+/* Material-coloured sigils in the contextual HUD, matching the board models. */
+.inspector-top #inspectIcon{display:inline-grid;place-items:center;min-width:24px;height:24px;border:1px solid #b8a07966;border-radius:6px;background:#152431;font-size:19px;line-height:1}
+.inspector.expandable{background:linear-gradient(140deg,#28323aef,#18232bef);border-color:#b99b67}

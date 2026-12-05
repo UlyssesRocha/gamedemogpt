@@ -168,3 +168,27 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 
 .heat-legend{position:absolute;left:var(--left);top:105px;display:flex;align-items:center;gap:6px;font-size:10px;color:#f4e6cd;padding:4px 6px;background:#1a2634d9;border-radius:6px;pointer-events:none}.heat-legend span{display:flex;align-items:center;gap:3px}.heat-legend i{width:9px;height:9px;border-radius:2px;background:#eccb80}.heat-legend span:nth-child(3) i{background:#e5a047}.heat-legend span:nth-child(4) i{background:#c65b3c}
 @media(max-height:430px){.heat-legend{top:91px;font-size:9px}}
+
+/* Consistent artwork and names across every tower reference. */
+.tower-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:43px;flex:none;line-height:1}
+.tower-icon svg{width:100%;height:100%;display:block}
+.tower-label{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;min-width:0}
+.tower-label .tower-icon{width:20px;height:24px}
+.tower-name{font-weight:750;overflow-wrap:anywhere}
+#inspectIcon.has-tower{width:36px;height:43px;flex:none}
+#inspectIcon.has-tower .tower-icon{width:32px;height:38px}
+.guide-source>.tower-icon{width:48px;height:57px}
+.guide-ingredient.missing .tower-icon{opacity:.48}
+.guide-ingredient.missing .tower-name{opacity:.75}
+.guide-ingredient.candidate .tower-icon{opacity:.8}
+.guide-recipe-heading h3{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+.dialog-suffix{font-size:14px;color:#d7c7ac}
+.bind-choice .guide-chain{width:100%}
+.recipe .guide-chain{gap:4px}
+.recipe .guide-ingredient,.recipe .guide-result{min-height:67px;padding:4px 2px}
+.recipe .tower-icon{width:27px;height:32px}
+.recipe .tower-name{font-size:10px}
+#codexDialog{width:min(650px,85vw)}
+.binding-legend{position:absolute;left:var(--left);top:131px;display:flex;flex-wrap:wrap;gap:6px;font-size:10px;background:#192632e8;border-radius:6px;padding:4px 6px;color:#e8e2d2;pointer-events:none}
+.multi-key{color:#f47fe8;font-weight:700}
+@media(max-height:430px){.binding-legend{top:116px;font-size:9px}}

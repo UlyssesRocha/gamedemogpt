@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -117,7 +117,7 @@ test("contextual recipe guide highlights retained glass and missing ember",()=>{
   const g=createGame(()=>.76);
   g.hand=["glass","paper","paper","paper","paper"];
   g.towers=[{id:1,type:"glass",x:1,z:1}];
-  const entries=recipeGuide(g,"glass");
+  const entries=recipeGuide(g,"glass").filter(e=>e.recipe.name==="Light Lens");
   assert.equal(entries.length,1);
   assert.equal(entries[0].recipe.name,"Light Lens");
   assert.equal(entries[0].ingredients.find(i=>i.type==="glass").status,"owned");
@@ -127,20 +127,20 @@ test("contextual recipe guide highlights retained glass and missing ember",()=>{
 test("unkept ingredients are candidates, not bindable defenders",()=>{
   const g=createGame(()=>0);
   g.hand=["glass","ember","paper","paper","paper"];
-  const entry=recipeGuide(g,"glass")[0];
+  const entry=recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens");
   assert.equal(entry.owned,0);
   assert.ok(entry.ingredients.every(i=>i.status==="candidate"));
   assert.equal(entry.available,false);
   g.towers=[{id:1,type:"glass",x:1,z:1},{id:2,type:"ember",x:2,z:1}];
-  assert.equal(recipeGuide(g,"glass")[0].available,true);
-  assert.equal(recipeGuide(g,"glass")[0].canBind,false);
+  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").available,true);
+  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,false);
   g.phase="ready";
-  assert.equal(recipeGuide(g,"glass")[0].canBind,true);
+  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,true);
 });
 
 test("bindable markers identify every eligible retained defender only in ready phase",()=>{
   const g=createGame(()=>0);
-  g.towers=[{id:100,type:"glass",x:1,z:1},{id:101,type:"ember",x:2,z:1},{id:102,type:"glass",x:3,z:1},{id:103,type:"thread",x:4,z:1}];
+  g.towers=[{id:100,type:"glass",x:1,z:1},{id:101,type:"ember",x:2,z:1},{id:102,type:"glass",x:3,z:1},{id:103,type:"wax",x:4,z:1}];
   g.placements=[{id:104,type:"feather",x:5,z:1}];
   assert.equal(bindableTowerIds(g).size,0);
   g.phase="choose";assert.equal(bindableTowerIds(g).size,0);
@@ -171,7 +171,7 @@ test("all five temporary placements can bind before choosing a keeper",()=>{
   assert.equal(g.phase,"choose");
   const [glass,ember,paper,wax,thread]=g.placements;
   assert.equal(bindableTowerIds(g).size,5);
-  assert.equal(recipeGuide(g,"glass")[0].canBind,true);
+  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,true);
   const route=JSON.stringify(g.route);
   assert.equal(combine(g,glass.id,ember.id),null);
   const upgraded=g.placements.find(t=>t.type==="light-lens");
@@ -183,7 +183,7 @@ test("all five temporary placements can bind before choosing a keeper",()=>{
   assert.equal(g.phase,"choose");
   assert.ok(g.walls.has(keyOf(ember.x,ember.z)));
   assert.equal(JSON.stringify(g.route),route);
-  assert.ok(!bindableTowerIds(g).has(upgraded.id));
+  assert.ok(bindableTowerIds(g).has(upgraded.id)); // Light Lens + Paper now upgrades further.
   assert.equal(g.selectedPlaced,upgraded.id);
   assert.equal(combine(g,paper.id,wax.id),null);
   assert.equal(g.placements.length,3);
@@ -204,7 +204,7 @@ test("temporary and retained binding pools cannot mix",()=>{
   const id=g.placements[0].id;
   assert.equal(bindingPool(g),g.placements);
   assert.equal(bindableTowerIds(g).size,0);
-  assert.equal(recipeGuide(g,"glass")[0].canBind,false);
+  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,false);
   assert.match(combine(g,id,900),/temporary/);
   assert.match(combine(g,900,901),/temporary/);
   assert.equal(g.towers.length,2);
@@ -223,20 +223,20 @@ test("only compatible pieces animate; selecting a piece narrows the markers to i
   const ids=(...pieces)=>pieces.map(t=>t.id).sort((a,b)=>a-b);
   assert.deepEqual(sorted(),ids(glass,ember,ink,wax,glass2));
   g.selectedTowers=[glass.id];
-  assert.deepEqual(sorted(),ids(glass,ember));
+  assert.deepEqual(sorted(),ids(glass,ember,ink));
   g.selectedTowers=[ember.id];
-  assert.deepEqual(sorted(),ids(glass,ember,glass2));
+  assert.deepEqual(sorted(),ids(glass,ember,ink,glass2));
   g.selectedTowers=[ember.id,glass2.id];
   assert.deepEqual(sorted(),ids(ember,glass2));
-  g.selectedTowers=[ember.id,ink.id];
+  g.selectedTowers=[ember.id,wax.id];
   assert.equal(bindingMarkerIds(g).size,0);
   g.selectedTowers=[];
   assert.equal(bindingMarkerIds(g).size,5);
 });
 test("isolated temporary pieces and older partners cannot generate markers",()=>{
   const g=createGame(()=>0);
-  g.towers=[{id:900,type:"feather",x:1,z:1}];
-  g.hand=["glass","ember","thread","thread","thread"];
+  g.towers=[{id:900,type:"paper",x:1,z:1}];
+  g.hand=["glass","ember","wax","wax","wax"];
   for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
   const [glass,ember,thread]=g.placements;
   assert.deepEqual([...bindingMarkerIds(g)].sort((a,b)=>a-b),[glass.id,ember.id]);
@@ -252,7 +252,7 @@ test("isolated temporary pieces and older partners cannot generate markers",()=>
 test("single selected piece exposes exact legal binding choices",()=>{
   const g=createGame(()=>0);
   g.towers=[{id:900,type:"ember",x:1,z:1}];
-  g.hand=["glass","ember","ember","thread","thread"];
+  g.hand=["glass","ember","ember","wax","wax"];
   for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
   const [glass,ember,ember2,thread]=g.placements;
   const options=bindingOptions(g,glass.id);
@@ -263,4 +263,66 @@ test("single selected piece exposes exact legal binding choices",()=>{
   assert.equal(combine(g,glass.id,ember.id),null);
   assert.equal(bindingOptions(g,glass.id).length,0);
   assert.equal(bindingOptions(g,g.selectedPlaced).length,0);
+});
+
+test("route heat counts actual repeated cells without duplicating waypoint joins",()=>{
+  const g=createGame(()=>0),counts=routePassCounts(g.route);
+  assert.equal([...counts.values()].reduce((n,v)=>n+v,0),g.route.length);
+  assert.ok([...counts.values()].some(n=>n>1));
+  for(const p of STOPS)assert.equal(counts.get(keyOf(p.x,p.z)),1);
+  const synthetic=routePassCounts([{x:1,z:1},{x:2,z:1},{x:1,z:1},{x:1,z:2},{x:1,z:1}]);
+  assert.equal(synthetic.get("1,1"),3);
+  assert.equal(synthetic.get("2,1"),1);
+  assert.equal(routePassCounts(null).size,0);
+});
+test("all 47 recipes form an acyclic reachable graph with unique unordered pairs",()=>{
+  assert.equal(RECIPES.length,47);
+  assert.deepEqual([1,2,3,4].map(n=>RECIPES.filter(r=>r.stage===n).length),[13,13,13,8]);
+  const known=new Set(Object.keys(MATERIALS)), pairs=new Set();
+  for(const stage of [1,2,3,4]){
+    const recipes=RECIPES.filter(r=>r.stage===stage);
+    for(const r of recipes){
+      assert.ok(known.has(r.a)&&known.has(r.b),r.name+" ingredients reachable");
+      const pair=[r.a,r.b].sort().join("+");
+      assert.ok(!pairs.has(pair));pairs.add(pair);
+      assert.equal(findRecipe(r.b,r.a).id,r.id);
+      assert.equal(elementInfo(r.id).name,r.name);
+    }
+    recipes.forEach(r=>known.add(r.id));
+  }
+});
+test("three sequential temporary upgrades can yield a third-stage tower from five draws",()=>{
+  const g=createGame(()=>0);
+  g.hand=["paper","feather","compass","feather","wax"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const [paper,feather,compass,feather2]=g.placements;
+  const route=JSON.stringify(g.route);
+  assert.equal(combine(g,paper.id,feather.id),null);
+  const crane=g.placements.find(t=>t.type==="crane-fold");
+  assert.equal(crane.stage,1);
+  assert.ok(bindingOptions(g,crane.id).some(o=>o.partner.id===compass.id&&o.recipe.name==="Whisper Crane"));
+  assert.equal(combine(g,crane.id,compass.id),null);
+  const whisper=g.placements.find(t=>t.type==="whisper-crane");
+  assert.equal(whisper.stage,2);
+  assert.equal(combine(g,whisper.id,feather2.id),null);
+  const guardian=g.placements.find(t=>t.type==="thousand-wing-guardian");
+  assert.equal(guardian.stage,3);
+  assert.equal(keepElement(g,guardian.id),null);
+  assert.equal(g.towers.length,1);
+  assert.equal(g.towers[0].stage,3);
+  assert.equal(g.walls.size,4);
+  assert.equal(JSON.stringify(g.route),route);
+});
+test("retained stage-three towers can bind into a legendary construct",()=>{
+  const g=createGame(()=>0);
+  g.phase="ready";
+  g.towers=[{id:101,type:"calligraphy-cannon",x:6,z:1},{id:102,type:"dawn-archive",x:7,z:1}];
+  g.route=calculateRoute(g);
+  const route=JSON.stringify(g.route);
+  assert.equal(bindingOptions(g,101)[0].recipe.name,"Eternal Codex");
+  assert.equal(combine(g,101,102),null);
+  assert.equal(g.towers[0].stage,4);
+  assert.equal(g.towers[0].name,"Eternal Codex");
+  assert.ok(g.walls.has("7,1"));
+  assert.equal(JSON.stringify(g.route),route);
 });

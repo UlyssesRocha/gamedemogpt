@@ -234,7 +234,7 @@ export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"r
     const owned=ingredients.filter(i=>i.owned>0).length;
     const available=owned===ingredients.length;
     const temporaryAvailable=ingredients.every(i=>i.placed>0);
-    const canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&game.phase==="ready";
+    const canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
     return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};
   }).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);
 }
@@ -243,7 +243,7 @@ export function findRecipe(a,b) {
 }
 // Binding pools are intentionally separate: new placements in choose, retained towers in ready.
 export function bindingPool(game) {
-  return game.phase==="choose"?game.placements:game.phase==="ready"?game.towers:[];
+  return game.phase==="choose"?game.placements:["place","ready"].includes(game.phase)?game.towers:[];
 }
 export function bindableTowerIds(game) {
   const ids=new Set();
@@ -284,7 +284,7 @@ export function bindingMarkerIds(game) {
   return partners.length?new Set([first.id,...partners.map(t=>t.id)]):new Set();
 }
 export function combine(game,idA,idB) {
-  if (!["choose","ready"].includes(game.phase)) return "Place all five elements before binding.";
+  if (!["place","choose","ready"].includes(game.phase)) return "Binding is available only during building.";
   const pool=bindingPool(game);
   const a=pool.find(t=>t.id===idA), b=pool.find(t=>t.id===idB);
   if (!a||!b||a.id===b.id) return game.phase==="choose"?"Select two different new temporary elements only.":"Select two different retained defenders.";
@@ -307,7 +307,7 @@ export function combine(game,idA,idB) {
   game.olderTiles.delete(keyOf(a.x,a.z));
   game.olderTiles.delete(keyOf(b.x,b.z));
   game.towers.push(result);
-  game.selectedTowers=[];
+  game.selectedTowers=[result.id];
   game.route=calculateRoute(game);
   game.message="Crafted "+recipe.name+"! The second tile is now a paper barrier.";
   return null;
@@ -331,6 +331,37 @@ export function startCombat(game) {
   game.shots=[];
   game.message="Ink creatures incoming — defend the five Chapter Seals.";
   return null;
+}
+// UI confirmation is one atomic transition; keepElement remains usable by tests/tools.
+export function confirmKeeper(game,id){
+  const error=keepElement(game,id);return error||startCombat(game);
+}
+// Each active recipe gets a shared colour and letter. Multiple distinct recipes
+// or multiple legal partners get a magenta marker with all relevant letters.
+export function bindingMarkerGroups(game){
+  const pool=bindingPool(game),visible=bindingMarkerIds(game);
+  const selected=(game.selectedTowers??[]).filter(id=>pool.some(t=>t.id===id));
+  const pairs=[];
+  for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
+    const a=pool[i],b=pool[j];
+    if(!visible.has(a.id)||!visible.has(b.id))continue;
+    if(selected.length===1&&!selected.includes(a.id)&&!selected.includes(b.id))continue;
+    const recipe=findRecipe(a.type,b.type);if(recipe)pairs.push({a,b,recipe});
+  }
+  const palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff","#e7e36d","#e8a4c7"];
+  const recipes=[...new Set(pairs.map(p=>p.recipe.id))].sort();
+  const groups=new Map();
+  pairs.forEach(({a,b,recipe})=>{
+    const i=recipes.indexOf(recipe.id),code=String.fromCharCode(65+i%26)+(i>=26?String(Math.floor(i/26)+1):"");
+    for(const tower of [a,b]){
+      if(!groups.has(tower.id))groups.set(tower.id,{recipes:new Map(),partners:0});
+      const g=groups.get(tower.id);g.partners++;g.recipes.set(recipe.id,{code,color:palette[i%palette.length]});
+    }
+  });
+  return new Map([...groups].map(([id,g])=>{
+    const entries=[...g.recipes.values()].sort((a,b)=>a.code.localeCompare(b.code)),multi=g.partners>1;
+    return [id,{color:multi?"#f47fe8":entries[0].color,codes:entries.map(e=>e.code),multi,partners:g.partners}];
+  }));
 }
 export function beginNextWave(game,rng=Math.random) {
   game.wave++;

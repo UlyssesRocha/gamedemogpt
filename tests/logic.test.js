@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -133,7 +133,7 @@ test("unkept ingredients are candidates, not bindable defenders",()=>{
   assert.equal(entry.available,false);
   g.towers=[{id:1,type:"glass",x:1,z:1},{id:2,type:"ember",x:2,z:1}];
   assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").available,true);
-  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,false);
+  assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,true);
   g.phase="ready";
   assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").canBind,true);
 });
@@ -142,7 +142,7 @@ test("bindable markers identify every eligible retained defender only in ready p
   const g=createGame(()=>0);
   g.towers=[{id:100,type:"glass",x:1,z:1},{id:101,type:"ember",x:2,z:1},{id:102,type:"glass",x:3,z:1},{id:103,type:"wax",x:4,z:1}];
   g.placements=[{id:104,type:"feather",x:5,z:1}];
-  assert.equal(bindableTowerIds(g).size,0);
+  assert.equal(bindableTowerIds(g).size,3);
   g.phase="choose";assert.equal(bindableTowerIds(g).size,0);
   g.phase="ready";assert.deepEqual([...bindableTowerIds(g)].sort((a,b)=>a-b),[100,101,102]);
   g.phase="combat";assert.equal(bindableTowerIds(g).size,0);
@@ -352,4 +352,38 @@ test("shot events expose tower identity and exact targets without changing damag
   assert.equal(shot.targetId,902);assert.equal(shot.secondary.targetId,901);
   assert.equal(g.enemies.find(e=>e.id===902).hp,100-MATERIALS.compass.damage);
   assert.equal(g.enemies.find(e=>e.id===901).hp,100-Math.round(MATERIALS.compass.damage*.58));
+});
+
+test("range coverage shares combat distance and is clipped to board",()=>{
+  const tower={x:0,z:0,range:3.1};
+  const cells=rangeCells(tower),keys=new Set(cells.map(p=>keyOf(p.x,p.z)));
+  for(let x=0;x<SIZE;x++)for(let z=0;z<SIZE;z++)assert.equal(keys.has(keyOf(x,z)),(x!==0||z!==0)&&inAttackRange(tower,x,z));
+  assert.ok(keys.has("3,0"));assert.ok(!keys.has("3,1"));
+});
+test("keeper confirmation immediately starts the wave",()=>{
+  const g=createGame(()=>0);
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  assert.equal(confirmKeeper(g,g.placements[0].id),null);
+  assert.equal(g.phase,"combat");assert.equal(g.towers.length,1);assert.equal(g.walls.size,4);
+  assert.equal(bindingMarkerGroups(g).size,0);
+});
+test("retained binding is possible before fifth placement, never mixed with new pieces",()=>{
+  const g=createGame(()=>0);g.towers=[{id:900,type:"glass",x:1,z:1},{id:901,type:"ember",x:2,z:1}];
+  assert.equal(g.phase,"place");
+  assert.equal(bindingOptions(g,900).length,1);
+  assert.equal(combine(g,900,901),null);assert.equal(g.phase,"place");assert.equal(g.towers[0].type,"light-lens");
+  assert.equal(g.used.length,0);
+});
+test("binding groups identify compatible pairs, multi-partner pieces and selected pair",()=>{
+  const g=createGame(()=>0);g.hand=["glass","ember","thread","thread","wax"];
+  for(let i=0;i<5;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  const [glass,ember,thread,thread2,wax]=g.placements;
+  let hints=bindingMarkerGroups(g);
+  assert.ok(hints.get(glass.id).multi);
+  assert.ok(hints.get(glass.id).codes.some(c=>hints.get(ember.id).codes.includes(c)));
+  assert.ok(hints.get(wax.id).multi);
+  g.selectedTowers=[glass.id,ember.id];hints=bindingMarkerGroups(g);
+  assert.equal(hints.size,2);assert.equal(hints.get(glass.id).multi,false);
+  assert.equal(hints.get(glass.id).color,hints.get(ember.id).color);
+  assert.deepEqual(hints.get(glass.id).codes,hints.get(ember.id).codes);
 });

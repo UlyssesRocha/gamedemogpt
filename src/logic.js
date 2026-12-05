@@ -19,21 +19,70 @@ export const MATERIALS = {
   glass:   { name: "Glass",   color: 0x85d7d9, damage: 18, range: 3.3, interval: 1.25, effect: "dart" },
   feather: { name: "Feather", color: 0xc5a5dc, damage: 7, range: 3.2, interval: .42, effect: "dart" },
 };
+// Prototype recipe graph: 13 families × 3 stages, plus 8 legendary pair recipes.
+// Stages and stats are provisional; only basic materials are rolled.
 export const RECIPES = [
-  ["paper", "ink", "Quill Stand", "ink", 19, 3.6, .85],
-  ["paper", "ember", "Paper Lantern", "ember", 24, 3.1, 1.0],
-  ["paper", "wax", "Seal Press", "slow", 14, 3.5, .95],
-  ["paper", "compass", "Map Marker", "chain", 20, 4.0, .88],
-  ["paper", "feather", "Crane Fold", "dart", 17, 3.7, .48],
-  ["ink", "wax", "Black Seal", "ink", 19, 3.2, .75],
-  ["ink", "compass", "Tracing Needle", "chain", 18, 4.2, .65],
-  ["wax", "thread", "Binding Spool", "slow", 18, 3.1, .7],
-  ["ember", "glass", "Light Lens", "ember", 32, 3.8, 1.15],
-  ["feather", "thread", "Wind Kite", "dart", 16, 4.1, .45],
-].map(([a, b, name, effect, damage, range, interval]) => ({
-  a, b, id: name.toLowerCase().replaceAll(" ", "-"), name, effect, damage, range, interval,
+  ["paper","ink","Quill Stand","ink",19,3.6,0.85,1,"quill-stand"],
+  ["quill-stand","thread","Glyph Printer","ink",32,3.95,0.78,2,"quill-stand"],
+  ["glyph-printer","glass","Calligraphy Cannon","ink",53,4.35,0.71,3,"quill-stand"],
+  ["paper","ember","Paper Lantern","ember",24,3.1,1,1,"paper-lantern"],
+  ["paper-lantern","compass","Beacon Tower","ember",41,3.45,0.92,2,"paper-lantern"],
+  ["beacon-tower","glass","Dawn Archive","ember",67,3.85,0.84,3,"paper-lantern"],
+  ["paper","wax","Seal Press","slow",14,3.5,0.95,1,"seal-press"],
+  ["seal-press","thread","Bastion Crest","slow",24,3.85,0.87,2,"seal-press"],
+  ["bastion-crest","compass","Royal Bulwark","slow",39,4.25,0.8,3,"seal-press"],
+  ["paper","feather","Crane Fold","dart",17,3.7,0.48,1,"crane-fold"],
+  ["crane-fold","compass","Whisper Crane","dart",29,4.05,0.44,2,"crane-fold"],
+  ["whisper-crane","feather","Thousand-Wing Guardian","dart",48,4.45,0.4,3,"crane-fold"],
+  ["paper","compass","Map Marker","chain",20,4,0.88,1,"map-marker"],
+  ["map-marker","glass","Survey Engine","chain",34,4.35,0.81,2,"map-marker"],
+  ["survey-engine","ink","Grand Atlas Engine","chain",56,4.75,0.74,3,"map-marker"],
+  ["wax","thread","Binding Spool","slow",18,3.1,0.7,1,"binding-spool"],
+  ["binding-spool","paper","Stitch Net","slow",31,3.45,0.64,2,"binding-spool"],
+  ["stitch-net","feather","Living Tapestry","slow",50,3.85,0.59,3,"binding-spool"],
+  ["ember","glass","Light Lens","ember",32,3.8,1.15,1,"light-lens"],
+  ["light-lens","paper","Prism Lantern","ember",54,4.15,1.06,2,"light-lens"],
+  ["prism-lantern","compass","Sevenfold Prism","ember",90,4.55,0.97,3,"light-lens"],
+  ["ink","compass","Tracing Needle","chain",18,4.2,0.65,1,"tracing-needle"],
+  ["tracing-needle","feather","Wayfinder Quill","chain",31,4.55,0.6,2,"tracing-needle"],
+  ["wayfinder-quill","glass","Constellation Array","chain",50,4.95,0.55,3,"tracing-needle"],
+  ["ink","wax","Black Seal","ink",19,3.2,0.75,1,"black-seal"],
+  ["black-seal","thread","Binding Sigil","ink",32,3.55,0.69,2,"black-seal"],
+  ["binding-sigil","paper","Redaction Press","ink",53,3.95,0.63,3,"black-seal"],
+  ["ink","ember","Cinder Script","ember",23,3.3,0.82,1,"cinder-script"],
+  ["cinder-script","paper","Burning Manuscript","ember",39,3.65,0.75,2,"cinder-script"],
+  ["burning-manuscript","glass","Inferno Palimpsest","ember",64,4.05,0.69,3,"cinder-script"],
+  ["feather","thread","Wind Kite","dart",16,4.1,0.45,1,"wind-kite"],
+  ["wind-kite","compass","Gale Fan","dart",27,4.45,0.41,2,"wind-kite"],
+  ["gale-fan","paper","Paper Tempest","dart",45,4.85,0.38,3,"wind-kite"],
+  ["ink","glass","Ink Mirror","ink",23,3.5,0.85,1,"ink-mirror"],
+  ["ink-mirror","wax","Reflection Plate","ink",39,3.85,0.78,2,"ink-mirror"],
+  ["reflection-plate","compass","Nightglass Observatory","ink",64,4.25,0.71,3,"ink-mirror"],
+  ["thread","glass","String Prism","chain",24,3.6,0.82,1,"string-prism"],
+  ["string-prism","ember","Resonance Bell","chain",41,3.95,0.75,2,"string-prism"],
+  ["resonance-bell","wax","Crystal Loom","chain",67,4.35,0.69,3,"string-prism"],
+  ["calligraphy-cannon","dawn-archive","Eternal Codex","ink",134,4.8,0.64,4,"legendary"],
+  ["royal-bulwark","living-tapestry","Folded Citadel","slow",100,4.7,0.53,4,"legendary"],
+  ["thousand-wing-guardian","constellation-array","Skybound Scribe","dart",110,5.4,0.36,4,"legendary"],
+  ["grand-atlas-engine","constellation-array","Meridian Engine","chain",119,5.4,0.5,4,"legendary"],
+  ["inferno-palimpsest","sevenfold-prism","Solar Palimpsest","ember",172,5,0.62,4,"legendary"],
+  ["redaction-press","nightglass-observatory","Erasure Engine","ink",131,4.7,0.57,4,"legendary"],
+  ["paper-tempest","crystal-loom","Storm Loom","chain",125,5.3,0.34,4,"legendary"],
+  ["living-tapestry","grand-atlas-engine","Keeper's Atlas","slow",119,5.2,0.53,4,"legendary"],
+].map(([a,b,name,effect,damage,range,interval,stage,family])=>({
+  a,b,id:name.toLowerCase().replaceAll("'","").replaceAll(" ","-"),name,effect,damage,range,interval,stage,family
 }));
+export const elementInfo = type => MATERIALS[type] ?? RECIPES.find(r=>r.id===type);
 export const keyOf = (x, z) => x + "," + z;
+// Count each occurrence in the ordered route (waypoint joins are already deduplicated).
+export function routePassCounts(route) {
+  const counts=new Map();
+  for(const p of route??[]){
+    const key=keyOf(p.x,p.z);
+    counts.set(key,(counts.get(key)??0)+1);
+  }
+  return counts;
+}
 export const inside = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE;
 export const protectedTile = (x, z) => STOPS.some(p => p.x === x && p.z === z);
 const directions = [[1,0],[0,1],[-1,0],[0,-1]];
@@ -230,7 +279,7 @@ export function combine(game,idA,idB) {
   const recipe=findRecipe(a.type,b.type);
   if (!recipe) return "No two-element recipe exists for this pair yet.";
   const result={id:++nextId,x:a.x,z:a.z,type:recipe.id,name:recipe.name,color:0xe4c67d,
-    damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true};
+    damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true,stage:recipe.stage,family:recipe.family};
   if(game.phase==="choose"){
     game.placements=game.placements.filter(t=>t.id!==idA&&t.id!==idB);
     game.placements.push(result);

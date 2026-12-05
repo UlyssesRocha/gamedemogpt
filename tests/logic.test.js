@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -136,4 +136,27 @@ test("unkept ingredients are candidates, not bindable defenders",()=>{
   assert.equal(recipeGuide(g,"glass")[0].canBind,false);
   g.phase="ready";
   assert.equal(recipeGuide(g,"glass")[0].canBind,true);
+});
+
+test("bindable markers identify every eligible retained defender only in ready phase",()=>{
+  const g=createGame(()=>0);
+  g.towers=[{id:100,type:"glass",x:1,z:1},{id:101,type:"ember",x:2,z:1},{id:102,type:"glass",x:3,z:1},{id:103,type:"thread",x:4,z:1}];
+  g.placements=[{id:104,type:"feather",x:5,z:1}];
+  assert.equal(bindableTowerIds(g).size,0);
+  g.phase="choose";assert.equal(bindableTowerIds(g).size,0);
+  g.phase="ready";assert.deepEqual([...bindableTowerIds(g)].sort((a,b)=>a-b),[100,101,102]);
+  g.phase="combat";assert.equal(bindableTowerIds(g).size,0);
+});
+test("bindable indicators disappear after crafting or demolishing the only partner",()=>{
+  const g=createGame(()=>0);
+  g.towers=[{id:100,type:"glass",x:1,z:1},{id:101,type:"ember",x:2,z:1}];
+  beginNextWave(g,()=>0);g.phase="ready";
+  assert.equal(bindableTowerIds(g).size,2);
+  assert.equal(combine(g,100,101),null);
+  assert.equal(bindableTowerIds(g).size,0);
+  const h=createGame(()=>0);
+  h.towers=[{id:100,type:"glass",x:1,z:1},{id:101,type:"ember",x:2,z:1}];
+  beginNextWave(h,()=>0);h.phase="ready";
+  assert.equal(demolishTile(h,2,1),null);
+  assert.equal(bindableTowerIds(h).size,0);
 });

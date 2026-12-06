@@ -62,7 +62,7 @@ function makeEndpoint(isExit){
   for(const [x,z] of [[min,min],[max,min],[max,max],[min,max],[min,min]])borderPoints.push(new THREE.Vector3(x,.071,z));
   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPoints),new THREE.LineBasicMaterial({color:trim})));
   const floorRing=annulus(g,.69,.72,.073,accent,.78);floorRing.position.x=offset;floorRing.position.z=offset;
-  // The enlarged gateway is anchored over the actual spawn/exit corner.
+  // The enlarged gateway moves to the selected spawn/exit cell.
   // Rotation affects only this group, never the square plaza footprint.
   const gateway=new THREE.Group();g.add(gateway);
   const arch=new THREE.Group();arch.position.set(0,.77,0);arch.rotation.y=Math.PI/2;arch.scale.setScalar(1.52);gateway.add(arch);
@@ -86,7 +86,7 @@ function makeEndpoint(isExit){
   const arrowMesh=new THREE.Mesh(new THREE.ShapeGeometry(arrow),new THREE.MeshBasicMaterial({color:trim,side:THREE.DoubleSide}));
   arrowMesh.rotation.x=-Math.PI/2;arrowMesh.position.set(isExit?-.28:.28,.075,0);gateway.add(arrowMesh);
   const badge=new THREE.Sprite(new THREE.SpriteMaterial({map:endpointLabel(isExit),depthTest:false,depthWrite:false,transparent:true}));
-  badge.position.set(0,1.55,0);badge.scale.set(1.35,.49,1);badge.renderOrder=4;g.add(badge);
+  badge.position.set(0,1.55,0);badge.scale.set(1.35,.49,1);badge.renderOrder=4;gateway.add(badge);
   // Low-cost orbiting motes occupy the reserved space and stay out of the
   // neighbouring buildable cells. Shared geometry and material per portal.
   const motes=new THREE.Group();motes.position.set(offset,0,offset);g.add(motes);

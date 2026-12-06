@@ -170,3 +170,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.22 — animated 2×2 corner portals
 
 - Entry and Exit reserve four cells each at the opposite corners, with tinted plaza floors, enlarged animated gateways and orbiting motes. Their exact logical start and finish remain (1,1) and (17,17); only the first and last route legs use their respective plazas. No building or demolition inside the plazas. Five numbered seals remain in place, leaving 276 buildable cells at the start. Reduced-motion mode disables portal mote motion.
+
+
+## Prototype v0.23 — area-based portal routing
+
+- The entire 2×2 entrance and exit plazas are protected and walkable. The first and last route legs choose the shortest legal path across all four possible portal cells; closing the last accessible perimeter connection is rejected. The gateways move to the selected route endpoints, while the plazas stay fixed. The heatmap and actual creature movement use the same route. Intermediate seals, board dimensions and combat stats are unchanged. The empty route now has 52 movement steps.

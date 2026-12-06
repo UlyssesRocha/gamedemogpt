@@ -106,6 +106,13 @@ export function portalArea(x,z){
   return null;
 }
 export const protectedTile = (x, z) => !!portalArea(x,z)||STOPS.some(p => p.x === x && p.z === z);
+// Corner coordinates remain the visual anchors; route endpoints may be any
+// of the four protected plaza cells.
+export function portalCells(name){
+  if(name!=="Start"&&name!=="Exit")return [];
+  const edge=name==="Start"?0:SIZE-2;
+  return [{x:edge,z:edge},{x:edge+1,z:edge},{x:edge,z:edge+1},{x:edge+1,z:edge+1}];
+}
 const directions = [[1,0],[0,1],[-1,0],[0,-1]];
 export function shortestPath(from, to, occupied) {
   const queue = [[from.x, from.z]], parents = new Map(), origin = keyOf(from.x,from.z);
@@ -135,6 +142,17 @@ export function occupiedCells(game, extra = null) {
   if (extra) set.add(extra);
   return set;
 }
+// Choose the shortest legal leg over all possible cells of a portal.
+// Ties are deterministic, so the preview and actual wave always agree.
+function shortestPortalLeg(fromCells,toCells,blocked){
+  let best=null;
+  for(const from of fromCells)for(const to of toCells){
+    if(blocked.has(keyOf(from.x,from.z))||blocked.has(keyOf(to.x,to.z)))continue;
+    const path=shortestPath(from,to,blocked);
+    if(path&&(!best||path.length<best.length))best=path;
+  }
+  return best;
+}
 export function calculateRoute(game, extra = null) {
   const occupied = occupiedCells(game, extra);
   const result = [];
@@ -149,7 +167,11 @@ export function calculateRoute(game, extra = null) {
       if(i!==1)segmentBlocks.add(keyOf(x,z));
       if(i!==STOPS.length-1)segmentBlocks.add(keyOf(SIZE-1-x,SIZE-1-z));
     }
-    const segment = shortestPath(STOPS[i-1], STOPS[i], segmentBlocks);
+    const segment=i===1
+      ?shortestPortalLeg(portalCells("Start"),[STOPS[i]],segmentBlocks)
+      :i===STOPS.length-1
+        ?shortestPortalLeg([STOPS[i-1]],portalCells("Exit"),segmentBlocks)
+        :shortestPath(STOPS[i-1],STOPS[i],segmentBlocks);
     if (!segment) return null;
     result.push(...(i === 1 ? segment : segment.slice(1)));
   }
@@ -159,7 +181,10 @@ export function calculateRoute(game, extra = null) {
 export function checkpointIndices(route){
   let cursor=0;
   return STOPS.map(stop=>{
-    const index=(route??[]).findIndex((p,i)=>i>=cursor&&p.x===stop.x&&p.z===stop.z);
+    const index=(route??[]).findIndex((p,i)=>i>=cursor&&(
+      stop.name==="Start"||stop.name==="Exit"
+        ?portalArea(p.x,p.z)===stop.name
+        :p.x===stop.x&&p.z===stop.z));
     if(index>=0)cursor=index+1;
     return index;
   });

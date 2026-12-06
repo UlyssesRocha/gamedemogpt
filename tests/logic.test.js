@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -12,13 +12,13 @@ test("map is 17x17 with five ordered seals", () => {
   const path=calculateRoute(g);
   assert.ok(path.length>35);
   let last=-1;
-  for(const p of STOPS) {
+  for(const p of STOPS.slice(1,-1)) {
     const i=path.findIndex((pt,k)=>k>last && pt.x===p.x && pt.z===p.z);
     assert.ok(i>last,"missing waypoint "+p.name);
     last=i;
   }
-  assert.deepEqual(path[0],{x:0,z:0});
-  assert.deepEqual(path.at(-1),{x:16,z:16});
+  assert.equal(portalArea(path[0].x,path[0].z),"Start");
+  assert.equal(portalArea(path.at(-1).x,path.at(-1).z),"Exit");
 });
 test("unreachable placement is rejected without mutation", () => {
   const g=createGame(()=>0);
@@ -281,7 +281,8 @@ test("route heat counts actual repeated cells without duplicating waypoint joins
   const g=createGame(()=>0),counts=routePassCounts(g.route);
   assert.equal([...counts.values()].reduce((n,v)=>n+v,0),g.route.length);
   assert.ok([...counts.values()].some(n=>n>1));
-  for(const p of STOPS)assert.equal(counts.get(keyOf(p.x,p.z)),1);
+  for(const p of STOPS.slice(1,-1))assert.equal(counts.get(keyOf(p.x,p.z)),1);
+  for(const p of [g.route[0],g.route.at(-1)])assert.equal(counts.get(keyOf(p.x,p.z)),1);
   const synthetic=routePassCounts([{x:1,z:1},{x:2,z:1},{x:1,z:1},{x:1,z:2},{x:1,z:1}]);
   assert.equal(synthetic.get("1,1"),3);
   assert.equal(synthetic.get("2,1"),1);
@@ -488,8 +489,8 @@ test("late chapter hands can contain pre-crafted finds that bind and retain norm
 test("crossing layout matches the ordered reference waypoints",()=>{
   const g=createGame(()=>0);
   assert.deepEqual(STOPS.map(({x,z})=>[x,z]),[[0,0],[2,8],[14,8],[14,2],[8,2],[8,14],[16,16]]);
-  assert.deepEqual(checkpointIndices(g.route),[0,10,22,28,34,46,56]);
-  assert.equal(g.route.length,57);
+  assert.deepEqual(checkpointIndices(g.route),[0,8,20,26,32,44,52]);
+  assert.equal(g.route.length,53);
   assert.equal(routePassCounts(g.route).get("8,8"),2);
   assert.equal(g.walls.size,0);
   for(let i=1;i<g.route.length;i++){
@@ -501,7 +502,7 @@ test("every relocated checkpoint is protected and the crossing is buildable",()=
   for(const {x,z} of STOPS)assert.match(placeElement(createGame(()=>0),x,z,0),/protected/);
   const g=createGame(()=>0);
   assert.equal(placeElement(g,8,8,0),null);
-  assert.ok(g.route.length>=57);
+  assert.ok(g.route.length>=53);
   assert.ok(!g.route.some(p=>p.x===8&&p.z===8));
   assert.ok(checkpointIndices(g.route).every((n,i,a)=>n>=0&&(i===0||n>a[i-1])));
 });
@@ -540,4 +541,53 @@ test("only first and last route legs can enter their portal plazas",()=>{
     if(portalArea(x,z)==="Start")assert.ok(i<indices[1]);
     if(portalArea(x,z)==="Exit")assert.ok(i>indices[5]);
   });
+});
+
+test("each single free entry and exit access works, with the matching portal cell",()=>{
+  const starts=[[2,0,1,0],[2,1,1,1],[0,2,0,1],[1,2,1,1]];
+  const exits=[[14,15,15,15],[14,16,15,16],[15,14,15,15],[16,14,16,15]];
+  for(const start of starts)for(const exit of exits){
+    const g=createGame(()=>0);
+    for(const a of starts)if(a!==start)g.walls.add(keyOf(a[0],a[1]));
+    for(const a of exits)if(a!==exit)g.walls.add(keyOf(a[0],a[1]));
+    const route=calculateRoute(g);
+    assert.ok(route);
+    assert.deepEqual(route[0],{x:start[2],z:start[3]});
+    assert.deepEqual(route[1],{x:start[0],z:start[1]});
+    assert.deepEqual(route.at(-2),{x:exit[0],z:exit[1]});
+    assert.deepEqual(route.at(-1),{x:exit[2],z:exit[3]});
+    assert.equal(checkpointIndices(route).at(-1),route.length-1);
+    assert.ok(checkpointIndices(route).every((n,i,a)=>n>=0&&(i===0||n>a[i-1])));
+    assert.ok(!route.some(p=>g.walls.has(keyOf(p.x,p.z))));
+  }
+});
+test("all portal cells reject construction and route endpoints update after demolition",()=>{
+  const g=createGame(()=>0);
+  for(const name of ["Start","Exit"])for(const {x,z} of portalCells(name)){
+    assert.match(placeElement(g,x,z,0),/protected/);
+  }
+  assert.equal(g.placements.length,0);
+  for(const [x,z] of [[2,1],[0,2],[1,2]])g.walls.add(keyOf(x,z));
+  g.route=calculateRoute(g);
+  assert.deepEqual(g.route[0],{x:1,z:0});
+  beginNextWave(g,()=>0);
+  assert.equal(demolishTile(g,1,2),null);
+  assert.deepEqual(g.route[0],{x:1,z:1});
+});
+test("mobs really spawn at the selected cell and escape via the selected exit",()=>{
+  const g=createGame(()=>0);
+  for(const [x,z] of [[2,1],[0,2],[1,2],[14,15],[14,16],[15,14]])g.walls.add(keyOf(x,z));
+  g.route=calculateRoute(g);
+  assert.deepEqual(g.route[0],{x:1,z:0});
+  assert.deepEqual(g.route.at(-1),{x:16,z:15});
+  g.phase="ready";assert.equal(startCombat(g),null);
+  for(let i=0;i<20&&!g.enemies.length;i++)stepCombat(g,.05,()=>0);
+  assert.ok(g.enemies.length>0);
+  assert.equal(g.enemies[0].z,0);
+  assert.ok(g.enemies[0].x>=1&&g.enemies[0].x<2);
+  const lives=g.lives,enemy=g.enemies[0];
+  enemy.progress=g.route.length-1-.05;
+  stepCombat(g,.05,()=>0);
+  assert.equal(g.lives,lives-1);
+  assert.ok(!g.enemies.includes(enemy));
 });

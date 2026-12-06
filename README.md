@@ -140,3 +140,10 @@ Wave health now starts at 16 and rises by a quadratic curve (16 + 5n + floor(0.8
 The five existing mob silhouettes now represent real categories: Easy Ink Blot (1× base HP, 0.90× speed), Standard Crawler (1.15× HP, 1× speed), Swift Wisp (0.90× HP, 1.22× speed), Heavy Scarab (1.65× HP, 0.78× speed), Elite Serpent (2.10× HP, 1.05× speed). Weighted independent spawn draws shift from 70/25/5/0/0 percent in chapter 1 to 5/10/20/35/30 percent in chapter 30. The v0.16 base scaling remains intact.
 
 Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare (Compass, Glass), Relic (Stage 1 constructs), Exalted (Stage 2 constructs). Independent tier rolls interpolate between chapter milestones; within-tier outcomes are uniform. Relics become possible in chapter 6 and Exalted in chapter 15. Stage 3 and Legendary towers always require binding. All basic types remain available. Pre-crafted finds occupy one draw/placement, use the same binding rules and one-keeper limit, and are not awarded on enemy kills. The Codex shows the current chapter's odds and actual enemy HP/speed. Odds are provisional; six planned craftsmanship grades remain unimplemented.
+
+
+## Prototype v0.18 — floating atlas and patchwork barriers
+
+- The battlefield is now a continuous, original illustrated parchment map over a floating open book. Decorative rivers, trees, mountains and repairs do not affect placement or movement. The 17×17 grid, coordinates, five seals, route heatmap and all rules are unchanged. The grid fades during combat.
+- Cardinally adjacent walls connect automatically as low layered paper barricades, with twelve deterministic scrap variants and pasted joints. Demolition recalculates neighbouring connections. Diagonal walls remain separate.
+- Added pure wall-connectivity tests for all sixteen shapes, demolition and stable paper variants. No external artwork or additional dependencies required. This is the first procedural art pass; final illustrated assets and device visual validation remain follow-up work.

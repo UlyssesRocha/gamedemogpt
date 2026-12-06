@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=18";
+import { makeParchmentWall } from "./wall-art.js?v=18";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=17";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
@@ -31,12 +33,6 @@ function bindRuneTexture(hint) {
   }
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
 }
-function makeWall() {
-  const g=group();const block=box(.89,.52,.89,0xe5d4a9);block.position.y=.29;g.add(block);
-  const roof=cone(.59,.32,0xf6e7c6,4);roof.rotation.y=Math.PI/4;roof.position.y=.71;g.add(roof);
-  const strip=box(.9,.03,.9,0xb0a083);strip.position.y=.54;g.add(strip);
-  return g;
-}
 function makeTower(t) {
   return makeAtlasTower({...t,color:t.color??MATERIALS[t.type]?.color});
 }
@@ -50,8 +46,8 @@ export class AtlasScene {
   constructor(canvas,onTile,onTick) {
     this.canvas=canvas;this.onTile=onTile;this.onTick=onTick;this.game=null;
     this.orbit=null;this.turnQueue=0;this.savedControlState=null;
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x202c39);
-    this.scene.fog=new THREE.Fog(0x202c39,45,90);
+    this.scene=new THREE.Scene();this.scene.background=makeAtlasSky();
+    this.scene.fog=new THREE.Fog(0xa8b7c6,58,110);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -66,15 +62,7 @@ export class AtlasScene {
     this.controls.update();
     this.scene.add(new THREE.HemisphereLight(0xfff5df,0x536078,2));
     const sun=new THREE.DirectionalLight(0xffe5b7,2.6);sun.position.set(-9,24,12);this.scene.add(sun);
-    const ground=box(18.1,.65,18.1,0x726453);ground.position.y=-.54;this.scene.add(ground);
-    const top=box(17.45,.18,17.45,0xc9b58e);top.position.y=-.19;this.scene.add(top);
-    const geo=new THREE.BoxGeometry(.98,.10,.98);
-    const mats=[0xe9dcb9,0xe6d7b1,0xe0d0a7].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
-    const protectedMat=new THREE.MeshStandardMaterial({color:0xf2dbad,roughness:1});
-    for(let x=0;x<SIZE;x++) for(let z=0;z<SIZE;z++){
-      const tile=new THREE.Mesh(geo, protectedTile(x,z)?protectedMat:mats[(x+z)%3]);
-      tile.position.set(x-8,0,z-8);this.scene.add(tile);
-    }
+    const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;this.scene.add(atlas.root);
     this.markers=group();this.scene.add(this.markers);
     this.sealRoute=null;this.sealIndices=[];this.sealWave=null;
     STOPS.forEach((p,i)=>{
@@ -131,7 +119,7 @@ export class AtlasScene {
     const w=Math.max(1,this.canvas.parentElement.clientWidth),h=Math.max(1,this.canvas.parentElement.clientHeight);
     // Keep the full diamond-shaped board visible by default. Preserve the
     // user's zoom on resize; provide a little vertical room for floating HUD.
-    const aspect=w/h, viewH=Math.max(22,25/aspect);
+    const aspect=w/h, viewH=Math.max(23.5,27/aspect);
     this.camera.left=-viewH*aspect/2;this.camera.right=viewH*aspect/2;
     this.camera.top=viewH/2;this.camera.bottom=-viewH/2;
     this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);
@@ -270,6 +258,7 @@ export class AtlasScene {
   }
   update(game) {
     this.game=game;this.syncBindMarkers(game);
+    this.atlas.grid.material.opacity=game.phase==="combat"?.15:.40;
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
@@ -278,7 +267,7 @@ export class AtlasScene {
         const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
         ring.rotation.x=-Math.PI/2;ring.position.y=.075;obj.add(ring);
       };
-      for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeWall();obj.position.set(x-8,.04,z-8);obj.userData.tile={x,z};
+      for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeParchmentWall(game.walls,x,z);obj.position.set(x-8,.05,z-8);obj.userData.tile={x,z};
         if(inspected?.x===x&&inspected?.z===z)ringFor(obj);this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);

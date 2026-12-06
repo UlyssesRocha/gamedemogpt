@@ -2,9 +2,10 @@ import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AtlasScene } from "./scene.js?v=atlas100";
 import { mobIconSvg } from "./mob-icons.js?v=33";
+import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=1";
 import { AtlasMinimap } from "./minimap.js?v=atlas100";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
-import { CombatHud } from "./combat-hud.js?v=54";
+import { CombatHud } from "./combat-hud.js?v=portraits1";
 import { previewMob } from "./mob-inspection.js?v=54";
 import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=53";
 
@@ -91,7 +92,8 @@ function makeNode(tag,className,text){
   return el;
 }
 const NEW_PORTRAITS=["quill","moth","wax","scribe","burrower","revenant","mirror","bloom","unwritten"];
-function mobIcon(id,tier=1){const el=makeNode("span","mob-icon");el.dataset.tier=String(tier);const extra=NEW_PORTRAITS.indexOf(id);if(extra>=0){el.classList.add("cinematic","expanded");el.style.backgroundPosition=(extra%3*50)+"% "+(Math.floor(extra/3)*50)+"%";el.setAttribute("aria-hidden","true");return el;}const index=["blot","crawler","wisp","scarab","boss"].indexOf(id);if(id==="serpent"){el.classList.add("cinematic","serpent");}else if(index>=0){el.classList.add("cinematic");el.style.backgroundPosition=(index*25)+"% center";}else el.innerHTML=mobIconSvg(id);el.setAttribute("aria-hidden","true");return el;}
+function baseMobIcon(id,tier=1){const el=makeNode("span","mob-icon");el.dataset.tier=String(tier);const extra=NEW_PORTRAITS.indexOf(id);if(extra>=0){el.classList.add("cinematic","expanded");el.style.backgroundPosition=(extra%3*50)+"% "+(Math.floor(extra/3)*50)+"%";el.setAttribute("aria-hidden","true");return el;}const index=["blot","crawler","wisp","scarab","boss"].indexOf(id);if(id==="serpent"){el.classList.add("cinematic","serpent");}else if(index>=0){el.classList.add("cinematic");el.style.backgroundPosition=(index*25)+"% center";}else el.innerHTML=mobIconSvg(id);el.setAttribute("aria-hidden","true");return el;}
+function mobIcon(id,tier=1,animated=false){const el=baseMobIcon(id,tier);enhanceMobPortrait(el,id,animated);return el;}
 function towerIcon(type){
   const identity=towerIdentity(type,elementInfo(type));
   const el=makeNode("span","tower-icon");el.style.color=identity.color;el.innerHTML=identity.svg;

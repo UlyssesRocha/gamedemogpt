@@ -72,7 +72,7 @@ export class CombatHud{
   }
   buildDetail(mob){
     closeStatInfo();this.detailId=mob.id;
-    const identity=node("div","combat-identity"),portrait=this.portrait(mob.variant,mob.tier);
+    const identity=node("div","combat-identity"),portrait=this.portrait(mob.variant,mob.tier,true);
     const form=mob.category+" · "+(FORM_LABELS[mob.tier??1]??"Base");
     const lore=MOB_LORE[mob.variant]??"A forgotten stroke of living ink.";
     const portraitControl=statControl("hp",{label:mob.name,description:form+" — "+lore,iconOnly:true,content:portrait});

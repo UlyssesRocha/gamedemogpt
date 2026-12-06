@@ -437,3 +437,13 @@ html,body{background:#24150e}
 
 /* Three-input crafting equations: all four cards stay on a single readable row. */
 .guide-chain.triple{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr);gap:4px}.guide-chain.triple .guide-ingredient,.guide-chain.triple .guide-result{min-width:0;padding-inline:3px}.guide-chain.triple .tower-name{overflow-wrap:anywhere}.guide-chain.triple .guide-operator{align-self:center}.recipe .guide-chain.triple{gap:2px}
+
+/* Animated portraits are confined to the selected inspector. Tier frames remain fixed. */
+.mob-icon .mob-portrait-strip{position:absolute;inset:0;display:block;border-radius:inherit;background-size:300% 100%;background-position:0 0;background-repeat:no-repeat;pointer-events:none}
+.mob-icon[data-portrait-motion="ambient"]::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:no-repeat;pointer-events:none;animation:mob-portrait-breathe 2.8s ease-in-out infinite}
+.mob-icon[data-portrait-motion="ambient"][data-portrait-id="moth"]::before,.mob-icon[data-portrait-motion="ambient"][data-portrait-id="wisp"]::before,.mob-icon[data-portrait-motion="ambient"][data-portrait-id="mirror"]::before{animation-name:mob-portrait-hover}
+.mob-icon[data-portrait-motion="frames"] .mob-portrait-strip{animation:mob-portrait-frames 1.65s step-end infinite}
+@keyframes mob-portrait-frames{0%,100%{background-position:0 0}25%,75%{background-position:50% 0}50%{background-position:100% 0}}
+@keyframes mob-portrait-breathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.045);filter:brightness(1.13)}}
+@keyframes mob-portrait-hover{0%,100%{transform:scale(1.035) translateY(0);filter:brightness(1)}50%{transform:scale(1.055) translateY(-1px);filter:brightness(1.15)}}
+@media(prefers-reduced-motion:reduce){.mob-icon[data-portrait-motion="ambient"]::before,.mob-icon[data-portrait-motion="frames"] .mob-portrait-strip{animation:none}}

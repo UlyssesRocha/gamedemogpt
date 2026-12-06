@@ -2,7 +2,7 @@ import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AtlasScene } from "./scene.js?v=parchment-floor2";
 import { mobIconSvg } from "./mob-icons.js?v=33";
-import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=1";
+import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=compact2";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
 import { CombatHud } from "./combat-hud.js?v=portraits1";

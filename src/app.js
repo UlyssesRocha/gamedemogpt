@@ -1,6 +1,6 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=41";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=48";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=45";
+import { AtlasScene } from "./scene.js?v=48";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
@@ -11,7 +11,7 @@ import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statu
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
 const effects={dart:"Direct attack",ink:"Ink damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
-let game=createGame(),pending=null,drawInspected=false,toastTimer=0,hudClock=0;
+let game=createGame(),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
@@ -30,14 +30,14 @@ function placementError(x,z){
 }
 function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearSelection(){
-  closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();drawInspected=false;game.inspectedTile=null;game.inspectedMob=null;
+  closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
 }
 function preview(x,z){
   clearSelection();
   const error=placementError(x,z);
   pending={x,z,error,handIndex:game.selectedHand};
-  scene.setPlacementPreview({x,z},game.hand[game.selectedHand],!error);
+  scene.setPlacementPreview({x,z},null,!error);
   if(error)toast(error);renderUI();
 }
 function confirmPlacement(){
@@ -113,9 +113,9 @@ function equation(a,b,result,caption=""){
 }
 function ingredientCard(item,focus,temporary=false){
   const material=elementInfo(item.type);
-  const card=makeNode("div","guide-ingredient "+(temporary?(item.placed?"owned":item.owned||item.drawn?"candidate":"missing"):item.status)+(focus===item.type?" focused":""));
+  const card=makeNode("div","guide-ingredient "+(temporary?(item.placed?"owned":item.owned?"candidate":"missing"):item.status)+(focus===item.type?" focused":""));
   card.append(towerIcon(item.type),towerName(item.type),
-    makeNode("small","ingredient-status",temporary?(item.placed?"✓ New ×"+item.placed:item.owned?"Older only · not eligible":"Not placed"):(item.owned?"✓ Owned ×"+item.owned:item.placed?"Placed · not kept":item.drawn?"Drawn · not kept":"Not owned")));
+    makeNode("small","ingredient-status",temporary?(item.placed?"✓ New ×"+item.placed:item.owned?"Older only · not eligible":"Not placed"):(item.owned?"✓ Owned ×"+item.owned:item.placed?"Placed · not kept":"Not owned")));
   if(focus===item.type)card.append(makeNode("span","focused-label","Selected"));
   return card;
 }
@@ -264,14 +264,12 @@ function renderInspector(){
     }
   }
   if(pending&&game.phase==="place"){
-    inspectMaterial(game.hand[pending.handIndex],pending.error?"Invalid tile":"Placement preview",
-      pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place");return;
+    inspect("Unknown element",pending.error?"Invalid tile":"Placement preview",pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place","The element is revealed only after placement.","?");return;
   }
-  if(drawInspected&&game.phase==="place"){inspectMaterial(game.hand[game.selectedHand],"Next element",effects[elementInfo(game.hand[game.selectedHand]).effect]+" · Tap an empty tile.");return;}
   if(game.phase==="place"&&isBossWave(game.wave)){
     const boss=waveStats(game.wave);
     inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile to place.","♛");
-  }else if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Tap an empty tile to preview the next element.","Older defenders can bind or be destroyed before the fifth placement.");
+  }else if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Choose a tile. Its random element is revealed when placed.","Older defenders can bind or be destroyed before the fifth placement.");
   else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked new pieces to bind, or choose one to keep.","Keep starts the wave immediately. Other new tiles become barriers.");
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
 }
@@ -340,14 +338,13 @@ function renderUI(){
   $("app").dataset.phase=game.phase;
   $("app").dataset.boss=String(isBossWave(game.wave));
   $("phase").textContent=(isBossWave(game.wave)?"Boss round · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase);
-  $("draw").hidden=game.phase!=="place";
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
   const tile=game.inspectedTile;
   const options=select.length===1?bindingOptions(game,select[0].id):[];
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
-  $("cancelPreview").hidden=!build()||!(pending||tile||drawInspected||select.length||game.selectedPlaced!=null);
+  $("cancelPreview").hidden=!build()||!(pending||tile||select.length||game.selectedPlaced!=null);
   $("keep").hidden=game.phase!=="choose"||game.selectedPlaced==null;$("keep").disabled=game.selectedPlaced==null;
   $("combine").hidden=!recipe&&!options.length;
   $("combine").disabled=!recipe&&!options.length;
@@ -375,7 +372,7 @@ function handleTile(x,z,mobId=null){
     else preview(x,z);
     return;
   }
-  clearPreview();drawInspected=false;game.inspectedTile={x,z};game.selectedPlaced=null;
+  clearPreview();game.inspectedTile={x,z};game.selectedPlaced=null;
   if(piece&&game.phase==="choose"){
     const first=chosenTowers()[0];
     if(first&&first.id!==piece.id&&game.selectedTowers.length===1&&findRecipe(first.type,piece.type)){
@@ -420,14 +417,6 @@ $("recipes").replaceChildren(...RECIPES.map(r=>{
   div.append(equation(r.a,r.b,r.id,r.stage===4?"Legendary":"Stage "+r.stage),makeNode("small","",effects[r.effect]),towerDetail(r));
   return div;
 }));
-$("draw").onclick=()=>{
-  if(game.phase!=="place")return;
-  const wasInspected=drawInspected||!!pending;
-  clearSelection();
-  const unused=game.hand.map((_,i)=>i).filter(i=>!game.used.includes(i));
-  if(wasInspected&&unused.length)game.selectedHand=unused[(unused.indexOf(game.selectedHand)+1)%unused.length];
-  drawInspected=true;scene.update(game);renderUI();
-};
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};
 $("destroy").onclick=()=>{
@@ -481,7 +470,7 @@ $("combine").onclick=()=>{
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
   upcomingInspection=null;closeStatInfo();combatTower=null;
-  game=createGame();shownPhase=game.phase;shownWave=game.wave;pending=null;drawInspected=false;
+  game=createGame();shownPhase=game.phase;shownWave=game.wave;pending=null;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();

@@ -13,7 +13,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=41";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=48";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -199,7 +199,7 @@ export class AtlasScene {
     const x=Math.round(p.x+8),z=Math.round(p.z+8);return inside(x,z)?{x,z}:null;
   }
   setPlacementPreview(tile,type,valid) {
-    this.placementPreview=tile?{...tile,type,valid}:null;
+    this.placementPreview=tile?{...tile,valid}:null;
     this.previewRoute=tile&&valid&&this.game ? calculateRoute(this.game,keyOf(tile.x,tile.z)) : null;
     this.hover=tile;
     disposeChildren(this.previewObjects);
@@ -207,13 +207,7 @@ export class AtlasScene {
     if(tile) {
       this.hoverBox.position.set(tile.x-8,.12,tile.z-8);
       this.hoverBox.material.color.setHex(valid?0x49cda8:0xd88482);
-      if(type&&valid){
-        const info=elementInfo(type);
-        const ghost=makeTower({...info,type,crafted:!!info.stage,color:info.color??0xe4c67d});
-        ghost.position.set(tile.x-8,0,tile.z-8);
-        ghost.traverse(o=>{if(o.isMesh){o.material.transparent=true;o.material.opacity=.50;o.material.depthWrite=false;}});
-        this.previewObjects.add(ghost);
-      }
+
     }
     this.updateRoute();this.updateRange();
   }
@@ -335,7 +329,7 @@ export class AtlasScene {
     const cell=g.inspectedTile;
     const piece=cell&&[...g.towers,...g.placements].find(t=>t.x===cell.x&&t.z===cell.z);
     const pending=this.placementPreview;
-    const chosen=piece??(pending?.valid&&g.phase==="place"?pending:null);
+    const chosen=piece; // Only revealed elements have attack ranges.
     const stats=chosen&&elementInfo(chosen.type);
     const tower=chosen&&stats?{...stats,...chosen}:null;
     const key=tower?[tower.x,tower.z,tower.type,tower.range].join(":"):"none";

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=47">
+  <link rel="stylesheet" href="./style.css?v=48">
   <script type="importmap">
     {
       "imports": {
@@ -52,11 +52,10 @@
         <button id="codexOpen" class="tool-button" title="Atlas Codex"><span>▤</span><small>Recipes</small></button>
         <button id="path" class="tool-button" aria-pressed="true" title="Toggle route ink: darker marks indicate more passages" aria-label="Toggle route ink"><span>⌁</span><small>Ink on</small></button>
         <button id="mapToggle" class="tool-button" aria-pressed="false" aria-controls="minimap" title="Toggle minimap" aria-label="Toggle minimap"><span>▦</span><small>Map off</small></button>
-        <button id="draw" class="tool-button" title="Inspect or cycle unused elements"><span>◇</span><small>Draw</small></button>
       </div>
       <section id="inspector" class="inspector" aria-label="Selection and wave information">
         <div class="inspector-top"><span id="inspectIcon" aria-hidden="true">✦</span><b id="inspectTitle">Building phase</b><span id="inspectTag"></span></div>
-        <div id="inspectDetail">Tap an empty tile to preview your next element.</div>
+        <div id="inspectDetail">Choose a tile. Its random element is revealed when placed.</div>
         <div id="inspectExtra"></div>
         <div id="combatHud" class="combat-hud" hidden></div>
         <button id="inspectGuide" type="button" class="inspect-guide" hidden aria-haspopup="dialog" aria-label="Open selected element crafting guide"><span>▤</span> Combinations <span aria-hidden="true">↗</span></button>
@@ -99,7 +98,7 @@
       <div class="stat-row"><span>Maze length</span><b id="mazeLength">—</b></div>
       <div class="stat-row"><span>Defenders</span><b id="towerCount">0</b></div>
       <div class="stat-row"><span>Ink creatures</span><b id="enemies">0</b></div>
-      <p>Drag to pan, pinch or scroll to zoom, and use the 90° controls to orbit. Tap an empty cell to preview your next draw; tap again or press Place to confirm. Draw lets you inspect unused elements one at a time. Tap an older defender or paper barrier and press Destroy to clear it permanently. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p>
+      <p>Drag to pan, pinch or scroll to zoom, and use the 90° controls to orbit. Tap an empty cell to preview its position; tap again or press Place to reveal and place a random element. Tap an older defender or paper barrier and press Destroy to clear it permanently. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p>
       <p>Three opponent slots are mock players. Multiplayer is not connected.</p>
       <button id="fullscreen" class="secondary">Fullscreen</button>
       <button id="restart" class="secondary">Restart game</button>
@@ -107,6 +106,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=47"></script>
+  <script type="module" src="./src/app.js?v=48"></script>
 </body>
 </html>

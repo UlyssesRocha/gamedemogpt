@@ -97,7 +97,6 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 #inspectExtra:empty{display:none}
 .actions:empty{display:none}
 .danger{color:#ffdad0;background:#773e40;border-color:#bc7d6b;font-weight:750}
-#draw[hidden]{display:none!important}
 #app[data-phase="combat"] .actions{display:none}
 #app[data-phase="combat"] .action-dock{grid-template-columns:auto minmax(0,1fr) auto}
 #app[data-phase="combat"] .action-dock:after{content:"";width:44px}

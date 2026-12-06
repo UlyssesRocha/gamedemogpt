@@ -323,8 +323,8 @@ export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"r
     const ingredients=[recipe.a,recipe.b].map(material=>{
       const owned=game.towers.filter(t=>t.type===material).length;
       const placed=game.placements.filter(t=>t.type===material).length;
-      const drawn=game.phase==="place"?game.hand.filter((t,i)=>t===material&&!game.used.includes(i)).length:0;
-      return {type:material,owned,placed,drawn,status:owned?"owned":placed||drawn?"candidate":"missing"};
+      // Unplaced draws are deliberately secret, including in the crafting guide.
+      return {type:material,owned,placed,drawn:0,status:owned?"owned":placed?"candidate":"missing"};
     });
     const owned=ingredients.filter(i=>i.owned>0).length;
     const available=owned===ingredients.length;

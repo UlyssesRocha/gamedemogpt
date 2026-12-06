@@ -136,12 +136,16 @@ test("contextual recipe guide highlights retained glass and missing ember",()=>{
   assert.equal(entries[0].ingredients.find(i=>i.type==="ember").status,"missing");
   assert.equal(entries[0].canBind,false);
 });
-test("unkept ingredients are candidates, not bindable defenders",()=>{
+test("unrevealed draws stay secret and placed ingredients become candidates",()=>{
   const g=createGame(()=>0);
   g.hand=["glass","ember","paper","paper","paper"];
   const entry=recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens");
   assert.equal(entry.owned,0);
-  assert.ok(entry.ingredients.every(i=>i.status==="candidate"));
+  assert.ok(entry.ingredients.every(i=>i.status==="missing"&&i.drawn===0));
+  assert.equal(placeElement(g,6,1,0),null);
+  const revealed=recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens");
+  assert.equal(revealed.ingredients.find(i=>i.type==="glass").status,"candidate");
+  assert.equal(revealed.ingredients.find(i=>i.type==="ember").status,"missing");
   assert.equal(entry.available,false);
   g.towers=[{id:1,type:"glass",x:1,z:1},{id:2,type:"ember",x:2,z:1}];
   assert.equal(recipeGuide(g,"glass").find(e=>e.recipe.name==="Light Lens").available,true);

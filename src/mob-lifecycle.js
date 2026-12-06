@@ -12,15 +12,22 @@ function shadowTexture(){
 }
 // Stable per-creature uniform, shared by its materials, not its neighbours.
 // Local surface noise erodes irregular patches instead of scaling the model to nothing.
-function dissolveMaterial(material,uniform){
+function dissolveMaterial(material,uniform,birth){
   const before=material.onBeforeCompile;
   material.onBeforeCompile=function(shader,renderer){
     before.call(this,shader,renderer);
-    shader.uniforms.uMobDissolve=uniform;
-    shader.vertexShader="varying vec3 vMobSurface;\n"+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvMobSurface = position;");
-    shader.fragmentShader="uniform float uMobDissolve;\nvarying vec3 vMobSurface;\n"+shader.fragmentShader;
+    shader.uniforms.uMobDissolve=uniform;shader.uniforms.uMobBirth=birth;
+    shader.vertexShader="varying vec3 vMobSurface;\nvarying float vInkHeight;\n"+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvMobSurface = position;\nvInkHeight = (modelMatrix * vec4(transformed,1.0)).y;");
+    shader.fragmentShader="uniform float uMobDissolve;\nuniform float uMobBirth;\nvarying vec3 vMobSurface;\nvarying float vInkHeight;\n"+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace("#include <alphatest_fragment>",`#include <alphatest_fragment>
+      if(uMobBirth > 0.0){
+        float grain=fract(sin(dot(floor(vMobSurface*32.0),vec3(12.9898,78.233,37.719)))*43758.5453);
+        float lip=.102+(grain-.5)*.035*uMobBirth;
+        if(vInkHeight < lip) discard;
+        float wet=clamp(uMobBirth*.86+(1.0-smoothstep(lip,lip+.11,vInkHeight))*uMobBirth,0.0,1.0);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.019,.029),wet);
+      }
       if(uMobDissolve > 0.0){
         vec3 cell=floor(vMobSurface*20.0);
         float grain=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
@@ -29,7 +36,7 @@ function dissolveMaterial(material,uniform){
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.34,0.22,0.49),rim*0.65);
       }`);
   };
-  material.customProgramCacheKey=()=>"mazequill-mob-dissolve-v1";
+  material.customProgramCacheKey=()=>"mazequill-mob-dissolve-v2";
   material.needsUpdate=true;
 }
 function profileColor(e){return new THREE.Color(e.categoryColor??0xa995e5);}
@@ -43,11 +50,11 @@ export class MobLifecycle{
   }
   clear(){for(const d of [...this.dead,...this.arrivals])dispose(d.root);this.dead=[];this.arrivals=[];this.particles=[];this.batch.count=0;}
   prepare(root,e,now){
-    const state={born:now,last:now,progress:e.progress,yaw:null,lean:0,hitAt:-Infinity,hp:e.maxHp,dx:0,dz:0,uniform:{value:0},materials:[],accent:profileColor(e)};
+    const state={born:now,last:now,progress:e.progress,yaw:null,lean:0,hitAt:-Infinity,hp:e.maxHp,dx:0,dz:0,uniform:{value:0},birth:{value:0},materials:[],accent:profileColor(e)};
     root.userData.lifecycle=state;
     root.userData.body.traverse(o=>{
       if(!o.isMesh||!o.material?.emissive)return;
-      const m=o.material;dissolveMaterial(m,state.uniform);
+      const m=o.material;dissolveMaterial(m,state.uniform,state.birth);
       state.materials.push({m,base:m.emissive.clone(),intensity:m.emissiveIntensity});
     });
     const shadow=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),new THREE.MeshBasicMaterial({map:this.shadowMap,transparent:true,opacity:.43,depthWrite:false,toneMapped:false}));
@@ -132,13 +139,16 @@ export class MobLifecycle{
       body.rotation.x=moving?Math.sin(phase)*.055:0;
       for(const [i,p] of root.userData.parts.entries())if(p.kind==="petal")p.o.rotation.z=p.rz+(moving?Math.sin(phase-i*.65)*.19:0);
     }
-    const elapsed=now-s.born,appear=reduced?1:smooth(elapsed/spawnDuration(kind));
-    const swell=reduced?0:Math.sin(Math.PI*appear)*.09;
+    // Brief anticipation, an accelerating rise, then a damped settle. Gameplay position is untouched.
+    const elapsed=now-s.born,duration=spawnDuration(kind),phaseIn=reduced?1:clamp01(elapsed/duration);
+    const appear=smooth((phaseIn-.10)/.78),release=smooth((phaseIn-.67)/.33);
+    const swell=reduced?0:Math.sin(Math.PI*appear)*.065;
     const hit=clamp01(1-(now-s.hitAt)/170),impact=reduced?0:Math.sin(hit*Math.PI/2)*.085;
-    body.scale.set(size*x*(.65+.35*appear+swell),size*y*(.16+.84*appear),size*z*(.65+.35*appear+swell));
-    body.position.x+=s.dx*impact;body.position.z+=s.dz*impact;body.position.y=body.position.y*appear-(1-appear)*.35;
-    s.uniform.value=reduced?0:.88*(1-appear);
-    root.userData.healthBar.visible=appear>.6;
+    body.scale.set(size*x*(.88+.12*appear+swell),size*y*(.72+.28*appear),size*z*(.88+.12*appear+swell));
+    body.position.x+=s.dx*impact;body.position.z+=s.dz*impact;
+    body.position.y=body.position.y*appear-(1-appear)*size*(e.boss?1.35:1.0);
+    s.birth.value=1-release;s.uniform.value=0;
+    root.userData.healthBar.visible=appear>.68;
     const hp=clamp01(e.hp/e.maxHp),low=hp<.25?.65+.35*hp/.25:1;
     for(const m of s.materials){
       m.m.emissive.copy(m.base).lerp(HIT,hit*.52);
@@ -158,7 +168,7 @@ export class MobLifecycle{
   }
   retire(root,e,now,reduced){
     const s=root.userData.lifecycle;if(!s){dispose(root);return;}
-    root.userData.healthBar.visible=false;
+    s.birth.value=0;root.userData.healthBar.visible=false;
     for(const g of Object.values(root.userData.statusVisuals))g.visible=false;
     root.position.set(e.x-8,.10,e.z-8);this.remains.add(root);delete root.userData.mobId;
     const style=deathStyle(e),duration=deathDuration(e.variant,style,reduced),body=root.userData.body;
@@ -170,7 +180,7 @@ export class MobLifecycle{
   }
   arrive(root,e,point,now,reduced,onImpact){
  const s=root.userData.lifecycle;if(!s){dispose(root);onImpact();return;}
- root.userData.healthBar.visible=false;for(const g of Object.values(root.userData.statusVisuals))g.visible=false;
+ s.birth.value=0;root.userData.healthBar.visible=false;for(const g of Object.values(root.userData.statusVisuals))g.visible=false;
  this.remains.add(root);delete root.userData.mobId;
  const body=root.userData.body;this.arrivals.push({root,e,s,point,born:now,duration:reduced?220:e.boss?1500:1050,start:root.position.clone(),scale:body.scale.clone(),onImpact,impacted:false,reduced});
  }

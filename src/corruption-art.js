@@ -11,19 +11,88 @@ function label(g,text,x,z,color){
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),transparent:true,depthTest:false,depthWrite:false}));s.position.set(x,1.22,z);s.scale.set(1.8,1.8,1);s.renderOrder=5;g.add(s);return s;
 }
 function pool(g){
- const c=canvas(256),p=c.getContext("2d"),grad=p.createRadialGradient(128,128,12,128,128,127);
- grad.addColorStop(0,"#090914");grad.addColorStop(.68,"#1e1634");grad.addColorStop(.9,"#493452");grad.addColorStop(1,"#23182d00");
- p.fillStyle=grad;p.fillRect(0,0,256,256);
- for(let i=0;i<9;i++){p.beginPath();p.ellipse(128,128,18+i*12,13+i*10,i*.35,.1+i*.25,4.4+i*.22);p.strokeStyle=i%2?"#b39ac15c":"#7057839e";p.lineWidth=2;p.stroke();}
- const surface=flat(g,new THREE.PlaneGeometry(1.98,1.98),new THREE.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false,toneMapped:false}),.5,.097,.5);surface.renderOrder=4;
- const bubbles=[],ripples=[];for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshStandardMaterial({color:0x34213e,roughness:.17}));g.add(b);bubbles.push(b);}
- for(let i=0;i<8;i++){const m=flat(g,new THREE.RingGeometry(.86,1,40),new THREE.MeshBasicMaterial({color:0xb5a0de,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}),0,.115,0);m.visible=false;ripples.push({m,born:-Infinity});}
- const badge=label(g,"INK POOL",.5,.5,"#a68dcd");let cursor=0;
- return {isExit:false,spawn(x,z,now){const r=ripples[cursor++%8];r.born=now;r.m.position.set(x,.115,z);},
- reset(){for(const r of ripples){r.born=-Infinity;r.m.visible=false;}},
- animate(now,reduced,show){badge.visible=show;surface.rotation.z=reduced?0:now*.00024;
- for(let i=0;i<bubbles.length;i++){const b=bubbles[i],u=(now*.0008+i*.137)%1,a=i*2.39996,r=.18+rand(i+4)*.57;b.position.set(.5+Math.cos(a)*r,.10+Math.sin(u*Math.PI)*.20,.5+Math.sin(a)*r);b.scale.setScalar(Math.sin(u*Math.PI)*.9);b.visible=!reduced;}
- for(const r of ripples){const t=(now-r.born)/680;r.m.visible=!reduced&&t>=0&&t<1;if(r.m.visible){r.m.scale.setScalar(.12+t*.76);r.m.material.opacity=.6*(1-t);}}
+ // One stationary, parchment-aligned surface. Noise advects inside the ink, not the whole object.
+ const events=Array.from({length:8},()=>new THREE.Vector4(0,0,-10,0));
+ const uniforms={uTime:{value:0},uEvents:{value:events}};
+ const surface=flat(g,new THREE.PlaneGeometry(2.06,2.06),new THREE.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,toneMapped:false,
+  vertexShader:`varying vec2 vUv;
+   void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec2 vUv;
+   uniform float uTime;
+   uniform vec4 uEvents[8];
+   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+   float fbm(vec2 p){return .57*noise(p)+.28*noise(p*2.13+9.1)+.15*noise(p*4.31-7.2);}
+   void main(){
+    vec2 p=vec2(vUv.x-.5,.5-vUv.y)*2.06;
+    float t=uTime, a=atan(p.y,p.x), r=length(p);
+    float broad=.045*sin(a*3.+.8)+.037*sin(a*5.-1.4)+.021*sin(a*9.+.3);
+    float breathing=.018*sin(t*.84+a*2.)+.012*sin(t*.63-a*5.);
+    float grain=noise(p*105.), rough=fbm(p*13.);
+    float swell=0., wave=0., dent=0.;
+    for(int i=0;i<8;i++){
+     vec4 e=uEvents[i];float age=e.z;
+     if(age>=0. && age<1.5){
+      float d=length(p-e.xy), pulse=sin(3.14159*clamp(age/.8,0.,1.));
+      swell+=e.w*.035*pulse*exp(-d*d*2.5);
+      float front=d-age*.86+.025*sin(a*7.+age*5.);
+      wave+=e.w*exp(-front*front*220.)*exp(-age*3.2)*sin(front*36.);
+      dent+=e.w*exp(-d*d*22.)*exp(-age*5.);
+     }
+    }
+    // Broad irregular body and narrow capillary fingers, without rotating rings.
+    float edge=.865+broad+breathing+(rough-.5)*.09+min(swell,.09);
+    float dist=r-edge;
+    float finger=pow(max(0.,sin(a*19.+sin(a*7.)*2.3)),9.);
+    float bleed= .025+finger*(.07+.027*sin(t*.71+a*4.));
+    float wet=1.-smoothstep(-.035,.018,dist);
+    float stain=(1.-smoothstep(-.005,bleed+.035,dist+(grain-.5)*.026))*.44;
+    float alpha=max(wet*.98,stain);
+    // Broad advected marbling with fine, dim satin highlights.
+    vec2 flow=vec2(fbm(p*3.2+vec2(t*.075,-t*.052)),fbm(p*3.2+vec2(-t*.061,t*.08)+19.));
+    float marbling=fbm(p*5.1+flow*2.8+vec2(t*.04,-t*.035));
+    float sheen=pow(max(0.,1.-abs(marbling-.54)*7.),4.);
+    float rim=smoothstep(-.11,-.025,dist)*(1.-smoothstep(-.025,.025,dist));
+    vec3 ink=mix(vec3(.025,.022,.030),vec3(.105,.093,.112),marbling);
+    ink+=vec3(.20,.19,.21)*(sheen*.20+rim*.17+wave*.19);
+    ink*=1.-min(dent,.8)*.32;
+    vec3 dry=vec3(.20,.145,.115)*( .83+grain*.23);
+    vec3 color=mix(dry,ink,wet);
+    // Keep all four spawn tiles visually joined; fade at the protected plaza boundary.
+    alpha*=1.-smoothstep(.965,1.03,max(abs(p.x),abs(p.y)));
+    gl_FragColor=vec4(max(color,vec3(0.)),alpha);
+   }`
+ }),.5,.097,.5);
+ surface.renderOrder=4;surface.raycast=()=>{};
+ // Fixed, reusable particles; their ballistic arcs end at the liquid surface.
+ const dropGeo=new THREE.SphereGeometry(1,10,7),dropMat=new THREE.MeshStandardMaterial({color:0x201b24,roughness:.28,metalness:.12});
+ const drops=Array.from({length:40},()=>{const m=new THREE.Mesh(dropGeo,dropMat);m.visible=false;m.raycast=()=>{};g.add(m);return {m,born:-Infinity};});
+ const badge=label(g,"INK POOL",.5,.5,"#897b88");
+ let cursor=0,dropCursor=0,serial=0;
+ function spawn(x,z,now,boss=false){
+  const e=events[cursor++%events.length];e.set(x-.5,z-.5,0,boss?1.7:1);e.born=now;
+  const count=boss?16:7;
+  for(let i=0;i<count;i++){
+   const d=drops[dropCursor++%drops.length],seed=++serial;
+   const a=rand(seed+13)*TAU,speed=(.15+rand(seed+23)*.38)*(boss?1.3:1);
+   Object.assign(d,{born:now+80+rand(seed+2)*130,x,z,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:(.55+rand(seed+7)*.65)*(boss?1.35:1),r:.015+rand(seed+31)*.022});
+  }
+ }
+ return {isExit:false,spawn,
+ reset(){cursor=dropCursor=serial=0;for(const e of events){e.set(0,0,-10,0);e.born=-Infinity;}for(const d of drops){d.born=-Infinity;d.m.visible=false;}},
+ animate(now,reduced,show){
+  badge.visible=show;uniforms.uTime.value=reduced?0:now*.001;
+  for(const e of events){e.z=reduced?-10:(now-(e.born??-Infinity))/1000;if(!Number.isFinite(e.z)||e.z>=1.5)e.z=-10;}
+  for(const d of drops){
+   const age=(now-d.born)/1000,life=2*d.vy/3.7;
+   d.m.visible=!reduced&&age>=0&&age<life;
+   if(!d.m.visible)continue;
+   const y=d.vy*age-1.85*age*age,fade=1-smooth((age/life-.72)/.28);
+   d.m.position.set(d.x+d.vx*age,.105+y,d.z+d.vz*age);
+   d.m.scale.set(d.r*fade,d.r*fade*(1+Math.abs(d.vy-3.7*age)*.45),d.r*fade);
+  }
  }};
 }
 function sheet(g){

@@ -157,11 +157,8 @@ export function calculateRoute(game, extra = null) {
   const occupied = occupiedCells(game, extra);
   const result = [];
   for (let i = 1; i < STOPS.length; i++) {
-    // A segment may not physically cross any other numbered seal early.
+    // Numbered seals are protected from construction, but walkable on every leg.
     const segmentBlocks = new Set(occupied);
-    STOPS.forEach((stop,j) => {
-      if(j !== i-1 && j !== i) segmentBlocks.add(keyOf(stop.x,stop.z));
-    });
     // Only the first and last legs may use their respective portal plazas.
     for(let x=0;x<2;x++)for(let z=0;z<2;z++){
       if(i!==1)segmentBlocks.add(keyOf(x,z));

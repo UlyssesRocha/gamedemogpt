@@ -1,15 +1,15 @@
 import * as THREE from "three";
-import { heatColor } from "./heat-palette.js?v=25";
+import { makeInkRoute } from "./ink-art.js?v=26";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=23";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=26";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=17";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=23";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=26";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -39,7 +39,7 @@ function makeTower(t) {
 }
 function disposeChildren(g) {
   for(const child of [...g.children]) {
-    g.remove(child);child.traverse(o=>{if(o.isMesh||o.isLine){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});
+    g.remove(child);child.traverse(o=>{if(o.isMesh||o.isLine){o.geometry?.dispose();o.userData.ownedTexture?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});
   }
 }
 
@@ -345,19 +345,13 @@ export class AtlasScene {
     if(key===this.routeKey)return;
     this.routeKey=key;disposeChildren(this.pathGroup);
     if(!this.showPath||!route?.length)return;
-    // Fixed pass-count palette (never relative to this maze's maximum).
-    for(const [cell,count] of routePassCounts(route)){
-      const [x,z]=cell.split(",").map(Number);
-      const heat=new THREE.Mesh(new THREE.PlaneGeometry(.91,.91),new THREE.MeshBasicMaterial({
-        color:heatColor(count),transparent:true,opacity:.90,depthWrite:false,side:THREE.DoubleSide,toneMapped:false
-      }));
-      heat.rotation.x=-Math.PI/2;heat.position.set(x-8,.067,z-8);
-      this.pathGroup.add(heat);
+    this.pathGroup.add(makeInkRoute(route,SIZE));
+    if(preview){
+      const vertices=route.map(p=>new THREE.Vector3(p.x-8,.083,p.z-8));
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(vertices),
+        new THREE.LineDashedMaterial({color:0x80f4d9,dashSize:.19,gapSize:.13,transparent:true,opacity:.82,depthWrite:false,toneMapped:false}));
+      line.computeLineDistances();line.renderOrder=3;this.pathGroup.add(line);
     }
-    const vertices=route.map(p=>new THREE.Vector3(p.x-8,.145,p.z-8));
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(vertices),
-      new THREE.LineBasicMaterial({color:preview?0x4cd9c5:0xffefd0,transparent:true,opacity:.7}));
-    this.pathGroup.add(line);
   }
   animateSeals(t,reduced){
     const game=this.game;if(!game)return;
@@ -382,7 +376,7 @@ export class AtlasScene {
       }
     }
     const states=checkpointStates(game,this.sealIndices);
-    this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced));
+    this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced,game.wave===1));
   }
   tick(t) {
     const dt=Math.min(.1,(t-this.last)/1000||0);this.last=t;

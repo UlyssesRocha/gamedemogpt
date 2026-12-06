@@ -95,7 +95,7 @@ function makeEndpoint(isExit){
   for(let i=0;i<8;i++){
     const m=new THREE.Mesh(moteGeo,moteMat);motes.add(m);
   }
-  g.userData.endpoint={aperture,aura,isExit,gateway,motes,floorRing};return g;
+  g.userData.endpoint={aperture,aura,isExit,gateway,motes,floorRing,badge};return g;
 }
 export function makeChapterSeal(index){
   if(index===0||index===6)return makeEndpoint(index===6);
@@ -124,9 +124,10 @@ export function resetChapterSeal(g){
   if(endpoint){endpoint.aperture.rotation.z=0;endpoint.aura.material.opacity=.8;return;}
   const s=g.userData.seal;s.state="dormant";s.reachedAt=-Infinity;
 }
-export function animateChapterSeal(g,state,now,reduced=false){
+export function animateChapterSeal(g,state,now,reduced=false,showEndpointLabel=true){
   const endpoint=g.userData.endpoint;
   if(endpoint){
+    endpoint.badge.visible=showEndpointLabel;
     const pulse=reduced?.5:(Math.sin(now*.003)+1)*.5;
     endpoint.aperture.rotation.z=reduced?0:now*.00045*(endpoint.isExit?1:-1);
     endpoint.aura.material.opacity=state==="focus"?.7+.3*pulse:.55+.25*pulse;

@@ -591,3 +591,19 @@ test("mobs really spawn at the selected cell and escape via the selected exit",(
   assert.equal(g.lives,lives-1);
   assert.ok(!g.enemies.includes(enemy));
 });
+
+test("numbered seals are walkable before their turn but permanently protected for construction",()=>{
+  const g=createGame(()=>0);
+  for(let z=3;z<=8;z++){g.walls.add(keyOf(13,z));g.walls.add(keyOf(15,z));}
+  g.walls.add("14,9");g.walls.delete("13,8");
+  assert.equal(placeElement(g,13,8,0),null);
+  const indices=checkpointIndices(g.route);
+  const early=g.route.findIndex(p=>p.x===14&&p.z===2);
+  assert.ok(early<indices[2]);assert.ok(indices[3]>indices[2]);
+  assert.equal(routePassCounts(g.route).get("14,2"),2);
+  g.phase="combat";g.waveFrontier=early;
+  assert.equal(checkpointStates(g)[2],"focus");assert.equal(checkpointStates(g)[3],"dormant");
+  g.waveFrontier=indices[3];assert.equal(checkpointStates(g)[3],"reached");
+  const fresh=createGame(()=>0);
+  for(const p of STOPS.slice(1,-1))assert.match(placeElement(fresh,p.x,p.z,0),/protected/);
+});

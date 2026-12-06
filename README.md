@@ -185,3 +185,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.25 — ten discrete route heat levels
 
 - Route heat uses a fixed, distinct colour for every pass count from 1 through 9 and a final 10+ colour. The HUD legend and board share the same palette; preview and live routes use identical count mapping. The Heat toggle still controls both. With the current six shortest-path legs, a cell can be visited at most six times per mob; higher colours are reserved for future routes. No gameplay changes.
+
+
+## Prototype v0.26 — living route ink and unobtrusive portals
+
+- The heatmap is now a continuous, grain-textured brush mark with feathered edges, retaining all ten pass-count colours. Placement previews add a fine dashed teal guide. Numbered seals are always walkable but cannot be built on; required visits still occur in sequence, and early crossings do not advance a later seal. Portal labels are shown only during Chapter 1; all other portal art and animation remain. No changes to damage or enemy stats.

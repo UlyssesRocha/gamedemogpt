@@ -555,3 +555,11 @@ html,body{background:#24150e}
 .tutorial-actions{display:flex;gap:5px}.tutorial-actions button{flex:1}
 .codex-rule{font-size:11px!important;margin:5px 0 9px!important}
 @media(max-height:450px) and (orientation:landscape){.all-towers-link{font-size:10px;min-height:28px}.atlas-catalogue{width:min(650px,calc(100vw - 24px))}.atlas-catalogue .panel-heading{top:-14px}}
+
+/* A selected tower can always open its exact-grade crafting context. */
+.recipe-hud .recipe-tower-filter{flex:0 0 auto;display:flex;align-items:center;gap:5px;width:100%;margin:2px 0 5px;padding:3px 5px;background:#34291d9c;border:1px solid #b99a6370;text-align:left;color:#e9d5ae;min-height:32px}
+.recipe-tower-filter .tower-icon{width:20px;height:24px}
+.recipe-filter-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700}
+.recipe-filter-count{font-size:11px;color:#e5c58a}.recipe-filter-switch{font-size:10px;color:#cdb58b;padding:2px 4px;border-left:1px solid #ac8b594f}
+.recipe-tower-filter[aria-pressed="true"]{border-color:#e3c182;box-shadow:inset 0 0 8px #d6a75920}
+.recipe-tower-filter[aria-pressed="true"] .recipe-filter-switch{color:#f6deb0}

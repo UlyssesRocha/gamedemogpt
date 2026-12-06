@@ -60,3 +60,20 @@ export function upgradePath(recipes,target){
  visit(target);return path;
 }
 export function nextUpgrades(recipes,type){return recipes.filter(r=>!r.refinement&&r.ingredients.includes(type));}
+
+// Inspection and binding are deliberately separate: a new placement or older
+// tower can be inspected even when its pool cannot bind in the current phase.
+export function selectedRecipeContext(game){
+ const tile=game.inspectedTile;
+ if(!tile||!["place","choose","ready","combat"].includes(game.phase))return null;
+ const at=t=>t.x===tile.x&&t.z===tile.z;
+ const piece=game.placements.find(at),tower=piece??game.towers.find(at);
+ if(!tower)return null;
+ const temporary=!!piece;
+ const canBind=temporary?game.phase==="choose":["place","ready"].includes(game.phase);
+ return {tower,type:tower.type,pool:temporary?game.placements:game.towers,temporary,canBind};
+}
+export function recipesUsingTower(entries,type){
+ if(!type)return [];
+ return entries.filter(e=>!e.recipe.refinement&&e.recipe.ingredients.includes(type));
+}

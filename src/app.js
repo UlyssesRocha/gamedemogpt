@@ -1,5 +1,5 @@
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=scroll-tutorial1";
-import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades } from "./recipe-tracker.js?v=craft-paths1";
+import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=tower-context1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=scroll-loadout1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
@@ -18,7 +18,7 @@ let game=createGame(Math.random,null),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
 let lessonDismissed=false,catalogueMode="run";
-let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=null,recipePhase=game.phase;
+let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=null,recipePhase=game.phase,recipeSelectedOnly=false,recipeSelectedId=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
 const build=()=>["place","choose","ready"].includes(game.phase);
 const at=(item,x,z)=>item.x===x&&item.z===z;
@@ -37,7 +37,7 @@ function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearSelection(){
   closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
-  recipeFocus=null;recipeDestination=null;game.recipeHighlightIds=[];
+  recipeFocus=null;recipeDestination=null;recipeSelectedOnly=false;recipeSelectedId=null;game.recipeHighlightIds=[];
 }
 function preview(x,z){
   clearSelection();
@@ -57,8 +57,8 @@ function confirmPlacement(){
 }
 function inspect(title,tag,detail,extra="",icon="✦",type=null){
   closeStatInfo();inspectedType=type;
-  $("inspector").classList.toggle("expandable",!!type&&build());
-  $("inspectGuide").hidden=!type||!build();
+  $("inspector").classList.toggle("expandable",!!type&&(build()||game.phase==="combat"));
+  $("inspectGuide").hidden=!type||!(build()||game.phase==="combat");
   $("inspector").setAttribute("aria-label",type?"Open "+title+" crafting guide":"Selection and wave information");
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;$("inspectTag").style.color="";
   $("inspectDetail").replaceChildren(detail);$("inspectExtra").textContent=extra;
@@ -125,8 +125,8 @@ function ingredientCard(item,focus,temporary=false){
   return card;
 }
 function openGuide(){
-  const type=inspectedType;
-  if(!type||!build())return;
+  const selected=recipeSelection(),type=selected?.type;
+  if(!type)return;
   const material=MATERIALS[type],craftedRecipe=availableBindings(game).find(r=>!r.refinement&&r.id===type);
   if(!material&&!craftedRecipe)return;
   const name=material?.name||craftedRecipe.name;
@@ -137,10 +137,10 @@ function openGuide(){
   const owned=game.towers.filter(t=>t.type===type).length;
   info.append(towerName(type),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),towerDetail(material||craftedRecipe));
   source.append(info);
-  const temporary=game.phase==="choose";
-  const entries=recipeGuide(game,type).filter(e=>!e.recipe.refinement),list=$("guideRecipes");
+  const temporary=selected.temporary;
+  const entries=recipeGuide(game,type,temporary?"temporary":"retained").filter(e=>!e.recipe.refinement),list=$("guideRecipes");
   list.replaceChildren();
-  $("guideIntro").textContent=entries.length?(temporary?"Only the new temporary elements can bind before choosing a keeper. Green indicates a matching new placement.":"Keep matching ingredients to unlock these towers. Your retained elements are highlighted in green."):craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No further combinations are available with your chosen scrolls.";
+  $("guideIntro").textContent=entries.length?(selected.canBind?(temporary?"Only new pieces can bind before choosing a keeper.":"Your retained ingredients are highlighted in green."):(temporary?"Plan combinations with new pieces. Binding unlocks after the fifth placement.":"Plan combinations with retained defenders for the next building phase.")):craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No direct crafted combinations use this exact grade with your chosen scrolls.";
   if(material)list.append(makeNode("p","guide-note","Basic refinement: bind two identical grades to reach the next grade (I–VI)."));
   let originRow=null;
   if(craftedRecipe){
@@ -207,7 +207,7 @@ const combatHud=new CombatHud($("combatHud"),mobIcon,id=>{
   if(game.phase!=="combat")return;
   game.inspectedTile=null;
   game.inspectedMob=game.enemies.some(e=>e.id===id&&e.hp>0&&!e.escaped)?id:null;
-  scene.update(game);renderInspector();
+  recipeFocus=null;recipeDestination=null;scene.update(game);renderInspector();renderRecipeHud();
 });
 function renderInspector(){
   if(game.phase==="combat"){
@@ -300,7 +300,7 @@ function inspectUpcoming(plan,row){
   closeStatInfo();
   const same=upcomingInspection?.wave===plan.wave&&upcomingInspection?.id===row.id;
   upcomingInspection=same?null:{wave:plan.wave,id:row.id};
-  renderInspector();syncUpcomingSelection();
+  renderInspector();syncUpcomingSelection();renderRecipeHud();
 }
 function renderWavePreview(){
   const panel=nextWavePanel;
@@ -428,12 +428,23 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
 scene.attach(game);updateMinimap();
 // Keep the temporary and retained ingredient pools separate. Never inspect hidden draws.
 function trackerPool(){return game.phase==="combat"||game.phase==="gameover"?game.towers:bindingPool(game);}
-function trackerContext(){const tile=game.inspectedTile;return tile&&trackerPool().find(t=>at(t,tile.x,tile.z))?.type;}
-function trackerEntries(){return recipeEntries(availableBindings(game).filter(r=>!r.refinement),trackerPool(),recipeDestination??chosenTowers()[0]?.id);}
+function recipeSelection(){return upcomingInspection?null:selectedRecipeContext(game);}
+function trackerContext(){return recipeSelection()?.type;}
+function trackerEntries(selectedOnly=recipeSelectedOnly){
+ const selected=recipeSelection();
+ const pool=selectedOnly&&selected?selected.pool:trackerPool();
+ return recipeEntries(availableBindings(game).filter(r=>!r.refinement),pool,recipeDestination??selected?.tower.id??chosenTowers()[0]?.id);
+}
+function canBindEntry(entry){
+ const eligible=bindingPool(game);
+ return build()&&entry.complete&&entry.pieces.every(p=>eligible.some(t=>t.id===p.id));
+}
 function recipeTooltip(type){const t=elementInfo(type);return [t.name,recipeCaption(t)||materialTier(type)?.name,...(t.abilities??[]),effects[t.effect]].filter(Boolean).join(" · ");}
 function recipeGlyph(type,missing=false){const el=makeNode("span","recipe-glyph"+(missing?" missing":""));el.title=recipeTooltip(type);el.append(towerIcon(type));return el;}
 function focusRecipe(id,fromCatalogue=false){
  if(fromCatalogue)$("codexDialog").close();
+ const selected=recipeSelection(),recipe=availableBindings(game).find(r=>r.id===id);
+ if(recipeSelectedOnly&&selected&&!recipe?.ingredients.includes(selected.type))recipeSelectedOnly=false;
  recipeOpen=true;recipeFocus=recipeFocus===id&&!fromCatalogue?null:id;
  recipeDestination=chosenTowers()[0]?.id??null;
  renderRecipeHud();scene.update(game);
@@ -445,7 +456,7 @@ function toggleRecipePin(id){
 }
 function compactRecipeRow(entry,catalogue=false){
  const {recipe,ingredients,progress,complete}=entry;
- const row=makeNode("div","recipe-track-row"+(complete&&build()?" ready":"")+(recipeFocus===recipe.id?" active":""));
+ const row=makeNode("div","recipe-track-row"+(canBindEntry(entry)?" ready":"")+(recipeFocus===recipe.id?" active":""));
  const main=makeNode("button","recipe-track-main");main.type="button";
  main.setAttribute("aria-label",recipe.name+": "+ingredients.map(i=>elementInfo(i.type).name).join(" + ")+", "+progress+" of "+ingredients.length+" ingredients. Show on map.");
  main.setAttribute("aria-pressed",String(recipeFocus===recipe.id));main.onclick=()=>focusRecipe(recipe.id,catalogue);
@@ -457,20 +468,40 @@ function compactRecipeRow(entry,catalogue=false){
 }
 function renderRecipeHud(){
  if(recipePhase!==game.phase){recipePhase=game.phase;recipeOpen=null;recipeFocus=null;recipeDestination=null;}
- const entries=trackerEntries(),expanded=recipeOpen??build(),context=trackerContext();
- const ready=entries.filter(e=>e.complete).length;
+ const selected=recipeSelection(),selectedId=selected?.tower.id??null;
+ if(selectedId!==recipeSelectedId){
+  recipeSelectedId=selectedId;recipeSelectedOnly=!!selected;recipeFocus=null;recipeDestination=null;
+  // Keep a user's explicitly collapsed HUD closed, but reveal contextual recipes
+  // on a new tower selection when no manual collapse preference was set.
+  if(selected&&recipeOpen===null)recipeOpen=true;
+ }
+ if(!selected)recipeSelectedOnly=false;
+ const allEntries=trackerEntries(),context=selected?.type,matching=recipesUsingTower(allEntries,context);
+ const entries=recipeSelectedOnly?matching:allEntries,expanded=recipeOpen??build();
+ const ready=entries.filter(canBindEntry).length;
+ const filter=$("recipeTowerFilter");
+ filter.hidden=!selected;
+ filter.setAttribute("aria-pressed",String(recipeSelectedOnly&&expanded));
+ if(selected){
+  filter.replaceChildren(towerIcon(selected.type),makeNode("span","recipe-filter-label","Build with "+elementInfo(selected.type).name),makeNode("b","recipe-filter-count",String(matching.length)),makeNode("span","recipe-filter-switch",recipeSelectedOnly&&expanded?"All":"Show"));
+  filter.title=recipeSelectedOnly&&expanded?"Return to all recipe suggestions":"Show every combination that uses this exact tower grade";
+ }
+ $("recipeTowerFilter").onclick=()=>{
+  if(!recipeSelection())return;
+  recipeSelectedOnly=!(recipeSelectedOnly&&expanded);recipeOpen=true;recipeFocus=null;recipeDestination=null;renderRecipeHud();scene.update(game);
+ };
  $("recipeDockToggle").setAttribute("aria-expanded",String(expanded));
  $("recipeToggle").setAttribute("aria-expanded",String(expanded));$("recipeToggle").querySelector(".recipe-chevron").textContent=expanded?"▾":"▴";
- $("recipeSummary").textContent=build()?(ready?ready+" ready":entries.filter(e=>!e.recipe.refinement).length+" combinations"):recipePins.size?recipePins.size+" tracked":"Plan next build";
- $("recipeScope").textContent=game.phase==="choose"?"New pieces only":build()?"Retained defenders":"Retained · next build";
- const visible=expanded?craftingSuggestions(entries,recipePins,context):rankRecipes(entries.filter(e=>recipePins.has(e.recipe.id)),recipePins,context).slice(0,1);
+ $("recipeSummary").textContent=recipeSelectedOnly?matching.length+" combinations":build()?(ready?ready+" ready":entries.length+" combinations"):recipePins.size?recipePins.size+" tracked":"Plan next build";
+ $("recipeScope").textContent=recipeSelectedOnly&&selected?(selected.temporary?(selected.canBind?"New pieces only":"New pieces · after fifth placement"):(selected.canBind?"Retained defenders":"Retained · next build")):game.phase==="choose"?"New pieces only":build()?"Retained defenders":"Retained · next build";
+ const visible=expanded?(recipeSelectedOnly?rankRecipes(entries,recipePins,context):craftingSuggestions(entries,recipePins,context)):rankRecipes(entries.filter(e=>recipePins.has(e.recipe.id)),recipePins,context).slice(0,1);
  const lesson=$("recipeLesson");
- lesson.hidden=!expanded||lessonDismissed||!build()||game.wave>3;
+ lesson.hidden=!expanded||lessonDismissed||!build()||game.wave>3||recipeSelectedOnly;
  if(!lesson.hidden)$("recipeLessonText").textContent=craftingLesson(game.phase,game.used.length,ready>0);
  const active=entries.find(e=>e.recipe.id===recipeFocus);
  if(expanded&&active&&!visible.includes(active))visible.push(active);
  const list=$("recipeTrackList");list.replaceChildren(...visible.map(e=>compactRecipeRow(e)));
- if(expanded&&!visible.length)list.append(makeNode("p","recipe-empty",game.scrollRoots.length===5?"No crafted combinations are available for these scrolls. Basic refinement is still possible.":"Choose your scrolls to reveal combinations."));
+ if(expanded&&!visible.length)list.append(makeNode("p","recipe-empty",recipeSelectedOnly?"No crafted combination uses "+elementInfo(context).name+" with your chosen scrolls. "+(MATERIALS[context]?.grade<6?"Refine to the next grade to explore other recipes.":""):(game.scrollRoots.length===5?"No crafted combinations are available for these scrolls. Basic refinement is still possible.":"Choose your scrolls to reveal combinations.")));
  $("recipeScope").hidden=!expanded;
  const detail=$("recipeTrackDetail");detail.replaceChildren();detail.hidden=!expanded||!active;
  game.recipeHighlightIds=expanded&&active?active.pieces.map(p=>p.id):[];
@@ -484,9 +515,9 @@ function renderRecipeHud(){
  }
  const missing=active.ingredients.filter(i=>!i.piece);
  if(missing.length){detail.append(makeNode("small","","Missing: "+missing.map(i=>elementInfo(i.type).name).join(" + ")));return;}
- if(!build()){detail.append(makeNode("small","","Ready for the next building phase."));return;}
+ if(!canBindEntry(active)){detail.append(makeNode("small","",recipeSelectedOnly&&selected?.temporary?"Ingredients found · bind after placing all five pieces.":"Ingredients found · bind in the next eligible building phase."));return;}
  const destination=makeNode("select","recipe-destination");destination.setAttribute("aria-label","Choose result tile");
- for(const t of trackerPool().filter(t=>active.recipe.ingredients.includes(t.type))){
+ for(const t of bindingPool(game).filter(t=>active.recipe.ingredients.includes(t.type))){
   const opt=makeNode("option","",elementInfo(t.type).name+" ("+(t.x+1)+", "+(t.z+1)+")");opt.value=String(t.id);destination.append(opt);
  }
  destination.value=String(active.pieces[0].id);
@@ -556,7 +587,8 @@ function catalogueCard(entry,preview,roots){
 function renderAtlas(){
  const preview=catalogueMode==="preview",roots=preview?chosenScrolls:game.scrollRoots;
  const list=$("recipes"),query=$("recipeSearch").value.trim().toLowerCase(),root=$("recipeElement").value,mode=$("recipeMode").value;
- const all=preview?recipeEntries(RECIPES,[]):trackerEntries();
+ const selected=preview?null:recipeSelection();
+ const all=preview?recipeEntries(RECIPES,[]):trackerEntries(mode==="selected");
  const compatible=availableBindings({scrollRoots:roots}).filter(r=>!r.refinement);
  $("codexTitle").textContent=preview?"All towers · Atlas Codex":"Your combinations";
  $("codexScrolls").replaceChildren(...roots.map(elementBadge));
@@ -580,7 +612,8 @@ function renderAtlas(){
  }
  let entries=all.filter(e=>(!root||recipeRoots(e.recipe.id).includes(root))&&(!query||[e.recipe.name,...e.ingredients.map(i=>elementInfo(i.type).name),...recipeRoots(e.recipe.id).map(r=>elementInfo(r).name)].some(n=>n.toLowerCase().includes(query))));
  if(mode==="starter")entries=entries.filter(e=>e.recipe.stage===1);
- else if(mode==="ready")entries=entries.filter(e=>e.complete);
+ else if(mode==="ready")entries=entries.filter(canBindEntry);
+ else if(mode==="selected")entries=recipesUsingTower(entries,selected?.type);
  else if(mode==="tracked")entries=entries.filter(e=>recipePins.has(e.recipe.id));
  else if(mode==="compatible")entries=entries.filter(e=>recipeRoots(e.recipe.id).every(r=>roots.includes(r)));
  else if(mode==="upgrades")entries=entries.filter(e=>e.recipe.stage>1);
@@ -662,7 +695,7 @@ $("combine").onclick=()=>{
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
   upcomingInspection=null;closeStatInfo();combatTower=null;
-  game=createGame(Math.random,null);lessonDismissed=false;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=null;recipePhase=game.phase;
+  game=createGame(Math.random,null);lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=null;recipePhase=game.phase;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();
@@ -712,8 +745,10 @@ function renderProgression(){
 function openCatalogue(preview=false){
  catalogueMode=preview?"preview":"run";
  $("recipeSearch").value="";
- const modes=[["All combinations","all"],["First-stage combinations","starter"],["Advanced upgrades","upgrades"],...(preview?[["Compatible with selection","compatible"]]:[["Ready to bind","ready"],["Tracked","tracked"]])];
+ const selected=preview?null:recipeSelection();
+ const modes=[["All combinations","all"],...(selected?[["Build with "+elementInfo(selected.type).name,"selected"]]:[]),["First-stage combinations","starter"],["Advanced upgrades","upgrades"],...(preview?[["Compatible with selection","compatible"]]:[["Ready to bind","ready"],["Tracked","tracked"]])];
  $("recipeMode").replaceChildren(...modes.map(([label,value])=>new Option(label,value)));
+ if(selected&&recipeSelectedOnly)$("recipeMode").value="selected";
  $("recipeElement").replaceChildren(new Option(preview?"All eight elements":"All chosen elements",""),...(preview?SCROLL_ROOTS:game.scrollRoots).map(r=>new Option(elementInfo(r).name.replace(/ I$/,""),r)));
  $("craftingTutorial").open=false;$("basicGradeGuide").open=false;
  renderAtlas();if(!preview)renderProgression();$("codexDialog").showModal();

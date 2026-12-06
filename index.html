@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=craft-paths1">
+  <link rel="stylesheet" href="./style.css?v=tower-context1">
   <script type="importmap">
     {
       "imports": {
@@ -73,6 +73,7 @@
     </footer>
     <aside id="recipeHud" class="recipe-hud" aria-label="Recipe tracker">
       <button id="recipeToggle" class="recipe-toggle" type="button" aria-expanded="true" aria-controls="recipeTrackList recipeTrackDetail"><span>▤ Recipes</span><small id="recipeSummary">0 ready</small><span class="recipe-chevron" aria-hidden="true">▾</span></button>
+      <button id="recipeTowerFilter" class="recipe-tower-filter" type="button" aria-pressed="false" aria-controls="recipeTrackList" hidden></button>
       <div class="recipe-scroll">
         <small id="recipeScope" class="recipe-scope">Retained defenders</small>
         <div id="recipeLesson" class="recipe-lesson" hidden><span id="recipeLessonText"></span><button id="dismissRecipeLesson" type="button" aria-label="Dismiss crafting tutorial" title="Dismiss tutorial">×</button></div>
@@ -145,6 +146,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=craft-paths1"></script>
+  <script type="module" src="./src/app.js?v=tower-context1"></script>
 </body>
 </html>

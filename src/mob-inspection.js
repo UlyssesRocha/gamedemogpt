@@ -33,11 +33,12 @@ export function routeFraction(mob,route){
 }
 export function mobTraits(mob){
   const roles={Easy:"Light creature",Standard:"Balanced creature",Swift:"Fast movement",Heavy:"High vitality",Elite:"Enhanced vitality",Boss:"Boss vitality"};
+  const roleIcon=mob.category==="Swift"?"speed":"hp";
   return [
-    {label:roles[mob.category]??"Ink creature",detail:"Category: "+(mob.category??"Standard")},
-    {label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."},
-    {label:"Parchment stain",detail:"Removes 5% purity upon reaching the end."},
-    ...(mob.boss?[{label:"Control resistance",detail:"Half duration of freeze, stun and slow; slowing reduces speed by only 25%."}]:[])
+    {icon:roleIcon,label:roles[mob.category]??"Ink creature",detail:"Category: "+(mob.category??"Standard")},
+    {icon:"speed",label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."},
+    {icon:"corruption",label:"Source Scroll stain",detail:"Removes 5% purity upon reaching the end."},
+    ...(mob.boss?[{icon:"resistance",label:"Control resistance",detail:"Half duration of freeze, stun and slow; slowing reduces speed by only 25%."}]:[])
   ];
 }
 export function inspectionStats(mob,route){

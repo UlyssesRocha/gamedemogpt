@@ -4,7 +4,8 @@ import { AtlasScene } from "./scene.js?v=43";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
-import { CombatHud } from "./combat-hud.js?v=42";
+import { CombatHud } from "./combat-hud.js?v=44";
+import { statIcon, statValue, towerStatValues } from "./stat-icons.js?v=44";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -53,7 +54,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectGuide").hidden=!type||!build();
   $("inspector").setAttribute("aria-label",type?"Open "+title+" crafting guide":"Selection and wave information");
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;$("inspectTag").style.color="";
-  $("inspectDetail").textContent=detail;$("inspectExtra").textContent=extra;
+  $("inspectDetail").replaceChildren(detail);$("inspectExtra").textContent=extra;
   const result=chosenTowers().length===2?findRecipe(...chosenTowers().map(t=>t.type)):null;
   if(type&&result&&extra.startsWith("Bind →"))$("inspectExtra").replaceChildren(makeNode("span","","Bind → "),towerLabel(result.id));
   $("inspectIcon").replaceChildren(type?towerIcon(type):makeNode("span","",icon));
@@ -61,8 +62,18 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectIcon").classList.toggle("has-tower",!!type);
 }
 function towerDetail(t){
-  const statuses=towerStatusIds(t).map(id=>MOB_STATUS[id].label);
-  return "DMG "+t.damage+" · Range "+t.range+" · "+t.interval.toFixed(2)+"s/shot"+(statuses.length?" · "+statuses.join(" + "):"");
+  const row=makeNode("span","stat-strip tower-stat-strip");
+  row.append(...towerStatValues(t).map(args=>statValue(...args)));
+  for(const id of towerStatusIds(t)){
+    const effect=makeNode("span","stat-value stat-effect");
+    effect.title=MOB_STATUS[id].label;effect.setAttribute("aria-label",effect.title);
+    effect.append(statIcon(id),makeNode("span","",MOB_STATUS[id].label));row.append(effect);
+  }
+  if(t.effect==="chain"){
+    const effect=makeNode("span","stat-value stat-effect");effect.title="Chain attack";
+    effect.append(statIcon("chain"),makeNode("span","","Chain"));row.append(effect);
+  }
+  return row;
 }
 function inspectMaterial(type,tag,extra){
   const m=elementInfo(type);if(!m)return;
@@ -115,7 +126,7 @@ function openGuide(){
   source.replaceChildren(towerIcon(type));
   const info=makeNode("div","guide-source-info");
   const owned=game.towers.filter(t=>t.type===type).length;
-  info.append(towerName(type),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),makeNode("small","",towerDetail(material||craftedRecipe)));
+  info.append(towerName(type),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),towerDetail(material||craftedRecipe));
   source.append(info);
   const temporary=game.phase==="choose";
   const entries=recipeGuide(game,type),list=$("guideRecipes");
@@ -153,7 +164,7 @@ function openGuide(){
     const result=makeNode("div","guide-result"+(canBind?" unlocked":""));
     result.append(towerIcon(recipe.id),towerName(recipe.id),makeNode("small","",crafted?"Already crafted ×"+crafted:eligible?"Ingredients available":"Target tower"));
     chain.append(result);row.append(chain);
-    const detail=makeNode("p","guide-note",effects[recipe.effect]+" · "+towerDetail(recipe));
+    const detail=makeNode("p","guide-note",effects[recipe.effect]+" · ");detail.append(towerDetail(recipe));
     row.append(detail);
     if(!eligible){
       const missing=ingredients.filter(i=>temporary?!i.placed:!i.owned);
@@ -277,7 +288,7 @@ function renderWavePreview(){
     row.title=mob.name+" · "+mob.category+" · "+mob.hp.toLocaleString()+" HP · ×"+mob.count;
     const name=makeNode("span","next-wave-name",mob.name);
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
-    const detail=makeNode("small","",mob.category+" · "+mob.hp.toLocaleString()+" HP");
+    const detail=makeNode("small","next-wave-stat",mob.category+" · ");detail.append(statValue("hp",mob.hp.toLocaleString()));
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
     row.append(mobIcon(mob.id,mob.tier),name,detail,count);
     return row;
@@ -370,7 +381,7 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
 scene.attach(game);updateMinimap();
 $("recipes").replaceChildren(...RECIPES.map(r=>{
   const div=document.createElement("div");div.className="recipe";
-  div.append(equation(r.a,r.b,r.id,r.stage===4?"Legendary":"Stage "+r.stage),makeNode("small","",effects[r.effect]+" · "+towerDetail(r)));
+  div.append(equation(r.a,r.b,r.id,r.stage===4?"Legendary":"Stage "+r.stage),makeNode("small","",effects[r.effect]),towerDetail(r));
   return div;
 }));
 $("draw").onclick=()=>{
@@ -416,7 +427,7 @@ function openBindingOptions(source){
   $("bindTitle").replaceChildren(makeNode("span","","Bind "),towerLabel(source.type));
   $("bindChoices").replaceChildren(...options.map(({partner,recipe})=>{
     const button=makeNode("button","bind-choice");
-    button.append(equation(source.type,partner.type,recipe.id,recipe.stage===4?"Legendary":"Stage "+recipe.stage),makeNode("small","","Partner tile "+(partner.x+1)+", "+(partner.z+1)+" · "+towerDetail(recipe)));
+    button.append(equation(source.type,partner.type,recipe.id,recipe.stage===4?"Legendary":"Stage "+recipe.stage),makeNode("small","","Partner tile "+(partner.x+1)+", "+(partner.z+1)),towerDetail(recipe));
     button.onclick=()=>{
       if(!bindingOptions(game,source.id).some(o=>o.partner.id===partner.id)){toast("This pair is no longer available.");$("bindDialog").close();renderUI();return;}
       $("bindDialog").close();executeBinding(source.id,partner.id);
@@ -468,7 +479,9 @@ function renderProgression(){
       if(row.category)label.prepend(mobIcon(row.id,row.tier));
       if(row.color)label.style.color="#"+row.color.toString(16).padStart(6,"0");
       line.append(label,makeNode("b","",fmt(row.chance)));col.append(line);
-      const sub=makeNode("small","",row.category?mobStats(game.wave,row).hp+" HP · "+mobStats(game.wave,row).speed+" tiles/s":row.id==="relic"?"All Stage 1 constructs":row.id==="exalted"?"All Stage 2 constructs":row.types.map(t=>elementInfo(t).name).join(" · "));
+      const sub=makeNode("small","");
+      if(row.category){const stats=mobStats(game.wave,row);sub.append(statValue("hp",stats.hp),statValue("speed",stats.speed,"tiles/s"));}
+      else sub.textContent=row.id==="relic"?"All Stage 1 constructs":row.id==="exalted"?"All Stage 2 constructs":row.types.map(t=>elementInfo(t).name).join(" · ");
       col.append(sub);
     }
     columns.append(col);

@@ -1,4 +1,5 @@
-import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats } from "./mob-inspection.js?v=42";
+import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats } from "./mob-inspection.js?v=44";
+import { statIcon } from "./stat-icons.js?v=44";
 
 function node(tag,cls,text){
   const el=document.createElement(tag);
@@ -19,9 +20,9 @@ function setBar(b,fraction){
   b.track.setAttribute("aria-valuenow",String(Math.round(fraction*100)));
   b.track.dataset.critical=String(fraction<=.25);
 }
-function metric(label){
-  const item=node("div","combat-metric"),value=node("b");
-  item.append(node("small","",label),value);return {item,value};
+function metric(id,label){
+  const item=node("div","combat-metric"),value=node("b"),heading=node("small","stat-heading");
+  heading.append(statIcon(id),node("span","",label));item.append(heading,value);return {item,value};
 }
 
 export class CombatHud{
@@ -72,13 +73,14 @@ export class CombatHud{
     const form=node("small","combat-form",mob.category+" · "+(FORM_LABELS[mob.tier??1]??"Base"));
     const lore=node("p","combat-lore",MOB_LORE[mob.variant]??"A forgotten stroke of living ink.");
     copy.append(name,form,lore);identity.append(this.portrait(mob.variant,mob.tier),copy);
-    this.hp=metric("Health");this.speed=metric("Speed (tiles/s)");this.route=metric("Route travelled");this.purity=metric("Purity on escape");this.purity.value.textContent="−5%";
+    this.hp=metric("hp","Health");this.speed=metric("speed","Speed (tiles/s)");this.route=metric("route","Route travelled");this.purity=metric("corruption","Purity on escape");this.purity.value.textContent="−5%";
     this.hpBar=bar("combat-detail-health","Creature health");this.hp.item.append(this.hpBar.track);
     this.routeBar=bar("combat-route-progress","Route travelled");this.route.item.append(this.routeBar.track);
     const stats=node("div","combat-metrics");stats.append(this.hp.item,this.speed.item,this.route.item,this.purity.item);
     const traits=node("div","combat-traits");
     for(const trait of mobTraits(mob)){
-      const label=node("span","combat-trait",trait.label);label.title=trait.detail;
+      const label=node("span","combat-trait");label.title=trait.detail;
+      const heading=node("span","stat-heading");heading.append(statIcon(trait.icon),node("span","",trait.label));label.append(heading);
       const description=node("small","combat-trait-description",trait.detail);label.append(description);traits.append(label);
     }
     this.effects=node("div","combat-effects");
@@ -94,10 +96,10 @@ export class CombatHud{
     this.route.value.textContent=Math.floor(s.route*100)+"%";
     setBar(this.hpBar,s.health);setBar(this.routeBar,s.route);
     const labels=s.effects.map(effect=>{
-      const el=node("span","combat-effect",effect.label+" "+effect.time.toFixed(1)+"s");
+      const el=node("span","combat-effect stat-heading");el.append(statIcon(effect.id),node("span","",effect.label+" "+effect.time.toFixed(1)+"s"));
       el.style.color="#"+effect.color.toString(16).padStart(6,"0");return el;
     });
-    if(s.recovery>0)labels.push(node("span","combat-effect","Control lock "+s.recovery.toFixed(1)+"s"));
+    if(s.recovery>0){const lock=node("span","combat-effect stat-heading");lock.append(statIcon("resistance"),node("span","","Control lock "+s.recovery.toFixed(1)+"s"));labels.push(lock);}
     if(!labels.length)labels.push(node("span","combat-no-effects","No active effects"));
     this.effects.replaceChildren(...labels);
   }

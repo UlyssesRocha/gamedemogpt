@@ -322,3 +322,21 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
   .combat-mob-card .mob-icon{width:32px;height:32px}
 }
 @media(prefers-reduced-motion:reduce){.combat-bar-fill{transition:none}}
+
+/* Universal combat glyphs: compact, readable Atlas stat readouts. */
+.stat-icon{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:1.45em;height:1.45em;vertical-align:middle;color:var(--stat-color);filter:drop-shadow(0 1px 1px #090d16a0)}
+.stat-icon svg{display:block;width:100%;height:100%}
+.stat-strip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 9px;max-width:100%;font-variant-numeric:tabular-nums;line-height:1.35}
+.stat-value,.stat-heading{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.stat-number{font-weight:700;color:#eee3cc}
+.stat-effect{font-size:.94em;color:#bac7c8}
+.tower-stat-strip{font-size:12px}
+#inspectDetail .tower-stat-strip{font-size:inherit}
+.guide-source-info .tower-stat-strip,.recipe .tower-stat-strip,.guide-note .tower-stat-strip{font-size:11px}
+.combat-metric .stat-heading{white-space:normal;line-height:1.15}
+.combat-metric .stat-heading .stat-icon{font-size:12px}
+.combat-trait>.stat-heading{white-space:normal}
+.combat-effect.stat-heading{white-space:nowrap}
+.next-wave-stat .stat-value{gap:2px}
+.odds-section>small .stat-value+.stat-value{margin-left:9px}
+@media(max-height:450px) and (orientation:landscape){.stat-strip{gap:3px 6px}.tower-stat-strip{font-size:10px}}

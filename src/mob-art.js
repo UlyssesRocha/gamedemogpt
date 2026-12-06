@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=32";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=29";
 
 // Five gameplay categories use distinct silhouettes and health-bar colours.
@@ -73,45 +74,8 @@ function animateStatuses(root,enemy,time,reduced){
 }
 export function makeMob(variant="blot",categoryColor=0x66d9a6){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
-  switch(variant){
-    case "boss":{
-      // Crowned ink construct: taller than ordinary mobs but narrow enough for a tile.
-      orb(body,.35,0x30233e,0,.38,0,1.05,1.02,1.05);
-      orb(body,.23,0x704464,0,.61,0,1,.92,1);
-      eyes(body,.53,-.30,.12);
-      orb(body,.105,0xffc45e,0,.36,-.32);
-      mesh(body,new THREE.CylinderGeometry(.26,.23,.10,8),0xc49648,0,.79,0);
-      for(let i=0;i<6;i++){
-        const a=i*Math.PI/3;
-        const spike=mesh(body,new THREE.ConeGeometry(.085,.23,4),0xf1c16a,Math.cos(a)*.22,.94,Math.sin(a)*.22);
-        spike.rotation.z=-Math.cos(a)*.18;spike.rotation.x=Math.sin(a)*.18;
-      }
-      for(const side of [-1,1]){
-        const plate=moving(body,new THREE.BoxGeometry(.13,.23,.33),0xb78d50,side*.32,.40,0,"shell");plate.rotation.z=side*.19;
-      }
-      const halo=moving(body,new THREE.TorusGeometry(.36,.018,5,24),0xe9b65a,0,.13,0,"bossHalo");halo.rotation.x=Math.PI/2;
-      break;
-    }
-    case "crawler":
-      orb(body,.25,dark,0,.27,0,1.1,.75,1.3);orb(body,.19,edge,0,.27,-.21);
-      eyes(body,.31,-.37,.075);
-      for(let i=0;i<3;i++)for(const side of [-1,1]){
-        const leg=moving(body,new THREE.BoxGeometry(.28,.065,.075),edge,side*.26,.12,i*.17-.17,"leg");
-        leg.rotation.z=side*.28;leg.rotation.y=side*(i-1)*.42;
-      }break;
-    case "wisp":
-      orb(body,.25,0x564e87,0,.44,0,.85,1.15,.85);
-      const tail=moving(body,new THREE.ConeGeometry(.17,.43,5),dark,0,.24,.10,"tail");tail.rotation.z=Math.PI;
-      eyes(body,.46,-.19,.075);
-      orb(body,.075,0xc29de9,0,.74,0);break;
-    case "scarab":
-      orb(body,.28,dark,0,.24,0,1,.66,1.3);
-      for(const side of [-1,1]){
-        const shell=moving(body,new THREE.BoxGeometry(.24,.11,.44),0xc0a276,side*.13,.39,.06,"shell");
-        shell.rotation.z=side*.24; shell.rotation.y=side*.09;
-        for(let i=0;i<2;i++){const leg=moving(body,new THREE.BoxGeometry(.19,.055,.07),edge,side*.30,.11,i*.22-.09,"leg");leg.rotation.z=side*.3;}
-      }
-      orb(body,.16,edge,0,.26,-.28);eyes(body,.3,-.40,.065);break;
+  if(POLISHED_MOBS.includes(variant))buildPolishedMob(body,variant);
+  else switch(variant){
     case "serpent":
       for(let i=0;i<4;i++){const seg=orb(body,.19-i*.023,i%2?edge:dark,0,.21-i*.026,-.23+i*.18,1,.9,1.25);seg.userData.motion="snake";}
       eyes(body,.29,-.40,.07);break;

@@ -1,6 +1,7 @@
 import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=31";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=32";
+import { AtlasScene } from "./scene.js?v=33";
+import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=31";
 import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=29";
 
@@ -72,6 +73,7 @@ function makeNode(tag,className,text){
   if(text!=null)el.textContent=text;
   return el;
 }
+function mobIcon(id){const el=makeNode("span","mob-icon");el.innerHTML=mobIconSvg(id);el.setAttribute("aria-hidden","true");return el;}
 function towerIcon(type){
   const identity=towerIdentity(type,elementInfo(type));
   const el=makeNode("span","tower-icon");el.style.color=identity.color;el.innerHTML=identity.svg;
@@ -195,6 +197,7 @@ function renderInspector(){
       inspect(mob.name||"Ink creature",(mob.category||"Standard")+" · "+finished+"/"+game.spawnTotal+" resolved",
         "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+effectiveMobSpeed(mob).toFixed(1)+" tiles/s",
         summary,"◕");
+      $("inspectIcon").replaceChildren(mobIcon(mob.variant));
       const statuses=activeMobStatuses(mob);
       if(statuses.length){
         $("inspectExtra").replaceChildren(...statuses.map(id=>{
@@ -269,7 +272,7 @@ function renderWavePreview(){
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
     const detail=makeNode("small","",mob.category+" · "+mob.hp.toLocaleString()+" HP");
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
-    row.append(name,detail,count);
+    row.append(mobIcon(mob.id),name,detail,count);
     return row;
   }));
 }
@@ -455,6 +458,7 @@ function renderProgression(){
     for(const row of rows){
       const line=makeNode("div","odds-line");
       const label=makeNode("span","",row.category?row.name+" · "+row.category:row.name);
+      if(row.category)label.prepend(mobIcon(row.id));
       if(row.color)label.style.color="#"+row.color.toString(16).padStart(6,"0");
       line.append(label,makeNode("b","",fmt(row.chance)));col.append(line);
       const sub=makeNode("small","",row.category?mobStats(game.wave,row).hp+" HP · "+mobStats(game.wave,row).speed+" tiles/s":row.id==="relic"?"All Stage 1 constructs":row.id==="exalted"?"All Stage 2 constructs":row.types.map(t=>elementInfo(t).name).join(" · "));

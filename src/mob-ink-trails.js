@@ -30,11 +30,11 @@ export class MobInkTrails {
     this.stamps=Array.from({length:6},(_,i)=>stamp(830+i*197));this.tracks=new Map();this.last=-Infinity;this.wave=null;
   }
   clear(){this.tracks.clear();this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.texture.needsUpdate=true;this.mesh.visible=false;this.wave=null;this.last=-Infinity;}
-  draw(p,scale,alpha,seed){
+  draw(p,scale,alpha,seed,aspect=.75){
     if(alpha<=.01)return;
     const ctx=this.ctx,px=this.canvas.width/this.size;
     ctx.save();ctx.translate((p.x+.5)*px,(p.z+.5)*px);ctx.rotate(p.angle??0);ctx.globalAlpha=alpha;
-    const w=scale*px,h=w*.75;ctx.drawImage(this.stamps[((seed%6)+6)%6],-w/2,-h/2,w,h);ctx.restore();
+    const w=scale*px,h=w*aspect;ctx.drawImage(this.stamps[((seed%6)+6)%6],-w/2,-h/2,w,h);ctx.restore();
   }
   update(game,now,reduced=false){
     if(!game)return;
@@ -44,7 +44,7 @@ export class MobInkTrails {
     if(game.phase==="combat"&&route.length>=2)for(const e of game.enemies){
       active.add(e.id);
       let track=this.tracks.get(e.id);
-      if(!track){track={next:e.progress,progress:e.progress,points:[],scale:e.boss?.95:e.variant==="wisp"?.49:.68,variant:e.variant};this.tracks.set(e.id,track);}
+      if(!track){track={next:e.progress,progress:e.progress,points:[],scale:e.boss?.95:e.variant==="wisp"?.49:e.variant==="serpent"?.84:.68,variant:e.variant};this.tracks.set(e.id,track);}
       // Sample the actual route in distance units, not the straight chord between frames.
       track.next=Math.max(track.next,e.progress-REACH);
       while(track.next<=e.progress+1e-6){const p=track.next;track.points.push({...routePoint(route,p),p,time:now,seed:e.id+Math.round(p/STEP)});track.next+=STEP;}
@@ -57,9 +57,9 @@ export class MobInkTrails {
       for(const p of tr.points){
         const age=clamp((now-p.time)/LIFE,0,1),distance=clamp((tr.progress-p.p)/REACH,0,1);
         const alpha=.67*(1-age)**1.5*(1-distance*.75);
-        this.draw(p,tr.scale*(.78+age*.22),alpha,p.seed);
+        this.draw(p,tr.scale*(.78+age*.22),alpha,p.seed,tr.variant==="serpent"?.45:.75);
       }
-      if(live&&tr.current){const pulse=reduced?0:Math.sin(now*.009+id)*.045;this.draw(tr.current,tr.scale*(1+pulse),.82,id);}
+      if(live&&tr.current){const pulse=reduced?0:Math.sin(now*.009+id)*.045;this.draw(tr.current,tr.scale*(1+pulse),.82,id,tr.variant==="serpent"?.45:.75);}
       if(!live&&!tr.points.length)this.tracks.delete(id);
     }
     const was=this.mesh.visible;this.mesh.visible=this.tracks.size>0;

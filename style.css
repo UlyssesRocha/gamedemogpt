@@ -242,3 +242,6 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 
 /* Approved cinematic portraits, packed in a 5-cell square WebP atlas. */
 .mob-icon.cinematic{background-image:url("./assets/mob-portraits.webp?v=34");background-size:500% 100%;background-repeat:no-repeat;border-radius:5px;box-shadow:inset 0 0 0 1px #f1d9a54d;overflow:hidden}.next-wave-row{grid-template-columns:36px minmax(0,1fr) auto}.next-wave-row .mob-icon{width:36px;height:36px}.next-wave[data-boss="true"] .mob-icon.cinematic{box-shadow:inset 0 0 0 1px #ffcf78,0 0 5px #f38b4444}@media(max-height:500px) and (orientation:landscape){.next-wave-row{grid-template-columns:28px minmax(0,1fr) auto}.next-wave-row .mob-icon{width:28px;height:28px}}
+
+/* Stain Serpent uses a dedicated portrait; retain the existing five-cell atlas. */
+.mob-icon.cinematic.serpent{background-image:url("./assets/stain-serpent.webp?v=35");background-size:100% 100%;background-position:center}

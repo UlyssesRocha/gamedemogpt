@@ -26,7 +26,7 @@ function segmentLeg(g,side,z,c,spread=.39){
   link(pivot,P.ink,b,d,.035,.018);ball(pivot,c,d,[.04,.025,.055],{detail:0});
 }
 function rune(g,c,x,y,z,r){const m=ring(g,c,[x,y,z],r,.012,{glow:c});m.rotation.x=Math.PI/2;return m;}
-export const POLISHED_MOBS=Object.freeze(["blot","crawler","wisp","scarab","boss"]);
+export const POLISHED_MOBS=Object.freeze(["blot","crawler","wisp","scarab","boss","serpent"]);
 export function buildPolishedMob(g,id){
   switch(id){
   case "blot":{
@@ -73,6 +73,40 @@ export function buildPolishedMob(g,id){
     }
     ball(g,P.shadow,[0,.24,-.24],[.15,.13,.15]);
     for(const s of [-1,1]){eye(g,s*.075,.28,-.36,P.amber,.05);link(g,P.gold,[s*.08,.20,-.31],[s*.13,.16,-.41],.035,.009,{metal:.45});}
+    break;
+  }
+  case "serpent":{
+    const rose=0xed657c, darkScale=0x282035, ridge=0x604052;
+    // Overlapping tapered segments remain within a narrow silhouette.
+    for(let i=0;i<7;i++){
+      const k=1-i*.105,seg=new THREE.Group();
+      seg.position.set(0,.14+.06*k,-.035+i*.107);
+      seg.userData.motion="serpentSegment";seg.userData.segment=i;g.add(seg);
+      ball(seg,darkScale,[0,0,0],[.16*k,.125*k,.115*k],{flat:true,rough:.28});
+      ball(seg,0x151321,[0,-.035*k,0],[.137*k,.09*k,.112*k],{rough:.2});
+      ball(seg,ridge,[0,.085*k,.012],[.13*k,.045*k,.075*k],{flat:true,rough:.35});
+      for(const s of [-1,1]){
+        const scale=ball(seg,i%2?0x463044:0x3b314b,[s*.115*k,.012,.014],[.048*k,.076*k,.085*k],{flat:true});
+        scale.rotation.z=-s*.35;
+        link(seg,rose,[s*.095*k,.052*k,-.065*k],[s*.142*k,.015,.035*k],.009*k,.005*k,{glow:rose});
+      }
+      const spike=cone(seg,0x30263d,[0,.138*k,.028],.045*k,.102*k,{sides:4,flat:true});spike.rotation.x=.46;
+    }
+    const head=new THREE.Group();head.position.set(0,.33,-.21);head.userData.motion="serpentHead";g.add(head);
+    ball(head,darkScale,[0,0,0],[.185,.17,.205],{flat:true,rough:.3});
+    ball(head,0x3e2b40,[0,.077,-.04],[.174,.103,.16],{flat:true});
+    ball(head,P.shadow,[0,-.055,-.10],[.14,.055,.125],{rough:.25});
+    ball(head,0x211a2b,[0,-.10,-.095],[.13,.042,.12],{flat:true});
+    for(const s of [-1,1]){
+      eye(head,s*.091,.015,-.167,rose,.067);
+      const brow=ball(head,0x423043,[s*.105,.075,-.12],[.09,.051,.10],{flat:true});brow.rotation.z=s*.25;
+      const horn=cone(head,0x3c293d,[s*.13,.14,.035],.064,.19,{sides:4,flat:true});horn.rotation.x=.65;horn.rotation.z=-s*.35;
+      const fang=cone(head,0xf2ddc7,[s*.102,-.084,-.17],.026,.135,{sides:5});fang.rotation.x=Math.PI-.18;
+      link(head,rose,[s*.15,.025,-.07],[s*.17,.07,.05],.01,.006,{glow:rose});
+    }
+    ball(head,rose,[0,.126,-.035],[.035,.05,.045],{flat:true,glow:rose});
+    const drip=ball(head,P.ink,[0,-.15,-.19],[.024,.065,.024],{rough:.17,motion:"serpentDrip"});
+    drip.userData.dripPhase=.8;
     break;
   }
   case "boss":{

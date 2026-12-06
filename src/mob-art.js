@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=32";
+import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=35";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=29";
 
 // Five gameplay categories use distinct silhouettes and health-bar colours.
@@ -103,7 +103,7 @@ export function animateMob(root,e,route,time,reduced=false){
   animateStatuses(root,e,time,reduced);
   body.position.y=kind==="wisp"?.09+s*.07:kind==="blot"?Math.abs(s)*.06:Math.abs(s)*.025;
   // Every ink creature has a soft, liquid pulse underneath its normal locomotion.
-  const squash=kind==="blot"?.085:kind==="boss"?.027:kind==="wisp"?.04:.032;
+  const squash=kind==="blot"?.085:kind==="boss"?.027:kind==="wisp"?.04:kind==="serpent"?.045:.032;
   body.scale.set(1-s*squash,1+s*squash*1.3,1-s*squash);
   for(let j=0;j<root.userData.parts.length;j++){
     const p=root.userData.parts[j],v=still?0:Math.sin(t*12+j*1.5);
@@ -112,6 +112,26 @@ export function animateMob(root,e,route,time,reduced=false){
     if(p.kind==="shell")p.o.rotation.z+=v*.045;
     if(p.kind==="tail")p.o.rotation.x+=v*.12;
     if(p.kind==="snake")p.o.position.x+=v*.075*(j/3);
+    if(p.kind==="serpentSegment"){
+      const n=p.o.userData.segment,phase=e.progress*5.6-n*.78;
+      const amp=.035+n*.008;
+      if(!reduced){
+        // Distance-driven waves keep the creature still when immobilised.
+        p.o.position.x+=Math.sin(phase)*amp;
+        p.o.position.y+=Math.cos(phase)*.014;
+        p.o.rotation.y+=Math.cos(phase)*.30;
+        p.o.rotation.z+=Math.sin(phase)*.12;
+      }
+    }
+    if(p.kind==="serpentHead"&&!reduced){
+      const phase=e.progress*5.6+.9;
+      p.o.position.x+=Math.sin(phase)*.035;
+      p.o.rotation.y+=Math.cos(phase)*.18;
+      p.o.position.y+=still?0:Math.sin(phase)*.025;
+    }
+    if(p.kind==="serpentDrip"){
+      p.o.position.y-=still?0:(.5+.5*Math.sin(t*7))*.045;
+    }
     if(p.kind==="bossHalo")p.o.rotation.z+=still?0:t*.65;
   }
 }

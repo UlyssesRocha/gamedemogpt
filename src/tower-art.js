@@ -31,11 +31,13 @@ function moving(obj,kind){
   obj.userData.atlasMotion=kind;
   return obj;
 }
-function plaque(g,crafted){
-  cyl(g,.38,.45,.13,palette.base,0,.10,0,8);
-  cyl(g,.40,.42,.06,palette.brass,0,.195,0,8,{metalness:.2});
-  cyl(g,.345,.39,.075,palette.parchment,0,.26,0,8);
-  if(crafted){ring(g,.34,.018,palette.gold,0,.31,0);for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2])gem(g,.045,palette.gold,.35*Math.cos(a),.29,.35*Math.sin(a));}
+function plaque(g,crafted,grade=1,stage=0){
+ const sides=crafted?6:32;
+  cyl(g,.38,.45,.13,palette.base,0,.10,0,sides);
+  cyl(g,.40,.42,.06,palette.brass,0,.195,0,sides,{metalness:.2});
+  cyl(g,.345,.39,.075,palette.parchment,0,.26,0,sides);
+  if(!crafted){for(let i=0;i<6;i++){const a=-.85+i*.34;const pip=cube(g,.046,.055,.025,i<grade?0xffe4a0:0x40382f,.413*Math.sin(a),.12,.413*Math.cos(a),{emissive:i<grade?0xdca84a:0,emissiveIntensity:i<grade?.45:0});pip.rotation.y=a;}}
+ if(crafted){for(let i=1;i<stage;i++)ring(g,.38,.013,palette.gold,0,.17+i*.032,0);ring(g,.34,.018,palette.gold,0,.31,0);for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2])gem(g,.045,palette.gold,.35*Math.cos(a),.29,.35*Math.sin(a));}
 }
 function book(g,c=palette.paper){
   cube(g,.66,.10,.48,palette.ink,0,.39,0);
@@ -123,55 +125,38 @@ function bird(g,kite=false){
   if(kite){beam(g,[0,.54,0],[0,.91,0],.018,palette.brass);gem(g,.10,0xc5a5dc,0,1.22,0);}
   else{beam(g,[0,y+.11,-.18],[0,y+.42,-.27],.035,palette.parchment);cone(g,.072,.18,palette.gold,0,y+.43,-.30,4).rotation.x=-Math.PI/2;}
 }
-export function makeAtlasTower(t){
-  const g=new THREE.Group(),c=t.color??palette.gold,type=t.type;
-  plaque(g,!!t.crafted);
-  switch(type){
-    case "paper":book(g);break;
-    case "ink":bottle(g,c);break;
-    case "ember":lantern(g,c,false);break;
-    case "wax":stamp(g,c);break;
-    case "compass":compass(g,c);break;
-    case "thread":spool(g,c);break;
-    case "glass":crystal(g,c);break;
-    case "feather":cyl(g,.16,.25,.17,palette.ink,0,.42,0,8);ring(g,.17,.023,palette.brass,0,.51,0);quill(g,c,0,.50,0,-.14);break;
-    case "quill-stand":bottle(g,0x7771b4,true);break;
-    case "paper-lantern":lantern(g,0xf3a44f,true);break;
-    case "seal-press":stamp(g,0xb85358);ring(g,.23,.022,palette.gold,0,1.10,0,true);break;
-    case "map-marker":compass(g,0xd6b36d);gem(g,.13,0xb85358,0,1.43,0);break;
-    case "crane-fold":bird(g);break;
-    case "black-seal":stamp(g,0x7771b4,true);break;
-    case "tracing-needle":compass(g,0x7771b4,true);break;
-    case "binding-spool":spool(g,0x76b49b,true);break;
-    case "light-lens":crystal(g,0x85d7d9,true);break;
-    case "wind-kite":bird(g,true);break;
-    case "cinder-script":book(g,0xeac28d);gem(g,.15,0xf3a44f,0,1.34,0,{emissive:0xf38b35,emissiveIntensity:.4});break;
-    case "ink-mirror":crystal(g,0x7771b4,true);orb(g,.11,palette.ink,0,.45,0);break;
-    case "string-prism":crystal(g,0x76b49b);ring(g,.33,.024,palette.gold,0,.91,0,true);break;
-    default:{
-      // Advanced models inherit the visual family of the first-stage construct.
-      if(t.family&&t.family!=="legendary"&&t.stage>=2){
-        const inherited=makeAtlasTower({...t,type:t.family,stage:1,temp:false});
-        // Keep one shared base; add the first-stage structure above it.
-        for(const child of [...inherited.children].slice(8))g.add(child);
-        // Remove unused inherited pedestal meshes.
-        inherited.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
-        moving(ring(g,.36,.025,palette.gold,0,1.60,0),"orbit");
-        moving(gem(g,.14,palette.gold,0,1.81,0,{emissive:palette.gold,emissiveIntensity:.2}),"float");
-        if(t.stage>=3){
-          ring(g,.26,.021,0xf6e6b9,0,1.91,0,true);
-          for(const x of [-.26,.26])gem(g,.09,0xaee5e0,x,1.60,0);
-        }
-      }else if(t.stage===4){
-        cyl(g,.22,.30,.68,palette.ink,0,.69,0,8);
-        ring(g,.36,.028,palette.gold,0,1.06,0);
-        moving(gem(g,.34,0xaee5e0,0,1.45,0,{emissive:0x277b80,emissiveIntensity:.3}),"crystal");
-        moving(ring(g,.39,.029,palette.gold,0,1.45,0,true),"lens");
-        orb(g,.12,palette.gold,0,1.94,0);
-      }else gem(g,.35,c,0,.86,0);
-      break;
-    }
-  }
-  if(t.temp)cyl(g,.47,.47,.022,0x8eb8bd,0,.065,0,16);
-  return g;
-}
+function coal(g,grade){for(let i=0;i<Math.ceil(grade/2);i++){const x=i===0?0:i===1?-.20:.20,y=i===0?.66:.49;const chunk=orb(g,i===0?.31:.18,0x332f35,x,y,0);chunk.scale.y=1.1+grade*.05;chunk.rotation.z=i*.6;beam(g,[x-.13,y+.13,.18],[x+.06,y-.02,.25],.015+grade*.004,0xf39444);beam(g,[x+.06,y-.02,.25],[x+.13,y-.16,.16],.012,0xffcb72);}if(grade>=3)moving(gem(g,.07+grade*.01,0xf3a44f,0,1.15,0,{emissive:0xf3a44f,emissiveIntensity:.6}),"flame");}
+function water(g,c,grade){const drop=gem(g,.27,c,0,.79,0,{roughness:.22,metalness:.1});drop.scale.set(.85,1.45,.85);moving(drop,"float");for(let i=0;i<Math.ceil(grade/2);i++){const r=ring(g,.29+i*.025,.018,0x9dddfa,0,.5+i*.21,0);r.rotation.z=.35+i*.45;moving(r,"orbit");}}
+function sand(g,c,grade){cyl(g,.30,.30,.07,palette.brass,0,.40,0,12);cyl(g,.28,.28,.07,palette.brass,0,1.13,0,12);cone(g,.22,.35,c,0,.58,0,12);cone(g,.22,.35,c,0,.95,0,12).rotation.z=Math.PI;for(const x of [-.27,.27])beam(g,[x,.4,0],[x,1.13,0],.025,palette.brass);if(grade>=3)moving(ring(g,.34,.024,c,0,.78,0),"orbit");}
+function guardian(g,c){cyl(g,.24,.31,.19,0xb28c68,0,.43,0,6);cube(g,.39,.38,.25,c,0,.76,0);orb(g,.19,0xd2ad81,0,1.12,0);for(const x of [-.26,.26])cube(g,.16,.42,.18,0xb28c68,x,.76,0);gem(g,.10,0x79cae7,0,.84,.17);}
+function web(g,c){spool(g,c,true);for(let i=0;i<6;i++){const a=i*Math.PI/3;beam(g,[0,.8,0],[.35*Math.cos(a),1.12,.35*Math.sin(a)],.012,c);}moving(ring(g,.35,.017,c,0,1.12,0),"orbit");}
+export function makeAtlasTower(t){const g=new THREE.Group(),stage=t.stage??0,grade=t.grade??Number(t.type.match(/-([2-6])$/)?.[1]??1),c=t.color??palette.gold,root=t.root??t.type.replace(/-[2-6]$/,""),family=stage?t.family:root,accent=t.accent??c;
+ plaque(g,stage>0,grade,stage);const core=new THREE.Group();g.add(core);
+ switch(family){
+ case "paper":book(core);if(grade>=3)for(let i=0;i<Math.floor(grade/2)-1;i++)quill(core,palette.paper,(i?1:-1)*.18,.6,0,i?.35:-.35).scale.setScalar(.65);break;
+ case "poison":bottle(core,c);if(grade>=3)for(const x of [-.22,.22])moving(orb(core,.085,c,x,1.03,0,{emissive:c,emissiveIntensity:.3}),"float");break;
+ case "wax":stamp(core,c);if(grade>=3)ring(core,.27,.022,palette.gold,0,.90,0,true);break;
+ case "thread":spool(core,c,grade>=3);break;
+ case "coal":coal(core,grade);break;
+ case "water":water(core,c,grade);break;
+ case "sand":sand(core,c,grade);break;
+ case "feather":cyl(core,.16,.25,.17,palette.ink,0,.42,0,8);for(let i=0;i<Math.ceil(grade/2);i++){const q=quill(core,c,(i===0?0:i===1?-.17:.17),.50,0,(i===0?-.14:i===1?.32:-.40));if(i)q.scale.setScalar(.68);}break;
+ case "crystal":crystal(core,0x85d7d9,true);gem(core,.09,accent,0,.63,0);break;
+ case "font":water(core,0x75bbdf,stage+2);for(const x of [-.23,.23])cyl(core,.055,.07,.46,palette.brass,x,.62,0,6);break;
+ case "lantern":lantern(core,0xf3a44f,true);break;
+ case "phoenix":bird(core);moving(gem(core,.17,0xf3a44f,0,.82,0,{emissive:0xf38b35,emissiveIntensity:.5}),"flame");break;
+ case "tide":water(core,0x91bc57,stage+2);break;
+ case "quill":bottle(core,0x91bc57,true);break;
+ case "web":web(core,c);break;
+ case "seal":stamp(core,c);ring(core,.23,.02,accent,0,1.1,0,true);break;
+ case "hourglass":sand(core,c,stage+2);break;
+ case "bird":bird(core);break;
+ case "book":book(core);if(stage>1)ring(core,.32,.02,accent,0,.87,0);break;
+ case "guardian":guardian(core,c);break;
+ case "kite":bird(core,true);break;
+ case "frost":quill(core,0x9dddfa,0,.45,0,-.1);for(const x of [-.2,.2])gem(core,.12,0xaee5ff,x,.72,0);break;
+ case "furnace":lantern(core,0x91bc57,false);coal(core,3);break;
+ default:gem(core,.30,c,0,.86,0);}
+ if(!stage){core.scale.set(1,.88+grade*.055,1);if(grade>=2)ring(g,.29,.012,c,0,.32+grade*.015,0);if(grade>=3)for(let i=0;i<grade-2;i++){const a=i*2.4;gem(g,.055,c,.29*Math.cos(a),.48,.29*Math.sin(a));}if(grade>=4)moving(ring(g,.32,.014,c,0,1.24,0),"orbit");if(grade>=5)for(const x of [-.23,.23])moving(gem(g,.07,c,x,1.42,0),"float");if(grade===6)moving(ring(g,.35,.019,palette.gold,0,1.53,0,true),"lens");}
+ else{for(let i=0;i<stage;i++){const a=i*2.4;moving(gem(g,.07+stage*.009,i%2?accent:c,.27*Math.cos(a),1.33+.08*i,.27*Math.sin(a)),"float");}if(stage>=2)moving(ring(g,.35,.019,accent,0,1.48,0),"orbit");if(stage>=3)moving(ring(g,.36,.022,c,0,1.62,0,true),"lens");if(stage===4){moving(ring(g,.41,.025,palette.gold,0,1.74,0),"orbit");for(let i=0;i<6;i++){const a=i*Math.PI/3;gem(g,.05,palette.gold,.37*Math.cos(a),1.74,.37*Math.sin(a));}}}
+ if(t.temp)cyl(g,.47,.47,.022,0x8eb8bd,0,.065,0,16);return g;}

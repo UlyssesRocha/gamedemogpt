@@ -30,11 +30,18 @@ feather:['#d6b9f0','<path d="M8 30L27 5Q11 2 9 14l5 1-6 6 5 1z" fill="currentCol
 "storm-loom":['#9bedf1','<path d="M5 7h26v24H5zM10 7v24M17 7v24M24 7v24" fill="currentColor" fill-opacity=".15"/><path d="M22 3L9 20h10l-5 14 15-19H18z" fill="currentColor"/>'],
 "keepers-atlas":['#a8e9b0','<path d="M18 3l14 6v12L18 33 4 21V9z" fill="currentColor" fill-opacity=".2"/><path d="M18 10l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" fill="currentColor"/>']
 };
+Object.assign(motifs,{
+ poison:['#91bc57','<path d="M14 4h8v9l9 15q-13 9-26 0l9-15z" fill="currentColor" fill-opacity=".25"/><path d="M9 24q9-5 18 0"/><circle cx="18" cy="20" r="2" fill="currentColor"/>'],
+ coal:['#de9858','<path d="M4 17l8-12 14 2 7 12-7 12-15-2z" fill="#343139"/><path d="M12 5l5 13 16 1M17 18l-6 11M17 18l9 13" stroke="#ff9c4e"/>'],
+ water:['#75b9ed','<path d="M18 3Q-3 26 11 31q7 4 14 0Q39 26 18 3z" fill="currentColor" fill-opacity=".4"/><path d="M8 24q10-6 20 0"/>'],
+ sand:['#d9b66c','<path d="M7 4h22M7 32h22M9 5q0 8 9 13-9 5-9 13M27 5q0 8-9 13 9 5 9 13"/><path d="M11 8h14l-7 8zM11 29l7-8 7 8z" fill="currentColor"/>'],
+ crystal:motifs.glass,font:motifs.compass,lantern:motifs["paper-lantern"],phoenix:motifs["skybound-scribe"],tide:['#91bc57','<path d="M4 16q8-10 16 0t12 0M4 23q8-10 16 0t12 0M4 30q8-10 16 0t12 0"/>'],quill:motifs.feather,web:['#75cdb0','<path d="M18 3l14 9v13l-14 8-14-8V12zM18 3v30M4 12l28 13M32 12L4 25M18 10l8 5v7l-8 5-8-5v-7z"/>'],seal:motifs["seal-press"],hourglass:['#d9b66c','<path d="M8 4h20M8 32h20M10 5l8 13-8 13M26 5l-8 13 8 13M12 10h12l-6 6z" fill="currentColor" fill-opacity=".3"/>'],bird:motifs["crane-fold"],book:motifs["eternal-codex"],guardian:motifs["folded-citadel"],kite:motifs["wind-kite"],frost:['#80cdf4','<path d="M18 3v30M5 10l26 16M5 26l26-16M12 7l6 6 6-6M12 29l6-6 6 6M5 17l8-2-2-8M31 19l-8 2 2 8"/>'],furnace:motifs.ember});
 export function towerIdentity(type,info){
   const stage=info?.stage??0;
-  const key=stage===4?type:info?.family??type;
-  const [color,shape]=motifs[key]??motifs[type]??motifs.paper;
-  const pips=stage===4?'<path d="M11 40l2-4 5 3 5-3 2 4z" fill="currentColor"/>':Array.from({length:stage},(_,i)=>'<path d="M'+(18+(i-(stage-1)/2)*7)+' 35l2.5 3-2.5 3-2.5-3z" fill="currentColor" stroke="none"/>').join("");
+  const key=info?.family??info?.root??type.replace(/-[2-6]$/,"");
+  const [defaultColor,shape]=motifs[key]??motifs[type]??motifs.paper;const color=info?.color!=null?"#"+info.color.toString(16).padStart(6,"0"):defaultColor;
+  const grade=info?.grade??Number(type.match(/-([2-6])$/)?.[1]??1);
+ const pips=stage===0?Array.from({length:6},(_,i)=>'<rect x="'+(2+i*5.5)+'" y="36" width="4.5" height="5" rx="1" fill="'+(i<grade?'#eacb79':'#524a3c')+'" stroke="none"/>').join(""):stage===4?'<path d="M11 40l2-4 5 3 5-3 2 4z" fill="currentColor"/>':Array.from({length:stage},(_,i)=>'<path d="M'+(18+(i-(stage-1)/2)*7)+' 35l2.5 3-2.5 3-2.5-3z" fill="currentColor" stroke="none"/>').join("");
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 43" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+pips+'</svg>';
   return {color,svg,stage,key};
 }

@@ -1,9 +1,9 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=52";
-import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=tabletop2";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas100";
+import { towerIdentity } from "./tower-identity.js?v=atlas100";
+import { AtlasScene } from "./scene.js?v=atlas100";
 import { mobIconSvg } from "./mob-icons.js?v=33";
-import { AtlasMinimap } from "./minimap.js?v=41";
-import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
+import { AtlasMinimap } from "./minimap.js?v=atlas100";
+import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
 import { CombatHud } from "./combat-hud.js?v=54";
 import { previewMob } from "./mob-inspection.js?v=54";
 import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=53";
@@ -11,7 +11,7 @@ import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statu
 const $=id=>document.getElementById(id);
 $("integrityIcon").append(statIcon("hp"));
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
-const effects={dart:"Direct attack",ink:"Ink damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
+const effects={dart:"Direct attack",ink:"Poison damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
 let game=createGame(),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
@@ -58,7 +58,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;$("inspectTag").style.color="";
   $("inspectDetail").replaceChildren(detail);$("inspectExtra").textContent=extra;
   $("inspector").classList.toggle("stat-compact-inspector",!!detail?.classList?.contains("tower-stat-strip"));
-  const result=chosenTowers().length===2?findRecipe(...chosenTowers().map(t=>t.type)):null;
+  const result=chosenTowers().length>=2?findRecipe(...chosenTowers().map(t=>t.type)):null;
   if(type&&result&&extra.startsWith("Bind →"))$("inspectExtra").replaceChildren(makeNode("span","","Bind → "),towerLabel(result.id));
   $("inspectIcon").replaceChildren(type?towerIcon(type):makeNode("span","",icon));
   $("inspectTitle").style.color=type?towerIdentity(type,elementInfo(type)).color:"";
@@ -108,10 +108,8 @@ function towerCard(type,cls="guide-ingredient",caption=""){
   const el=makeNode("div",cls);el.append(towerIcon(type),towerName(type));
   if(caption)el.append(makeNode("small","",caption));return el;
 }
-function equation(a,b,result,caption=""){
-  const row=makeNode("div","guide-chain visual-equation");
-  row.append(towerCard(a),makeNode("span","guide-operator","+"),towerCard(b),makeNode("span","guide-operator","→"),towerCard(result,"guide-result",caption));return row;
-}
+function equation(a,b,result,caption="",ingredients=[a,b]){const row=makeNode("div","guide-chain visual-equation");ingredients.forEach((type,i)=>{if(i)row.append(makeNode("span","guide-operator","+"));row.append(towerCard(type));});row.append(makeNode("span","guide-operator","→"),towerCard(result,"guide-result",caption));return row;}
+const recipeCaption=r=>r.refinement?"Refinement":r.stage===4?"Legendary":["","Construct","Advanced","Ascended"][r.stage];
 function ingredientCard(item,focus,temporary=false){
   const material=elementInfo(item.type);
   const card=makeNode("div","guide-ingredient "+(temporary?(item.placed?"owned":item.owned?"candidate":"missing"):item.status)+(focus===item.type?" focused":""));
@@ -123,7 +121,7 @@ function ingredientCard(item,focus,temporary=false){
 function openGuide(){
   const type=inspectedType;
   if(!type||!build())return;
-  const material=MATERIALS[type],craftedRecipe=RECIPES.find(r=>r.id===type);
+  const material=MATERIALS[type],craftedRecipe=ALL_BINDINGS.find(r=>r.id===type);
   if(!material&&!craftedRecipe)return;
   const name=material?.name||craftedRecipe.name;
   $("guideTitle").replaceChildren(towerLabel(type),makeNode("span","dialog-suffix"," · Combinations"));
@@ -142,7 +140,7 @@ function openGuide(){
     const row=makeNode("article","guide-recipe");
     row.append(makeNode("h3","","Made from"));
     const chain=makeNode("div","guide-chain");
-    [craftedRecipe.a,craftedRecipe.b].forEach((key,i)=>{
+    craftedRecipe.ingredients.forEach((key,i)=>{
       if(i)chain.append(makeNode("span","guide-operator","+"));
       const c=makeNode("div","guide-ingredient");
       c.append(towerIcon(key),towerName(key));
@@ -159,13 +157,13 @@ function openGuide(){
     const {recipe,ingredients,available,canBind,crafted}=entry;
     const row=makeNode("article","guide-recipe"+(canBind?" ready":""));
     const title=makeNode("div","guide-recipe-heading");
-    const heading=makeNode("h3","");heading.append(towerLabel(recipe.id),makeNode("small",""," · "+(recipe.stage===4?"Legendary":"Stage "+recipe.stage)));title.append(heading);
+    const heading=makeNode("h3","");heading.append(towerLabel(recipe.id),makeNode("small",""," · "+recipeCaption(recipe)));title.append(heading);
     const eligible=temporary?entry.temporaryAvailable:available;
-    const progress=canBind?"Ready to bind":temporary?ingredients.filter(i=>i.placed).length+"/2 new":available?"Owned · bind during building":entry.owned+"/2 retained";
+    const progress=canBind?"Ready to bind":temporary?ingredients.filter(i=>i.placed).length+"/"+ingredients.length+" new":available?"Owned · bind during building":entry.owned+"/"+ingredients.length+" retained";
     title.append(makeNode("span","guide-progress"+(eligible?" complete":""),progress));
     row.append(title);
     const chain=makeNode("div","guide-chain");
-    chain.append(ingredientCard(ingredients[0],type,temporary),makeNode("span","guide-operator","+"),ingredientCard(ingredients[1],type,temporary),makeNode("span","guide-operator","→"));
+    ingredients.forEach((ing,i)=>{if(i)chain.append(makeNode("span","guide-operator","+"));chain.append(ingredientCard(ing,type,temporary));});chain.append(makeNode("span","guide-operator","→"));
     const result=makeNode("div","guide-result"+(canBind?" unlocked":""));
     result.append(towerIcon(recipe.id),towerName(recipe.id),makeNode("small","",crafted?"Already crafted ×"+crafted:eligible?"Ingredients available":"Target tower"));
     chain.append(result);row.append(chain);
@@ -183,10 +181,7 @@ function openGuide(){
         const pool=bindingPool(game);
         const selected=game.inspectedTile&&pool.find(t=>at(t,game.inspectedTile.x,game.inspectedTile.z)&&t.type===type);
         const first=selected||pool.find(t=>t.type===type);
-        const other=recipe.a===type?recipe.b:recipe.a;
-        const second=pool.find(t=>t.type===other&&t.id!==first?.id);
-        if(!first||!second)return;
-        clearSelection();game.selectedTowers=[first.id,second.id];game.inspectedTile={x:first.x,z:first.z};
+        const option=first&&bindingOptions(game,first.id).find(o=>o.recipe.id===recipe.id);if(!option)return;clearSelection();game.selectedTowers=option.pieces.map(t=>t.id);game.inspectedTile={x:first.x,z:first.z};
         if(game.phase==="choose")game.selectedPlaced=first.id;
         $("guideDialog").close();scene.update(game);renderUI();
         toast("Ingredients selected. Press Bind.",recipe.id);
@@ -242,7 +237,7 @@ function renderInspector(){
     const tower=game.towers.find(t=>at(t,x,z));
     const removable=canDemolish(game,x,z);
     if(piece){
-      const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
+      const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
       const bindable=bindingOptions(game,piece.id).length>0;
       const mat=piece.crafted?piece:MATERIALS[piece.type];
       const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Press Bind to choose a partner, or tap another marked piece.":game.phase==="choose"?"No compatible new partner. Keep to start the wave.":"Placed this round · "+game.used.length+"/5 placed";
@@ -250,7 +245,7 @@ function renderInspector(){
     }
     if(tower){
       const select=chosenTowers();
-      const recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
+      const recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
       inspect(tower.name,bindableTowerIds(game).has(tower.id)?"Bindable":removable?"Older defender":"Defender",towerDetail(tower,true),
         recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(["place","ready"].includes(game.phase)?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
     }
@@ -357,7 +352,7 @@ function renderUI(){
   $("app").dataset.boss=String(isBossWave(game.wave));
   $("phase").textContent=(isBossWave(game.wave)?"Boss round · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase);
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
-  const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
+  const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
   const tile=game.inspectedTile;
   const options=select.length===1?bindingOptions(game,select[0].id):[];
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
@@ -430,11 +425,18 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
   minimapClock+=dt;if(minimapClock>=.08&&!$("minimap").hidden){minimapClock=0;updateMinimap();}
 });
 scene.attach(game);updateMinimap();
-$("recipes").replaceChildren(...RECIPES.map(r=>{
-  const div=document.createElement("div");div.className="recipe";
-  div.append(equation(r.a,r.b,r.id,r.stage===4?"Legendary":"Stage "+r.stage),makeNode("small","",effects[r.effect]),towerDetail(r));
-  return div;
-}));
+function renderAtlas(){const list=$("recipes");list.replaceChildren(makeNode("h3","","Materials · I–VI"));
+ const matrix=makeNode("div","");matrix.style.cssText="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px";
+ for(const [type,info] of Object.entries(MATERIALS)){const card=towerCard(type,"guide-ingredient",info.code);card.style.cssText="min-width:0;padding:4px";matrix.append(card);}
+ list.append(matrix,makeNode("p","","Refine two identical grades to advance one grade. Every recipe requires exact grades."));
+ const filter=makeNode("select","");filter.setAttribute("aria-label","Filter binding tier");
+ for(const [value,label] of [["all","All crafted recipes"],["1","Constructs"],["2","Advanced"],["3","Ascended"],["4","Legendary"],["refine","Refinements"]]){const o=makeNode("option","",label);o.value=value;filter.append(o);}
+ const target=makeNode("select","");target.setAttribute("aria-label","Explore legendary ancestry");for(const r of RECIPES.filter(r=>r.stage===4)){const o=makeNode("option","",r.name);o.value=r.id;target.append(o);}
+ const ancestry=makeNode("div","guide-recipe");
+ function branch(type){const r=RECIPES.find(x=>x.id===type);if(!r)return towerLabel(type);const d=makeNode("details","");d.open=true;const summary=makeNode("summary","");summary.append(towerLabel(type));d.append(summary);const children=makeNode("div","");children.style.cssText="border-left:1px solid #bba36a;margin-left:12px;padding-left:12px";r.ingredients.forEach((t,i)=>{if(i)children.append(makeNode("small",""," + "));children.append(branch(t));});d.append(children);return d;}
+ const showPath=()=>ancestry.replaceChildren(makeNode("h3","","Binding ancestry · all inputs required"),branch(target.value));target.onchange=showPath;showPath();list.append(target,ancestry,filter);const rows=makeNode("div","");list.append(rows);
+ const show=()=>{const recipes=filter.value==="refine"?REFINEMENTS:RECIPES.filter(r=>filter.value==="all"||r.stage===Number(filter.value));rows.replaceChildren(...recipes.map(r=>{const div=makeNode("div","recipe");div.append(equation(r.a,r.b,r.id,recipeCaption(r),r.ingredients),makeNode("small","",(r.abilities??[]).join(" · ")||"Direct attack"),towerDetail(r));return div;}));};filter.onchange=show;show();}
+renderAtlas();
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};
 $("destroy").onclick=()=>{
@@ -450,8 +452,8 @@ $("keep").onclick=()=>{
   const err=confirmKeeper(game,game.selectedPlaced);if(err){toast(err);return;}
   shownPhase=game.phase;clearSelection();scene.update(game);renderUI();
 };
-function executeBinding(sourceId,partnerId){
-  const err=combine(game,sourceId,partnerId);if(err){toast(err);return;}
+function executeBinding(...ids){
+  const err=combine(game,...ids);if(err){toast(err);return;}
   upcomingInspection=null;closeStatInfo();
   if(game.phase==="choose"){
     const result=game.placements.find(p=>p.id===game.selectedPlaced);
@@ -469,12 +471,12 @@ function openBindingOptions(source){
   if(!options.length){toast("No compatible partner in this phase.");return;}
   const name=source.name||elementInfo(source.type)?.name||source.type;
   $("bindTitle").replaceChildren(makeNode("span","","Bind "),towerLabel(source.type));
-  $("bindChoices").replaceChildren(...options.map(({partner,recipe})=>{
+  $("bindChoices").replaceChildren(...options.map(({partner,recipe,pieces})=>{
     const button=makeNode("button","bind-choice");
-    button.append(equation(source.type,partner.type,recipe.id,recipe.stage===4?"Legendary":"Stage "+recipe.stage),makeNode("small","","Partner tile "+(partner.x+1)+", "+(partner.z+1)),towerDetail(recipe));
+    button.append(equation(source.type,partner.type,recipe.id,recipeCaption(recipe),recipe.ingredients),makeNode("small","","Consumes "+pieces.slice(1).map(p=>elementInfo(p.type).name+" ("+(p.x+1)+", "+(p.z+1)+")").join(" · ")),towerDetail(recipe));
     button.onclick=()=>{
-      if(!bindingOptions(game,source.id).some(o=>o.partner.id===partner.id)){toast("This pair is no longer available.");$("bindDialog").close();renderUI();return;}
-      $("bindDialog").close();executeBinding(source.id,partner.id);
+      if(!bindingOptions(game,source.id).some(o=>o.recipe.id===recipe.id&&o.pieces.map(p=>p.id).join()===pieces.map(p=>p.id).join())){toast("This pair is no longer available.");$("bindDialog").close();renderUI();return;}
+      $("bindDialog").close();executeBinding(...pieces.map(p=>p.id));
     };
     return button;
   }));
@@ -482,7 +484,7 @@ function openBindingOptions(source){
 }
 $("combine").onclick=()=>{
   const selected=chosenTowers();
-  if(selected.length===2)executeBinding(selected[0].id,selected[1].id);
+  if(selected.length>=2)executeBinding(...selected.map(t=>t.id));
   else if(selected.length===1)openBindingOptions(selected[0]);
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
@@ -532,7 +534,7 @@ function renderProgression(){
     }
     columns.append(col);
   }
-  panel.append(columns,makeNode("p","","Material odds are per draw. Enemy percentages show the opening roster share or expected share in later chapters. Stage 3 and Legendary towers still require binding."));
+  panel.append(columns,makeNode("p","","Material odds are per draw. Enemy percentages show the opening roster share or expected share in later chapters. All crafted towers require binding."));
 }
 $("codexOpen").onclick=()=>{renderProgression();$("codexDialog").showModal();};
 $("menuOpen").onclick=()=>$("menuDialog").showModal();

@@ -7,16 +7,16 @@ import { makeWritingDesk } from "./desk-art.js?v=2";
 import { makeTileHighlights } from "./tile-highlights.js?v=1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
-import { towerIdentity } from "./tower-identity.js?v=17";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
+import { towerIdentity } from "./tower-identity.js?v=atlas100";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=atlas100";
 import { makeMob, animateMob } from "./mob-art.js?v=overhead1";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=49";
 import { MobInkTrails } from "./mob-ink-trails.js?v=40";
-import { makeAtlasTower } from "./tower-art.js?v=17";
+import { makeAtlasTower } from "./tower-art.js?v=atlas100";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=52";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=atlas100";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -46,7 +46,7 @@ function makeTower(t) {
 }
 function disposeChildren(g) {
   for(const child of [...g.children]) {
-    g.remove(child);child.traverse(o=>{if(o.isMesh||o.isLine){o.geometry?.dispose();o.userData.ownedTexture?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});
+    g.remove(child);child.traverse(o=>{if(o.isSprite&&o.userData.gradeLabel){o.material.map.dispose();o.material.dispose();}if(o.isMesh||o.isLine){o.geometry?.dispose();o.userData.ownedTexture?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});
   }
 }
 
@@ -297,7 +297,8 @@ export class AtlasScene {
         // The foundation is static and stays in this tower's logical tile.
         const foundation=makeTowerFoundation(mazeCells,game.walls,t.x,t.z);
         if(foundation.children.length)obj.add(foundation);
-        obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);this.towerObjects.set(t.id,obj);
+        if(!t.crafted){const canvas=document.createElement("canvas");canvas.width=64;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="#352b20";ctx.beginPath();ctx.arc(32,32,26,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d6b770";ctx.lineWidth=3;ctx.stroke();ctx.font="bold 35px sans-serif";ctx.fillStyle="#fff0bf";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(t.grade??1),32,33);const texture=new THREE.CanvasTexture(canvas);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));label.position.set(.32,.46,.30);label.scale.set(.29,.29,1);label.userData.gradeLabel=true;obj.add(label);}
+ obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);this.towerObjects.set(t.id,obj);
         if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj,foundation.children.length?.175:.075);
         this.objects.add(obj);
       }

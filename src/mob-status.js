@@ -21,6 +21,7 @@ export function applyMobStatus(enemy,id){
   return true;
 }
 export function towerStatusIds(tower){
+  if(tower.abilities)return tower.abilities.filter(id=>Object.hasOwn(MOB_STATUS,id));
   const ids=[];
   if(tower.effect==="slow")ids.push("slow");
   if(tower.effect==="ink")ids.push("corrosion");
@@ -31,7 +32,7 @@ export function towerStatusIds(tower){
   return ids;
 }
 export function applyTowerStatuses(enemy,tower){
-  for(const id of towerStatusIds(tower))applyMobStatus(enemy,id);
+  for(const id of towerStatusIds(tower)){if(id==="stun"&&tower.root==="wax"&&!tower.stage&&tower.hitCount%3!==0)continue;if(applyMobStatus(enemy,id)&&tower.abilities){const grade=tower.grade??1,stage=tower.stage??0;if(id==="burn"||id==="corrosion"){enemy.dotPower??={};enemy.dotPower[id]=Math.max(enemy.dotPower[id]??0,(id==="burn"?3:5)*[1,1.6,2.8,4.5,7,10][grade-1]*(1+stage*.8));}}}
 }
 function slowFactor(enemy){return enemy.boss?.75:.55;}
 export const MOB_ACCEL_SECONDS=3;
@@ -64,10 +65,10 @@ export function advanceMobStatuses(enemy,dt){
   for(const [id,spec] of Object.entries(MOB_STATUS)){
     const remaining=statusTime(enemy,id);
     if(!remaining)continue;
-    if(spec.dps)enemy.hp-=spec.dps*Math.min(dt,remaining);
+    if(spec.dps)enemy.hp-=(enemy.dotPower?.[id]??spec.dps)*Math.min(dt,remaining);
     const next=remaining-dt;
     if(next>1e-9)enemy.statuses[id]=next;
-    else delete enemy.statuses[id];
+    else {delete enemy.statuses[id];if(enemy.dotPower)delete enemy.dotPower[id];}
   }
   enemy.controlLock=Math.max(0,(enemy.controlLock??0)-dt);
   if(enemy.controlLock<1e-9)enemy.controlLock=0;

@@ -1,5 +1,5 @@
 import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=42";
-import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=40";
+import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=atlas100";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
 // Crossing layout inspired by the classic Gem TD waypoint geography.
@@ -13,70 +13,47 @@ export const STOPS = [
   { x: 8, z: 14, name: "V" },
   { x: 16, z: 16, name: "Exit" },
 ];
-export const MATERIALS = {
-  paper:   { name: "Paper",   color: 0xe9d9ad, damage: 12, range: 3.1, interval: .72, effect: "dart" },
-  ink:     { name: "Ink",     color: 0x7771b4, damage: 8,  range: 3.0, interval: 1.05, effect: "ink" },
-  ember:   { name: "Ember",   color: 0xf3a44f, damage: 14, range: 2.8, interval: 1.0, effect: "ember" },
-  wax:     { name: "Wax",     color: 0xb85358, damage: 8,  range: 2.7, interval: 1.0, effect: "slow" },
-  compass: { name: "Compass", color: 0xd6b36d, damage: 10, range: 3.7, interval: .86, effect: "chain" },
-  thread:  { name: "Thread",  color: 0x76b49b, damage: 8,  range: 2.9, interval: .75, effect: "dart" },
-  glass:   { name: "Glass",   color: 0x85d7d9, damage: 18, range: 3.3, interval: 1.25, effect: "dart" },
-  feather: { name: "Feather", color: 0xc5a5dc, damage: 7, range: 3.2, interval: .42, effect: "dart" },
+const ROOTS={
+ paper:["Paper","P",0xe9d9ad,12,3.2,.8,"dart",""],
+ poison:["Poison","V",0x91bc57,6,3,.95,"ink","corrosion"],
+ wax:["Wax","X",0xc45f69,7,2.8,1.1,"dart","stun"],
+ thread:["Thread","T",0x429b88,6,3.1,.9,"dart","link"],
+ coal:["Coal","C",0xc17d48,14,2.8,1.1,"ember","burn,splash"],
+ water:["Water","W",0x549ed8,7,3.2,1,"slow","slow"],
+ sand:["Sand","S",0xc9a45b,8,3,.95,"dart","erosion"],
+ feather:["Feather","F",0xb29bd6,6,3.5,.38,"dart",""]
 };
-// Prototype recipe graph: 13 families × 3 stages, plus 8 legendary pair recipes.
-// Stages and stats are provisional; only basic materials are rolled.
-export const RECIPES = [
-  ["paper","ink","Quill Stand","ink",19,3.6,0.85,1,"quill-stand"],
-  ["quill-stand","thread","Glyph Printer","ink",32,3.95,0.78,2,"quill-stand"],
-  ["glyph-printer","glass","Calligraphy Cannon","ink",53,4.35,0.71,3,"quill-stand"],
-  ["paper","ember","Paper Lantern","ember",24,3.1,1,1,"paper-lantern"],
-  ["paper-lantern","compass","Beacon Tower","ember",41,3.45,0.92,2,"paper-lantern"],
-  ["beacon-tower","glass","Dawn Archive","ember",67,3.85,0.84,3,"paper-lantern"],
-  ["paper","wax","Seal Press","slow",14,3.5,0.95,1,"seal-press"],
-  ["seal-press","thread","Bastion Crest","slow",24,3.85,0.87,2,"seal-press"],
-  ["bastion-crest","compass","Royal Bulwark","slow",39,4.25,0.8,3,"seal-press"],
-  ["paper","feather","Crane Fold","dart",17,3.7,0.48,1,"crane-fold"],
-  ["crane-fold","compass","Whisper Crane","dart",29,4.05,0.44,2,"crane-fold"],
-  ["whisper-crane","feather","Thousand-Wing Guardian","dart",48,4.45,0.4,3,"crane-fold"],
-  ["paper","compass","Map Marker","chain",20,4,0.88,1,"map-marker"],
-  ["map-marker","glass","Survey Engine","chain",34,4.35,0.81,2,"map-marker"],
-  ["survey-engine","ink","Grand Atlas Engine","chain",56,4.75,0.74,3,"map-marker"],
-  ["wax","thread","Binding Spool","slow",18,3.1,0.7,1,"binding-spool"],
-  ["binding-spool","paper","Stitch Net","slow",31,3.45,0.64,2,"binding-spool"],
-  ["stitch-net","feather","Living Tapestry","slow",50,3.85,0.59,3,"binding-spool"],
-  ["ember","glass","Light Lens","ember",32,3.8,1.15,1,"light-lens"],
-  ["light-lens","paper","Prism Lantern","ember",54,4.15,1.06,2,"light-lens"],
-  ["prism-lantern","compass","Sevenfold Prism","ember",90,4.55,0.97,3,"light-lens"],
-  ["ink","compass","Tracing Needle","chain",18,4.2,0.65,1,"tracing-needle"],
-  ["tracing-needle","feather","Wayfinder Quill","chain",31,4.55,0.6,2,"tracing-needle"],
-  ["wayfinder-quill","glass","Constellation Array","chain",50,4.95,0.55,3,"tracing-needle"],
-  ["ink","wax","Black Seal","ink",19,3.2,0.75,1,"black-seal"],
-  ["black-seal","thread","Binding Sigil","ink",32,3.55,0.69,2,"black-seal"],
-  ["binding-sigil","paper","Redaction Press","ink",53,3.95,0.63,3,"black-seal"],
-  ["ink","ember","Cinder Script","ember",23,3.3,0.82,1,"cinder-script"],
-  ["cinder-script","paper","Burning Manuscript","ember",39,3.65,0.75,2,"cinder-script"],
-  ["burning-manuscript","glass","Inferno Palimpsest","ember",64,4.05,0.69,3,"cinder-script"],
-  ["feather","thread","Wind Kite","dart",16,4.1,0.45,1,"wind-kite"],
-  ["wind-kite","compass","Gale Fan","dart",27,4.45,0.41,2,"wind-kite"],
-  ["gale-fan","paper","Paper Tempest","dart",45,4.85,0.38,3,"wind-kite"],
-  ["ink","glass","Ink Mirror","ink",23,3.5,0.85,1,"ink-mirror"],
-  ["ink-mirror","wax","Reflection Plate","ink",39,3.85,0.78,2,"ink-mirror"],
-  ["reflection-plate","compass","Nightglass Observatory","ink",64,4.25,0.71,3,"ink-mirror"],
-  ["thread","glass","String Prism","chain",24,3.6,0.82,1,"string-prism"],
-  ["string-prism","ember","Resonance Bell","chain",41,3.95,0.75,2,"string-prism"],
-  ["resonance-bell","wax","Crystal Loom","chain",67,4.35,0.69,3,"string-prism"],
-  ["calligraphy-cannon","dawn-archive","Eternal Codex","ink",134,4.8,0.64,4,"legendary"],
-  ["royal-bulwark","living-tapestry","Folded Citadel","slow",100,4.7,0.53,4,"legendary"],
-  ["thousand-wing-guardian","constellation-array","Skybound Scribe","dart",110,5.4,0.36,4,"legendary"],
-  ["grand-atlas-engine","constellation-array","Meridian Engine","chain",119,5.4,0.5,4,"legendary"],
-  ["inferno-palimpsest","sevenfold-prism","Solar Palimpsest","ember",172,5,0.62,4,"legendary"],
-  ["redaction-press","nightglass-observatory","Erasure Engine","ink",131,4.7,0.57,4,"legendary"],
-  ["paper-tempest","crystal-loom","Storm Loom","chain",125,5.3,0.34,4,"legendary"],
-  ["living-tapestry","grand-atlas-engine","Keeper's Atlas","slow",119,5.2,0.53,4,"legendary"],
-].map(([a,b,name,effect,damage,range,interval,stage,family])=>({
-  a,b,id:name.toLowerCase().replaceAll("'","").replaceAll(" ","-"),name,effect,damage,range,interval,stage,family
-}));
-export const elementInfo = type => MATERIALS[type] ?? RECIPES.find(r=>r.id===type);
+export const GRADES=["I","II","III","IV","V","VI"];
+export const gradeType=(root,g)=>g===1?root:root+"-"+g;
+export const MATERIALS=Object.fromEntries(Object.entries(ROOTS).flatMap(([root,[name,code,color,damage,range,interval,effect,ability]])=>GRADES.map((roman,i)=>[gradeType(root,i+1),{root,grade:i+1,stage:0,code:code+(i+1),name:name+" "+roman,color,damage:Math.round(damage*[1,1.8,3.1,5.1,8,13][i]),range:range+(root==="feather"?i*.14:0),interval,effect,abilities:ability.split(",").filter(Boolean)}]))));
+const slug=n=>n.toLowerCase().replaceAll("'","").replaceAll(" ","-");
+const decode=s=>/^[PVXTCWSF][1-6]$/.test(s)?gradeType(Object.keys(ROOTS).find(k=>ROOTS[k][1]===s[0]),Number(s[1])):slug(s);
+const rows=[
+["Glass Prism","C1,S1","coal","beam","crystal"],["Steam Geyser","C1,W1","water","splash,slow","font"],["Paper Lantern","C1,P1","coal","burn","lantern"],["Phoenix Fold","C2,F2","feather","burn","phoenix"],
+["Venom Tide","V1,W1","poison","corrosion,slow","tide"],["Venom Quill","V1,F1","poison","corrosion","quill"],["Viper Web","V1,T1","thread","corrosion,link","web"],["Cursed Seal","V2,X1","wax","corrosion,stun","seal"],
+["Sandstorm","S1,F1","sand","erosion,splash","hourglass"],["Crane Fold","P1,F1","feather","","bird"],["Seal Press","P1,X1","wax","stun","seal"],["Living Manuscript","P2,T1","paper","link","book"],
+["Clay Sentinel","W1,S1","sand","splash","guardian"],["Wind Kite","F1,T1","feather","","kite"],["Frost Quill","W2,F2","water","freeze","frost"],["Toxic Furnace","C2,V2","coal","burn,corrosion","furnace"],
+["Sevenfold Prism","Glass Prism,S3,P2","coal","beam,chain","crystal"],["Pressure Font","Steam Geyser,W3","water","splash,slow","font"],["Beacon Lantern","Paper Lantern,X2,C3","coal","burn,splash","lantern"],["Solar Phoenix","Phoenix Fold,C3","feather","burn,splash","phoenix"],
+["Venom Delta","Venom Tide,V3,S2","poison","corrosion,splash","tide"],["Plague Quill","Venom Quill,F3","poison","corrosion,chain","quill"],["Serpent Loom","Viper Web,T3,X2","thread","corrosion,link,stun","web"],["Hex Press","Cursed Seal,P3","wax","corrosion,stun,erosion","seal"],
+["Dune Tempest","Sandstorm,S3,F2","sand","erosion,splash","hourglass"],["Whisper Crane","Crane Fold,F3,P2","feather","","bird"],["Bastion Crest","Seal Press,X3","wax","stun","seal"],["Glyph Loom","Living Manuscript,T3,P2","paper","link,aura","book"],
+["Terracotta Guardian","Clay Sentinel,C3","sand","splash","guardian"],["Gale Kite","Wind Kite,F3,T2","feather","chain","kite"],["Winter Quill","Frost Quill,W3","water","freeze,splash","frost"],["Miasma Furnace","Toxic Furnace,V3,C2","coal","burn,corrosion,splash","furnace"],
+["Dawn Archive","Sevenfold Prism,Beacon Lantern","coal","beam,burn,chain","crystal"],["Sunwing Guardian","Solar Phoenix,Gale Kite","feather","burn,chain","phoenix"],["Drowned Manuscript","Venom Delta,Glyph Loom","paper","corrosion,link,aura","book"],["Widow's Scripture","Plague Quill,Serpent Loom","poison","corrosion,chain,link,stun","web"],
+["Royal Bulwark","Bastion Crest,Terracotta Guardian","wax","stun,splash","guardian"],["Whiteout","Winter Quill,Dune Tempest","water","freeze,erosion,splash","frost"],["Storm Loom","Gale Kite,Serpent Loom","thread","chain,link","web"],["Black Testament","Hex Press,Miasma Furnace","poison","corrosion,burn,erosion","furnace"],
+["Thousand-Wing Guardian","Whisper Crane,Sevenfold Prism","feather","beam,chain","bird"],["Sands of Eternity","Dune Tempest,Pressure Font","sand","slow,erosion,splash","hourglass"],["Living Tapestry","Glyph Loom,Bastion Crest","paper","link,aura,stun","book"],["Caldera Engine","Pressure Font,Miasma Furnace","coal","burn,corrosion,splash","font"],
+["Eternal Codex","Living Tapestry,Drowned Manuscript,P6","paper","link,aura,chain","book"],["Venom Testament","Black Testament,Widow's Scripture,V6","poison","corrosion,chain,splash","furnace"],["Keeper's Atlas","Royal Bulwark,X6,T5","wax","stun,erosion,splash","guardian"],["Storm of Leaves","Sunwing Guardian,Storm Loom,T6","thread","link,chain,burn","web"],
+["Solar Palimpsest","Dawn Archive,Caldera Engine,C6","coal","beam,burn,splash","crystal"],["Frozen Meridian","Whiteout,W6,F5","water","freeze,slow,splash","frost"],["Chronicle of Dust","Sands of Eternity,S6,W5","sand","erosion,slow,splash","hourglass"],["Skybound Scribe","Thousand-Wing Guardian,F6,P5","feather","beam,chain","bird"]];
+const known={...MATERIALS};
+export const RECIPES=rows.map(([name,input,root,ability,family],i)=>{
+ const ingredients=input.split(",").map(decode),parents=ingredients.map(t=>known[t]),stage=i<16?1:i<32?2:i<44?3:4,abilities=ability.split(",").filter(Boolean);
+ if(parents.some(p=>!p))throw Error("Unknown ingredient "+name);
+ const interval=ROOTS[root][4]*(stage===4?.85:1),utility=abilities.filter(a=>["slow","freeze","stun","link","aura","erosion"].includes(a)).length;
+ const damage=Math.max(1,Math.round(parents.reduce((s,p)=>s+p.damage/p.interval,0)*interval*Math.max(.55,.92-.08*utility)));
+ const effect=abilities.includes("chain")?"chain":abilities.includes("burn")?"ember":abilities.includes("corrosion")?"ink":abilities.includes("slow")?"slow":"dart";
+ const r={id:slug(name),name,ingredients,a:ingredients[0],b:ingredients[1],root,stage,family,abilities,interval,damage,range:Math.min(5.4,Math.max(...parents.map(p=>p.range))+.15),effect,color:ROOTS[root][2],crafted:true,accent:parents[1].color};known[r.id]=r;return r;
+});
+export const REFINEMENTS=Object.keys(ROOTS).flatMap(root=>[1,2,3,4,5].map(g=>{const a=gradeType(root,g),id=gradeType(root,g+1);return {...MATERIALS[id],id,a,b:a,ingredients:[a,a],refinement:true};}));
+export const ALL_BINDINGS=[...REFINEMENTS,...RECIPES];
+export const elementInfo=type=>known[type];
 export const keyOf = (x, z) => x + "," + z;
 // Count each occurrence in the ordered route (waypoint joins are already deduplicated).
 export function routePassCounts(route) {
@@ -212,26 +189,11 @@ function weightedIndex(weights,rng){
   for(let i=0;i<weights.length;i++){if(weights[i]>0&&n<weights[i])return i;n-=weights[i];}
   return weights.findLastIndex(v=>v>0);
 }
-export const MATERIAL_TIERS=[
-  {id:"common",name:"Common",types:["paper","ink","wax"]},
-  {id:"refined",name:"Refined",types:["ember","thread","feather"]},
-  {id:"rare",name:"Rare",types:["compass","glass"]},
-  {id:"relic",name:"Relic · Stage 1",types:RECIPES.filter(r=>r.stage===1).map(r=>r.id)},
-  {id:"exalted",name:"Exalted · Stage 2",types:RECIPES.filter(r=>r.stage===2).map(r=>r.id)}
-];
-const DRAW_CURVE=[
-  [1,60,30,10,0,0],[5,48,35,17,0,0],[10,35,32,25,8,0],
-  [14,30,30,27,13,0],[20,25,27,28,15,5],[30,20,25,25,22,8]
-];
-export function materialOdds(wave){
-  const weights=progressionWeights(wave,DRAW_CURVE);return MATERIAL_TIERS.map((tier,i)=>({...tier,chance:weights[i]}));
-}
+export const MATERIAL_TIERS=GRADES.map((n,i)=>({id:"grade-"+(i+1),name:"Grade "+n,types:Object.keys(ROOTS).map(root=>gradeType(root,i+1))}));
+const DRAW_CURVE=[[1,100,0,0,0,0,0],[5,75,25,0,0,0,0],[10,50,35,15,0,0,0],[20,28,28,25,14,5,0],[30,18,20,24,20,13,5],[40,12,15,20,23,20,10]];
+export function materialOdds(wave){const w=progressionWeights(wave,DRAW_CURVE);return MATERIAL_TIERS.map((t,i)=>({...t,chance:w[i]}));}
 export function materialTier(type){return MATERIAL_TIERS.find(t=>t.types.includes(type));}
-export function drawMaterial(wave,rng=Math.random){
-  const tier=MATERIAL_TIERS[weightedIndex(progressionWeights(wave,DRAW_CURVE),rng)];
-  return tier.types[Math.max(0,Math.min(tier.types.length-1,Math.floor(rng()*tier.types.length)))];
-}
-
+export function drawMaterial(wave,rng=Math.random){const t=MATERIAL_TIERS[weightedIndex(progressionWeights(wave,DRAW_CURVE),rng)];return t.types[Math.max(0,Math.min(t.types.length-1,Math.floor(rng()*t.types.length)))];}
 let nextId=0;
 function newHand(game, rng) {
   game.waveFrontier=-1;
@@ -264,8 +226,7 @@ export function placeElement(game, x, z, handIndex) {
   const route=calculateRoute(game,keyOf(x,z));
   if (!route) return "That placement blocks a required checkpoint route.";
   const type=game.hand[handIndex],info=elementInfo(type);
-  const piece={id:++nextId,x,z,type};
-  if(info.stage)Object.assign(piece,{...info,id:piece.id,color:0xe4c67d,crafted:true,grade:1,cooldown:0});
+  const piece={...info,id:++nextId,x,z,type,cooldown:0};
   game.placements.push(piece);
   game.used.push(handIndex);
   game.route=route;
@@ -285,7 +246,7 @@ export function keepElement(game, pieceId) {
   for (const piece of game.placements) {
     if (piece.id===chosen.id) {
       const base=piece.crafted?piece:MATERIALS[piece.type];
-      game.towers.push({...piece, ...base, name:base.name, cooldown:0, grade:1});
+      game.towers.push({...base,...piece,name:base.name,cooldown:0});
     } else game.walls.add(keyOf(piece.x,piece.z));
   }
   game.placements=[];
@@ -317,96 +278,26 @@ export function demolishTile(game,x,z) {
   game.message=(oldTower?oldTower.name:"Paper barrier")+" removed.";
   return null;
 }
-// Contextual guide distinguishes temporary pairs from retained defender pairs.
-export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained") {
-  return RECIPES.filter(r=>r.a===type||r.b===type).map(recipe=>{
-    const ingredients=[recipe.a,recipe.b].map(material=>{
-      const owned=game.towers.filter(t=>t.type===material).length;
-      const placed=game.placements.filter(t=>t.type===material).length;
-      // Unplaced draws are deliberately secret, including in the crafting guide.
-      return {type:material,owned,placed,drawn:0,status:owned?"owned":placed?"candidate":"missing"};
-    });
-    const owned=ingredients.filter(i=>i.owned>0).length;
-    const available=owned===ingredients.length;
-    const temporaryAvailable=ingredients.every(i=>i.placed>0);
-    const canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
-    return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};
-  }).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);
-}
-export function findRecipe(a,b) {
-  return RECIPES.find(r => (r.a===a && r.b===b)||(r.a===b && r.b===a)) ?? null;
-}
-// Binding pools are intentionally separate: new placements in choose, retained towers in ready.
-export function bindingPool(game) {
-  return game.phase==="choose"?game.placements:["place","ready"].includes(game.phase)?game.towers:[];
-}
-export function bindableTowerIds(game) {
-  const ids=new Set();
-  const byType=new Map();
-  for(const tower of bindingPool(game)){
-    if(!byType.has(tower.type))byType.set(tower.type,[]);
-    byType.get(tower.type).push(tower.id);
-  }
-  for(const r of RECIPES){
-    const a=byType.get(r.a),b=byType.get(r.b);
-    if(!a?.length||!b?.length||(r.a===r.b&&a.length<2))continue;
-    for(const id of a)ids.add(id);
-    for(const id of b)ids.add(id);
-  }
-  return ids;
-}
-// Board hints are selection-aware; keep the full eligibility set for the codex.
-export function bindingOptions(game,sourceId) {
-  const pool=bindingPool(game);
-  const source=pool.find(t=>t.id===sourceId);
-  if(!source)return [];
-  return pool.filter(t=>t.id!==sourceId).flatMap(partner=>{
-    const recipe=findRecipe(source.type,partner.type);
-    return recipe?[{source,partner,recipe}]:[];
-  });
-}
-export function bindingMarkerIds(game) {
-  const pool=bindingPool(game);
-  const selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean);
-  if(selected.length===0)return bindableTowerIds(game);
-  const first=selected[0];
-  if(selected.length>=2){
-    const second=selected[1];
-    return first.id!==second.id&&findRecipe(first.type,second.type)
-      ?new Set([first.id,second.id]):new Set();
-  }
-  const partners=bindingOptions(game,first.id).map(option=>option.partner);
-  return partners.length?new Set([first.id,...partners.map(t=>t.id)]):new Set();
-}
-export function combine(game,idA,idB) {
-  if (!["place","choose","ready"].includes(game.phase)) return "Binding is available only during building.";
-  const pool=bindingPool(game);
-  const a=pool.find(t=>t.id===idA), b=pool.find(t=>t.id===idB);
-  if (!a||!b||a.id===b.id) return game.phase==="choose"?"Select two different new temporary elements only.":"Select two different retained defenders.";
-  const recipe=findRecipe(a.type,b.type);
-  if (!recipe) return "No two-element recipe exists for this pair yet.";
-  const result={id:++nextId,x:a.x,z:a.z,type:recipe.id,name:recipe.name,color:0xe4c67d,
-    damage:recipe.damage,range:recipe.range,interval:recipe.interval,effect:recipe.effect,cooldown:0,grade:1,crafted:true,stage:recipe.stage,family:recipe.family};
-  if(game.phase==="choose"){
-    game.placements=game.placements.filter(t=>t.id!==idA&&t.id!==idB);
-    game.placements.push(result);
-    game.walls.add(keyOf(b.x,b.z));
-    game.selectedTowers=[result.id];game.selectedPlaced=result.id;
-    game.route=calculateRoute(game);
-    game.message="Upgraded to "+recipe.name+"! Keep it or choose another new element.";
-    return null;
-  }
-  game.towers=game.towers.filter(t=>t.id!==idA && t.id!==idB);
-  game.walls.add(keyOf(b.x,b.z));
-  // The result and its consumed tile are new this round.
-  game.olderTiles.delete(keyOf(a.x,a.z));
-  game.olderTiles.delete(keyOf(b.x,b.z));
-  game.towers.push(result);
-  game.selectedTowers=[result.id];
-  game.route=calculateRoute(game);
-  game.message="Crafted "+recipe.name+"! The second tile is now a paper barrier.";
-  return null;
-}
+export function bindingPool(game){return game.phase==="choose"?game.placements:["place","ready"].includes(game.phase)?game.towers:[];}
+function match(recipe,pool,required=[]){const remaining=[...recipe.ingredients],used=[];
+ for(const t of required){const i=remaining.indexOf(t.type);if(i<0||used.some(x=>x.id===t.id))return null;remaining.splice(i,1);used.push(t);}
+ for(const type of remaining){const t=pool.find(x=>x.type===type&&!used.some(y=>y.id===x.id));if(!t)return null;used.push(t);}return used;}
+export function findRecipe(...types){return ALL_BINDINGS.find(r=>r.ingredients.length===types.length&&r.ingredients.slice().sort().join("|")===types.slice().sort().join("|"))??null;}
+export function bindingOptions(game,sourceId){const pool=bindingPool(game),source=pool.find(t=>t.id===sourceId);if(!source)return [];
+ return ALL_BINDINGS.filter(r=>r.ingredients.includes(source.type)).flatMap(recipe=>{const options=pool.filter(t=>t.id!==sourceId).flatMap(partner=>{const pieces=match(recipe,pool,[source,partner]);return pieces?[{source,partner,recipe,pieces}]:[]});return recipe.ingredients.length===2?options:options.slice(0,1);});}
+export function bindableTowerIds(game){const pool=bindingPool(game);return new Set(pool.filter(t=>ALL_BINDINGS.some(r=>r.ingredients.includes(t.type)&&match(r,pool,[t]))).map(t=>t.id));}
+export function bindingMarkerIds(game){const pool=bindingPool(game),s=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean);if(!s.length)return bindableTowerIds(game);if(s.length>1)return findRecipe(...s.map(t=>t.type))?new Set(s.map(t=>t.id)):new Set();return new Set(bindingOptions(game,s[0].id).flatMap(o=>o.pieces.map(t=>t.id)));}
+export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained"){return ALL_BINDINGS.filter(r=>r.ingredients.includes(type)).map(recipe=>{
+ const counts=new Map(),ingredients=recipe.ingredients.map(type=>{const nth=(counts.get(type)??0)+1;counts.set(type,nth);const owned=Number(game.towers.filter(t=>t.type===type).length>=nth),placed=Number(game.placements.filter(t=>t.type===type).length>=nth);return {type,owned,placed,drawn:0,status:owned?"owned":placed?"candidate":"missing"};});
+ const owned=ingredients.filter(i=>i.owned).length,available=owned===ingredients.length,temporaryAvailable=ingredients.every(i=>i.placed),canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
+ return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};}).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);}
+export function combine(game,...ids){if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
+ const pool=bindingPool(game),pieces=ids.map(id=>pool.find(t=>t.id===id));if(pieces.some(t=>!t)||new Set(ids).size!==ids.length||ids.length<2)return "Select distinct pieces from the same binding pool.";
+ const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe)return "No exact-grade recipe exists for these ingredients.";
+ const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
+ const field=game.phase==="choose"?"placements":"towers";game[field]=game[field].filter(t=>!ids.includes(t.id));game[field].push(result);
+ for(const t of consumed)game.walls.add(keyOf(t.x,t.z));if(field==="towers")for(const t of pieces)game.olderTiles.delete(keyOf(t.x,t.z));
+ game.selectedTowers=[result.id];if(field==="placements")game.selectedPlaced=result.id;game.route=calculateRoute(game);game.message=(recipe.refinement?"Refined ":"Crafted ")+recipe.name+"!";return null;}
 // Stronger waves reward repeated route coverage and staged crafting.
 export function normalWaveStats(wave) {
   // Increase by one per chapter; reach the cap before the chapter 10 boss.
@@ -452,31 +343,9 @@ export function confirmKeeper(game,id){
 }
 // Each active recipe gets a shared colour and letter. Multiple distinct recipes
 // or multiple legal partners get a magenta marker with all relevant letters.
-export function bindingMarkerGroups(game){
-  const pool=bindingPool(game),visible=bindingMarkerIds(game);
-  const selected=(game.selectedTowers??[]).filter(id=>pool.some(t=>t.id===id));
-  const pairs=[];
-  for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
-    const a=pool[i],b=pool[j];
-    if(!visible.has(a.id)||!visible.has(b.id))continue;
-    if(selected.length===1&&!selected.includes(a.id)&&!selected.includes(b.id))continue;
-    const recipe=findRecipe(a.type,b.type);if(recipe)pairs.push({a,b,recipe});
-  }
-  const palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff","#e7e36d","#e8a4c7"];
-  const recipes=[...new Set(pairs.map(p=>p.recipe.id))].sort();
-  const groups=new Map();
-  pairs.forEach(({a,b,recipe})=>{
-    const i=recipes.indexOf(recipe.id),code=String.fromCharCode(65+i%26)+(i>=26?String(Math.floor(i/26)+1):"");
-    for(const tower of [a,b]){
-      if(!groups.has(tower.id))groups.set(tower.id,{recipes:new Map(),partners:0});
-      const g=groups.get(tower.id);g.partners++;g.recipes.set(recipe.id,{code,color:palette[i%palette.length]});
-    }
-  });
-  return new Map([...groups].map(([id,g])=>{
-    const entries=[...g.recipes.values()].sort((a,b)=>a.code.localeCompare(b.code)),multi=g.partners>1;
-    return [id,{color:multi?"#f47fe8":entries[0].color,codes:entries.map(e=>e.code),multi,partners:g.partners}];
-  }));
-}
+export function bindingMarkerGroups(game){const pool=bindingPool(game),visible=bindingMarkerIds(game),selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean),palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff"],groups=new Map();
+ ALL_BINDINGS.forEach((r,i)=>{for(const t of pool){if(!visible.has(t.id)||!r.ingredients.includes(t.type))continue;const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;const g=groups.get(t.id)??[];g.push({color:palette[i%palette.length],code:String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26)+1:"")});groups.set(t.id,g);}});
+ return new Map([...groups].map(([id,g])=>[id,{color:g.length>1?"#f47fe8":g[0].color,codes:g.map(x=>x.code),multi:g.length>1,partners:g.length}]));}
 export function beginNextWave(game,rng=Math.random) {
   game.wave++;
   newHand(game,rng);
@@ -604,7 +473,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     spawnEnemy(game);
   }
   for(const enemy of game.enemies) {
-    const distance=advanceMobStatuses(enemy,dt);
+    enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt);
     if(enemy.hp<=0)continue;
     enemy.progress+=distance;
     // Remember the furthest live creature even if it dies or exits later this tick.
@@ -620,10 +489,16 @@ export function stepCombat(game,dt,rng=Math.random) {
     const targets=game.enemies.filter(e=>e.hp>0&&!e.escaped && inAttackRange(tower,e.x,e.z))
       .sort((a,b)=>b.progress-a.progress);
     if(!targets.length) continue;
-    const e=targets[0];e.hp-=tower.damage;
-    applyTowerStatuses(e,tower);
+    const e=targets[0],ab=tower.abilities??[],grade=tower.grade??1,stage=tower.stage??0;
+ const aura=game.towers.some(t=>t.id!==tower.id&&t.abilities?.includes("aura")&&Math.hypot(t.x-tower.x,t.z-tower.z)<=2.5);
+ const hit=tower.damage*(1+(e.erosion??0));e.hp-=hit;
+ if(ab.includes("erosion")){e.erosion=Math.min(.4,.15+grade*.035+stage*.04);e.erosionTime=2.5;}
+ if(ab.includes("link")){e.linkTime=2.5;e.linkShare=Math.min(.4,.16+grade*.035+stage*.04);}
+ if(e.linkTime>0)for(const linked of targets.filter(x=>x!==e&&x.linkTime>0).slice(0,2))linked.hp-=hit*(e.linkShare??.2);
+ if(ab.includes("splash"))for(const near of game.enemies.filter(x=>x!==e&&x.hp>0&&!x.escaped&&Math.hypot(x.x-e.x,x.z-e.z)<=1.15))near.hp-=hit*Math.min(.65,.3+grade*.04+stage*.05);
+ tower.hitCount=(tower.hitCount??0)+1;applyTowerStatuses(e,tower);
     let secondary=null;
-    if(tower.effect==="chain") {
+    if(tower.effect==="chain"||tower.abilities?.includes("beam")) {
       const second=targets[1];
       if(second){
         second.hp-=Math.round(tower.damage*.58);
@@ -632,9 +507,9 @@ export function stepCombat(game,dt,rng=Math.random) {
     }
     // Render events carry the exact targets and visual identity; damage timing is unchanged.
     game.shots.push({from:{x:tower.x,z:tower.z},to:{x:e.x,z:e.z},targetId:e.id,
-      towerId:tower.id,towerType:tower.type,family:tower.family,stage:tower.stage??0,
+      towerId:tower.id,towerType:tower.root??tower.type,family:tower.family,stage:tower.stage??0,abilities:tower.abilities,grade:tower.grade,
       effect:tower.effect,color:tower.color,secondary,ttl:.16});
-    tower.cooldown=tower.interval;
+    tower.cooldown=tower.interval*(aura?.88:1);
   }
   for(const shot of game.shots) shot.ttl-=dt;
   game.shots=game.shots.filter(s=>s.ttl>0);

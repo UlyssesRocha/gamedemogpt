@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attackProfile, projectilePoint } from "./combat-motion.js?v=13";
+import { attackProfile, projectilePoint } from "./combat-motion.js?v=atlas100";
 const up=new THREE.Vector3(0,1,0);
 const point=(p,y)=>({x:p.x-8,y,z:p.z-8});
 const vector=p=>new THREE.Vector3(p.x,p.y,p.z);

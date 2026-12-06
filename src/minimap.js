@@ -1,7 +1,7 @@
 import {corruptionFraction,corruptionAt} from "./corruption-rules.js?v=41";
-import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=41";
+import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=atlas100";
 import { INK_COLOR, inkOpacity } from "./heat-palette.js?v=30";
-import { towerIdentity } from "./tower-identity.js?v=17";
+import { towerIdentity } from "./tower-identity.js?v=atlas100";
 
 const CELL=16, PIXELS=SIZE*CELL;
 const centre=n=>(n+.5)*CELL;
@@ -80,7 +80,7 @@ export class AtlasMinimap{
     for(const p of state.walls)square(ctx,p.x,p.z,.65,"#765d42");
     for(const p of [...state.towers,...state.placements]){
       square(ctx,p.x,p.z,1,"#3c3442");
-      circle(ctx,p.x,p.z,5.1,towerIdentity(p.type,p).color,p.temporary?"#66f2e1":"#fff0bf");
+      circle(ctx,p.x,p.z,5.1,towerIdentity(p.type,p).color,p.temporary?"#66f2e1":"#fff0bf");if(!p.crafted){ctx.fillStyle="#30291f";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(p.grade??1),centre(p.x),centre(p.z));}
     }
     for(const name of ["Start","Exit"]){
       const area=portalCells(name),fill=name==="Start"?"#30203e":`rgb(${Math.round(255-215*state.corruption)},${Math.round(252-227*state.corruption)},${Math.round(240-190*state.corruption)})`;

@@ -1,5 +1,5 @@
 // Visual-only attack profiles. Game damage remains instant and deterministic.
-const profiles={
+const profiles={poison:["ink",0x91bc57,.22,.25],coal:["fire",0xff963d,.21,.22],water:["ink",0x75bbef,.2,.12],sand:["spark",0xc9a45b,.18,.1],crystal:["beam",0x8df3f0,.16,0],font:["ink",0x91b5d0,.2,.15],frost:["crystal",0x9dddfa,.16,.05],web:["thread",0x74d6ac,.19,.11],phoenix:["fire",0xffb15e,.2,.2],tide:["ink",0x91bc57,.2,.15],guardian:["spark",0xc9a45b,.2,.12],quill:["feather",0x91bc57,.15,.16],bird:["paper",0xffe8b3,.17,.25],kite:["feather",0xc5a5dc,.15,.16],seal:["seal",0xc45f69,.2,.1],book:["paper",0xffe8b3,.19,.2],hourglass:["spark",0xc9a45b,.18,.1],furnace:["fire",0x91bc57,.2,.2],lantern:["fire",0xff963d,.21,.22],
   paper:["paper",0xffe8b3,.19,.20], ink:["ink",0x8475e0,.22,.30],
   ember:["fire",0xff963d,.21,.22], wax:["seal",0xe87878,.20,.10],
   compass:["spark",0xffd06a,.16,.05], thread:["thread",0x74d6ac,.19,.11],
@@ -16,7 +16,7 @@ const fallback={dart:"paper",ink:"ink",ember:"ember",slow:"wax",chain:"compass"}
 export function attackProfile(shot){
   const stage=shot.stage??0;
   const p=profiles[shot.family]??profiles[shot.towerType]??profiles[fallback[shot.effect]]??profiles.paper;
-  return {kind:p[0],color:p[1],travel:p[2],arc:p[3],size:1+Math.min(stage,4)*.14,legendary:stage===4,muzzle:stage>=2?1.65:1.0};
+  return {kind:p[0],color:shot.color??p[1],travel:p[2],arc:p[3],size:1+Math.min(stage,4)*.14+((shot.grade??1)-1)*.045,legendary:stage===4,muzzle:stage>=2?1.65:1.0};
 }
 export function projectilePoint(from,to,progress,arc=0){
   const p=Math.min(1,Math.max(0,progress));

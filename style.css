@@ -198,3 +198,11 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 /* Boss rounds remain identifiable during placement and combat. */
 #app[data-boss="true"] .phase{color:#ffce73;text-shadow:0 1px 4px #3b1c16,0 0 8px #714125;font-weight:800}
 #app[data-boss="true"] .stats{border-color:#efb958;box-shadow:0 0 9px #d99a493b}
+
+/* Small fixed north-up map, below player HUD and clear of camera controls. */
+.minimap{position:absolute;top:calc(var(--top) + 53px);right:var(--right);width:clamp(96px,26vh,178px);padding:4px;border:1px solid #b99962;border-radius:7px;background:#222b34eb;box-shadow:0 3px 12px #1116;pointer-events:none;user-select:none}
+.minimap-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10px;line-height:1.2;color:#efd7a4;margin:0 1px 4px;font-weight:700}
+.minimap canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:2px}
+#mapToggle[aria-pressed="false"]{border-color:#92877566}
+@media(max-height:650px){.minimap{right:calc(var(--right) + 52px);width:clamp(88px,28vh,158px)}}
+@media(max-height:430px){.minimap{top:calc(var(--top) + 46px);padding:3px}.minimap-heading{font-size:9px;margin-bottom:3px}}

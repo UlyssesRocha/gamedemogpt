@@ -2,6 +2,7 @@ import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, fin
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AtlasScene } from "./scene.js?v=27";
 import { HEAT_COLORS, heatLabel } from "./heat-palette.js?v=25";
+import { AtlasMinimap } from "./minimap.js?v=28";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -311,6 +312,12 @@ function handleTile(x,z,mobId=null){
   }
   scene.update(game);renderUI();
 }
+const minimap=new AtlasMinimap($("minimapCanvas"));
+let minimapClock=0;
+function updateMinimap(){
+  if($("minimap").hidden)return;
+  minimap.draw(game,scene.previewRoute,scene.placementPreview);
+}
 const scene=new AtlasScene($("world"),handleTile,dt=>{
   if(game.phase==="combat"&&landscape()&&!document.hidden)stepCombat(game,dt);
   if(game.phase!==shownPhase||game.wave!==shownWave){
@@ -318,8 +325,9 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
   }
   scene.update(game);
   hudClock+=dt;if(hudClock>.15){hudClock=0;updateHud();}
+  minimapClock+=dt;if(minimapClock>=.08&&!$("minimap").hidden){minimapClock=0;updateMinimap();}
 });
-scene.attach(game);
+scene.attach(game);updateMinimap();
 $("heatLegend").replaceChildren(
   makeNode("span","heat-title","Route"),
   ...HEAT_COLORS.map((color,index)=>{
@@ -404,6 +412,13 @@ $("retry").onclick=restart;
 $("rotL").onclick=()=>scene.rotate(-1);
 $("rotR").onclick=()=>scene.rotate(1);
 $("resetView").onclick=()=>scene.resetCamera();
+$("mapToggle").onclick=()=>{
+  const visible=$("minimap").hidden;
+  $("minimap").hidden=!visible;
+  $("mapToggle").setAttribute("aria-pressed",String(visible));
+  $("mapToggle").querySelector("small").textContent=visible?"Map on":"Map off";
+  if(visible)updateMinimap();
+};
 $("path").onclick=()=>{
   scene.showPath=!scene.showPath;scene.updateRoute();$("heatLegend").hidden=!scene.showPath;
   $("path").querySelector("small").textContent="Heat "+(scene.showPath?"on":"off");

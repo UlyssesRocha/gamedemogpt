@@ -195,3 +195,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.27 — boss chapters
 
 - Every fifth chapter replaces normal enemies with Ink Sovereigns: one on chapter 5, two on chapter 10, three from chapter 15 onwards. Combined boss HP is approximately 115% of the equivalent normal wave’s weighted health budget, rounded up per boss. Bosses move at 85% of normal base speed and spawn 1.8 seconds apart. They retain normal vulnerability to all effects and cost one integrity per escape. Non-boss scaling, draw odds and building rules are unchanged. The HUD and Codex identify boss chapters before combat; bosses have crowned ink models and larger gold health bars. Balance values are provisional.
+
+
+## Prototype v0.28 — live atlas minimap
+
+- A fixed north-up 17×17 minimap shows the current heat route (including valid placement previews), walls, tower family colours, temporary pieces, numbered seals, portal areas and live enemy dots. Bosses use larger gold dots. It starts visible and can be toggled independently of the main heat overlay using the bottom-left Map button. It is read-only, stays fixed when the 3D camera rotates, and renders at approximately 12 updates per second with cached static terrain. No gameplay changes.

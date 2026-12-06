@@ -1,9 +1,20 @@
-import { PORTRAIT_PACK } from "./mob-portrait-manifest.js?v=compact2";
+import { PORTRAIT_PACK } from "./mob-portrait-manifest.js?v=compact3";
 const asset=(id,suffix)=>new URL("../assets/mob-portraits-v2/"+id+suffix+".webp",import.meta.url).href;
 export function enhanceMobPortrait(el,id,animated=false){
   if(animated){el.dataset.portraitMotion="ambient";el.dataset.portraitId=id;}
   if(!Object.hasOwn(PORTRAIT_PACK,id))return el;
-  if(PORTRAIT_PACK[id]==="strip"){
+  const entry=PORTRAIT_PACK[id];
+  if(entry?.kind==="atlas"){
+    const url=new URL("../assets/mob-portraits-v2/roster-"+entry.row+".webp",import.meta.url).href;
+    const layer=document.createElement("span");layer.className="mob-portrait-strip mob-portrait-atlas";
+    layer.style.backgroundSize=(entry.count*100)+"% 100%";
+    layer.style.backgroundPosition=(entry.index/(entry.count-1)*100)+"% 0";
+    const loader=new Image();
+    loader.onload=()=>{layer.style.backgroundImage="url("+JSON.stringify(url)+")";el.append(layer);if(animated)el.dataset.portraitMotion="atlas";};
+    loader.src=url;
+    return el;
+  }
+  if(entry==="strip"){
     const url=new URL("../assets/mob-portraits-v2/"+id+"-strip.webp",import.meta.url).href;
     const strip=document.createElement("span");strip.className="mob-portrait-strip";
     const loader=new Image();

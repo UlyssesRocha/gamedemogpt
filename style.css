@@ -447,3 +447,9 @@ html,body{background:#24150e}
 @keyframes mob-portrait-breathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.045);filter:brightness(1.13)}}
 @keyframes mob-portrait-hover{0%,100%{transform:scale(1.035) translateY(0);filter:brightness(1)}50%{transform:scale(1.055) translateY(-1px);filter:brightness(1.15)}}
 @media(prefers-reduced-motion:reduce){.mob-icon[data-portrait-motion="ambient"]::before,.mob-icon[data-portrait-motion="frames"] .mob-portrait-strip{animation:none}}
+
+/* New roster art, with a subtle living-image effect only on the inspected portrait. */
+.mob-icon[data-portrait-motion="atlas"] .mob-portrait-atlas{animation:mob-portrait-breathe 2.8s ease-in-out infinite}
+.mob-icon[data-portrait-motion="atlas"][data-portrait-id="wisp"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="moth"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="mirror"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="scribe"] .mob-portrait-atlas{animation-name:mob-portrait-hover}
+.mob-icon[data-portrait-motion="atlas"][data-portrait-id="boss"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="unwritten"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="wax"] .mob-portrait-atlas{animation-duration:3.8s}
+@media(prefers-reduced-motion:reduce){.mob-icon[data-portrait-motion="atlas"] .mob-portrait-atlas{animation:none}}

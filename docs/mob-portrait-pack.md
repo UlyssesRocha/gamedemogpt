@@ -3,3 +3,6 @@ All 15 base mob IDs can use independent WebP portraits. The original sprite shee
 
 ## Compact release
 Four 96×96 three-frame strips (blot, crawler, scarab, serpent) are installed as `<id>-strip.webp` and use the manifest value `"strip"`. The inspector plays frames 0, 1, 2, 1; HUD icons and reduced-motion views show frame 0. Other mobs retain their existing images with a provisional inspector-only ambient effect. Full-size WebP assets can replace the strips by setting the corresponding manifest entry to true or false as documented above. This is not the final high-resolution pack.
+
+## Complete compact roster
+All 15 creatures now have revised 96px artwork for the current small HUD. Four use illustrated frame strips; the remaining eleven use three compact atlas rows (wisp/quill/moth/wax; burrower/revenant/mirror/bloom; boss/scribe/unwritten) with provisional ambient motion. Atlas entries in the manifest describe row, index and count. This replaces the previous legacy-art fallback for those eleven when their new image loads. Original assets remain the fallback on load failure. The high-resolution source pack and individually drawn loops for the remaining eleven are still a separate production task.

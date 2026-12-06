@@ -455,6 +455,7 @@ function renderRecipeHud(){
  if(recipePhase!==game.phase){recipePhase=game.phase;recipeOpen=null;recipeFocus=null;recipeDestination=null;}
  const entries=trackerEntries(),expanded=recipeOpen??build(),context=trackerContext();
  const ready=entries.filter(e=>e.complete).length;
+ $("recipeDockToggle").setAttribute("aria-expanded",String(expanded));
  $("recipeToggle").setAttribute("aria-expanded",String(expanded));$("recipeToggle").querySelector(".recipe-chevron").textContent=expanded?"▾":"▴";
  $("recipeSummary").textContent=build()?ready+" ready":recipePins.size?recipePins.size+" tracked":"Plan next build";
  $("recipeScope").textContent=game.phase==="choose"?"New pieces only":build()?"Retained defenders":"Retained · next build";
@@ -490,7 +491,15 @@ function renderAtlas(){
  list.replaceChildren(...entries.map(e=>compactRecipeRow(e,true)));if(!entries.length)list.append(makeNode("p","recipe-empty","No matching recipes."));
 }
 $("recipeSearch").oninput=renderAtlas;
-$("recipeToggle").onclick=()=>{recipeOpen=!(recipeOpen??build());if(!recipeOpen){recipeFocus=null;recipeDestination=null;}renderRecipeHud();scene.update(game);};
+function toggleRecipeHud(){recipeOpen=!(recipeOpen??build());if(!recipeOpen){recipeFocus=null;recipeDestination=null;}renderRecipeHud();scene.update(game);}
+$("recipeToggle").onclick=toggleRecipeHud;
+$("recipeDockToggle").onclick=toggleRecipeHud;
+// Keep the recipe panel above the dock even when action buttons wrap.
+const actionDock=document.querySelector(".action-dock");
+function measureRecipeDock(){$("app").style.setProperty("--recipe-dock-height",Math.ceil(actionDock.getBoundingClientRect().height)+"px");}
+measureRecipeDock();
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(measureRecipeDock).observe(actionDock);
+window.addEventListener("resize",measureRecipeDock);
 
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};

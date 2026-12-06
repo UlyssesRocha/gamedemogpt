@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=recipe-hud1">
+  <link rel="stylesheet" href="./style.css?v=recipe-dock2">
   <script type="importmap">
     {
       "imports": {
@@ -69,12 +69,15 @@
         <button id="seal" class="primary" hidden disabled>Seal the Page</button>
         <button id="retry" class="primary" hidden>Play again</button>
       </div>
+      <button id="recipeDockToggle" class="tool-button recipe-dock-toggle" type="button" aria-expanded="true" aria-controls="recipeHud" title="Toggle recipes"><span aria-hidden="true">▤</span><small>Recipes</small></button>
     </footer>
     <aside id="recipeHud" class="recipe-hud" aria-label="Recipe tracker">
       <button id="recipeToggle" class="recipe-toggle" type="button" aria-expanded="true" aria-controls="recipeTrackList recipeTrackDetail"><span>▤ Recipes</span><small id="recipeSummary">0 ready</small><span class="recipe-chevron" aria-hidden="true">▾</span></button>
-      <small id="recipeScope" class="recipe-scope">Retained defenders</small>
-      <div id="recipeTrackList" class="recipe-track-list"></div>
-      <div id="recipeTrackDetail" class="recipe-track-detail" hidden></div>
+      <div class="recipe-scroll">
+        <small id="recipeScope" class="recipe-scope">Retained defenders</small>
+        <div id="recipeTrackList" class="recipe-track-list"></div>
+        <div id="recipeTrackDetail" class="recipe-track-detail" hidden></div>
+      </div>
       <button id="codexOpen" type="button" class="recipe-view-all" aria-haspopup="dialog">View all recipes <span aria-hidden="true">›</span></button>
     </aside>
     <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
@@ -114,6 +117,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=recipe-hud1"></script>
+  <script type="module" src="./src/app.js?v=recipe-dock2"></script>
 </body>
 </html>

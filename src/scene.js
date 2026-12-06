@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall } from "./wall-art.js?v=19";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=19";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=22";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=17";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=21";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=22";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -365,7 +365,10 @@ export class AtlasScene {
       // Face each portal along the actual legal route, including after a maze edit.
       const route=game.route;
       if(route?.length>1){
-        const face=(marker,a,b)=>{marker.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);};
+        const face=(marker,a,b)=>{
+          const portal=marker.userData.endpoint;
+          if(portal)portal.gateway.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);
+        };
         face(this.markers.children[0],route[0],route[1]);
         face(this.markers.children.at(-1),route.at(-2),route.at(-1));
       }

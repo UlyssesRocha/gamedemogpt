@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -506,15 +506,38 @@ test("every relocated checkpoint is protected and the crossing is buildable",()=
   assert.ok(checkpointIndices(g.route).every((n,i,a)=>n>=0&&(i===0||n>a[i-1])));
 });
 
-test("corner entry cannot be sealed off by occupying both adjacent cells",()=>{
+test("each corner portal reserves exactly four cells",()=>{
   const g=createGame(()=>0);
-  assert.equal(placeElement(g,1,0,0),null);
-  assert.match(placeElement(g,0,1,1),/blocks/);
-  assert.equal(g.placements.length,1);
+  let reserved=0;
+  for(let x=0;x<SIZE;x++)for(let z=0;z<SIZE;z++){
+    if(protectedTile(x,z))reserved++;
+    if(portalArea(x,z)){
+      assert.match(placeElement(g,x,z,0),/protected/);
+      assert.ok(!canDemolish(g,x,z));
+    }
+  }
+  assert.equal(reserved,13);
+  assert.equal(portalArea(1,1),"Start");
+  assert.equal(portalArea(15,15),"Exit");
+  assert.equal(portalArea(2,0),null);
+  assert.equal(portalArea(-1,0),null);
 });
-test("corner exit cannot be sealed off by occupying both adjacent cells",()=>{
+test("corner entry cannot be sealed off by occupying all four plaza access cells",()=>{
   const g=createGame(()=>0);
-  assert.equal(placeElement(g,15,16,0),null);
-  assert.match(placeElement(g,16,15,1),/blocks/);
-  assert.equal(g.placements.length,1);
+  for(const [i,[x,z]] of [[2,0],[2,1],[0,2]].entries())assert.equal(placeElement(g,x,z,i),null);
+  assert.match(placeElement(g,1,2,3),/blocks/);
+  assert.equal(g.placements.length,3);
+});
+test("corner exit cannot be sealed off by occupying all four plaza access cells",()=>{
+  const g=createGame(()=>0);
+  for(const [i,[x,z]] of [[14,15],[14,16],[15,14]].entries())assert.equal(placeElement(g,x,z,i),null);
+  assert.match(placeElement(g,16,14,3),/blocks/);
+  assert.equal(g.placements.length,3);
+});
+test("only first and last route legs can enter their portal plazas",()=>{
+  const g=createGame(()=>0),indices=checkpointIndices(g.route);
+  g.route.forEach(({x,z},i)=>{
+    if(portalArea(x,z)==="Start")assert.ok(i<indices[1]);
+    if(portalArea(x,z)==="Exit")assert.ok(i>indices[5]);
+  });
 });

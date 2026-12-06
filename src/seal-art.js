@@ -52,11 +52,20 @@ function portalTexture(isExit){
 function makeEndpoint(isExit){
   const g=new THREE.Group(),accent=isExit?0xefb750:0x8d83cc;
   const stone=isExit?0xa57a43:0x655780, trim=isExit?0xe6c083:0xc3b3dd;
-  const base=disc(g,.45,.48,.075,.087,0x574637);
-  disc(g,.40,.44,.05,.145,stone);
-  annulus(g,.34,.44,.174,accent,.85);
-  // A standing arch centered toward the outer edge, parallel to the z-axis.
-  const arch=new THREE.Group();arch.position.set(isExit?.28:-.28,.53,0);arch.rotation.y=Math.PI/2;g.add(arch);
+  // Unrotated plaza occupies exactly the 2×2 tiles extending inward from
+  // the logical corner. Keep the floor below the creature movement plane.
+  const offset=isExit?-.5:.5;
+  const plaza=new THREE.Mesh(new THREE.BoxGeometry(1.94,.018,1.94),new THREE.MeshStandardMaterial({color:isExit?0xc7a46e:0x8f819f,roughness:.88}));
+  plaza.position.set(offset,.059,offset);g.add(plaza);
+  const borderPoints=[];
+  const min=offset-.95,max=offset+.95;
+  for(const [x,z] of [[min,min],[max,min],[max,max],[min,max],[min,min]])borderPoints.push(new THREE.Vector3(x,.071,z));
+  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPoints),new THREE.LineBasicMaterial({color:trim})));
+  const floorRing=annulus(g,.69,.72,.073,accent,.78);floorRing.position.x=offset;floorRing.position.z=offset;
+  // The enlarged gateway is anchored over the actual spawn/exit corner.
+  // Rotation affects only this group, never the square plaza footprint.
+  const gateway=new THREE.Group();g.add(gateway);
+  const arch=new THREE.Group();arch.position.set(0,.77,0);arch.rotation.y=Math.PI/2;arch.scale.setScalar(1.52);gateway.add(arch);
   const backing=new THREE.Mesh(new THREE.TorusGeometry(.32,.078,6,24),new THREE.MeshStandardMaterial({color:stone,roughness:.7}));
   arch.add(backing);
   const border=new THREE.Mesh(new THREE.TorusGeometry(.32,.027,6,32),new THREE.MeshStandardMaterial({color:trim,metalness:.3,roughness:.54}));
@@ -75,10 +84,18 @@ function makeEndpoint(isExit){
   // Board-space arrow: the start points into the board, exit points out.
   const arrow=new THREE.Shape();arrow.moveTo(-.15,-.075);arrow.lineTo(.02,-.075);arrow.lineTo(.02,-.14);arrow.lineTo(.18,0);arrow.lineTo(.02,.14);arrow.lineTo(.02,.075);arrow.lineTo(-.15,.075);arrow.closePath();
   const arrowMesh=new THREE.Mesh(new THREE.ShapeGeometry(arrow),new THREE.MeshBasicMaterial({color:trim,side:THREE.DoubleSide}));
-  arrowMesh.rotation.x=-Math.PI/2;arrowMesh.position.set(isExit?-.12:.12,.181,0);g.add(arrowMesh);
+  arrowMesh.rotation.x=-Math.PI/2;arrowMesh.position.set(isExit?-.28:.28,.075,0);gateway.add(arrowMesh);
   const badge=new THREE.Sprite(new THREE.SpriteMaterial({map:endpointLabel(isExit),depthTest:false,depthWrite:false,transparent:true}));
-  badge.position.y=1.07;badge.scale.set(1.02,.38,1);badge.renderOrder=4;g.add(badge);
-  g.userData.endpoint={aperture,aura,isExit};return g;
+  badge.position.set(0,1.55,0);badge.scale.set(1.35,.49,1);badge.renderOrder=4;g.add(badge);
+  // Low-cost orbiting motes occupy the reserved space and stay out of the
+  // neighbouring buildable cells. Shared geometry and material per portal.
+  const motes=new THREE.Group();motes.position.set(offset,0,offset);g.add(motes);
+  const moteGeo=new THREE.OctahedronGeometry(.033);
+  const moteMat=new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.8,depthWrite:false});
+  for(let i=0;i<8;i++){
+    const m=new THREE.Mesh(moteGeo,moteMat);motes.add(m);
+  }
+  g.userData.endpoint={aperture,aura,isExit,gateway,motes,floorRing};return g;
 }
 export function makeChapterSeal(index){
   if(index===0||index===6)return makeEndpoint(index===6);
@@ -113,6 +130,13 @@ export function animateChapterSeal(g,state,now,reduced=false){
     const pulse=reduced?.5:(Math.sin(now*.003)+1)*.5;
     endpoint.aperture.rotation.z=reduced?0:now*.00045*(endpoint.isExit?1:-1);
     endpoint.aura.material.opacity=state==="focus"?.7+.3*pulse:.55+.25*pulse;
+    endpoint.floorRing.material.opacity=.48+.24*pulse;
+    endpoint.motes.children.forEach((m,i)=>{
+      const a=i*Math.PI/4+(reduced?0:now*.001*(endpoint.isExit?-1:1));
+      const phase=i*1.7+(reduced?0:now*.002);
+      m.position.set(Math.cos(a)*.68,.22+.19*(1+Math.sin(phase)),Math.sin(a)*.68);
+      m.visible=!reduced;
+    });
     return;
   }
   const s=g.userData.seal;

@@ -165,3 +165,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.21 — corner entry and exit
 
 - Entry and Exit occupy the exact opposite corners, (1,1) and (17,17) in one-based map coordinates. All five intermediate checkpoints remain unchanged. The empty route now has 56 movement steps and still crosses the central cell twice. Both corners are protected, and placements that close their last access tile are rejected.
+
+
+## Prototype v0.22 — animated 2×2 corner portals
+
+- Entry and Exit reserve four cells each at the opposite corners, with tinted plaza floors, enlarged animated gateways and orbiting motes. Their exact logical start and finish remain (1,1) and (17,17); only the first and last route legs use their respective plazas. No building or demolition inside the plazas. Five numbered seals remain in place, leaving 276 buildable cells at the start. Reduced-motion mode disables portal mote motion.

@@ -98,7 +98,14 @@ export function rangeCells(tower) {
   return cells;
 }
 export const inside = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE;
-export const protectedTile = (x, z) => STOPS.some(p => p.x === x && p.z === z);
+// The two portal plazas each reserve four cells but remain walkable.
+export function portalArea(x,z){
+  if(!inside(x,z))return null;
+  if(x<2&&z<2)return "Start";
+  if(x>=SIZE-2&&z>=SIZE-2)return "Exit";
+  return null;
+}
+export const protectedTile = (x, z) => !!portalArea(x,z)||STOPS.some(p => p.x === x && p.z === z);
 const directions = [[1,0],[0,1],[-1,0],[0,-1]];
 export function shortestPath(from, to, occupied) {
   const queue = [[from.x, from.z]], parents = new Map(), origin = keyOf(from.x,from.z);
@@ -137,6 +144,11 @@ export function calculateRoute(game, extra = null) {
     STOPS.forEach((stop,j) => {
       if(j !== i-1 && j !== i) segmentBlocks.add(keyOf(stop.x,stop.z));
     });
+    // Only the first and last legs may use their respective portal plazas.
+    for(let x=0;x<2;x++)for(let z=0;z<2;z++){
+      if(i!==1)segmentBlocks.add(keyOf(x,z));
+      if(i!==STOPS.length-1)segmentBlocks.add(keyOf(SIZE-1-x,SIZE-1-z));
+    }
     const segment = shortestPath(STOPS[i-1], STOPS[i], segmentBlocks);
     if (!segment) return null;
     result.push(...(i === 1 ? segment : segment.slice(1)));
@@ -221,7 +233,7 @@ export function createGame(rng = Math.random) {
 }
 export function placeElement(game, x, z, handIndex) {
   if (game.phase !== "place") return "Finish the current phase first.";
-  if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected checkpoint.";
+  if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected checkpoint or portal.";
   if (game.used.includes(handIndex) || !game.hand[handIndex]) return "Select an unused Atlas element.";
   if (occupiedCells(game).has(keyOf(x,z))) return "This tile is occupied.";
   const route=calculateRoute(game,keyOf(x,z));

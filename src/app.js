@@ -1,9 +1,10 @@
 import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=41";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=41";
+import { AtlasScene } from "./scene.js?v=42";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
-import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=40";
+import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
+import { CombatHud } from "./combat-hud.js?v=42";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -183,36 +184,28 @@ function openGuide(){
 }
 $("inspectGuide").onclick=e=>{e.stopPropagation();openGuide();};
 $("inspector").addEventListener("click",()=>{if(inspectedType)openGuide();});
-function currentMob(){
-  return game.enemies.find(e=>e.id===game.inspectedMob)||
-    game.enemies.reduce((best,e)=>!best||e.progress>best.progress?e:best,null);
-}
+const combatHud=new CombatHud($("combatHud"),mobIcon,id=>{
+  if(game.phase!=="combat")return;
+  game.inspectedTile=null;
+  game.inspectedMob=game.enemies.some(e=>e.id===id&&e.hp>0&&!e.escaped)?id:null;
+  scene.update(game);renderInspector();
+});
 function renderInspector(){
   if(game.phase==="combat"){
     const tower=game.inspectedTile&&game.towers.find(t=>at(t,game.inspectedTile.x,game.inspectedTile.z));
-    if(tower){inspect(tower.name,"Defending",towerDetail(tower),"Tap a mob or empty tile to return to wave summary.",symbol[tower.type],tower.type);return;}
-    const mob=currentMob(),stats=waveStats(game.wave);
-    const active=game.enemies.length,finished=game.spawned-active;
-    const summary=game.towers.length+" defenders · "+game.walls.size+" barriers · "+active+" active";
-    if(mob){
-      inspect(mob.name||"Ink creature",(mob.category||"Standard")+" · "+finished+"/"+game.spawnTotal+" resolved",
-        "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+effectiveMobSpeed(mob).toFixed(1)+" tiles/s",
-        summary,"◕");
-      $("inspectIcon").replaceChildren(mobIcon(mob.variant,mob.tier));
-      const statuses=activeMobStatuses(mob);
-      if(statuses.length){
-        $("inspectExtra").replaceChildren(...statuses.map(id=>{
-          const label=makeNode("span",""," · "+MOB_STATUS[id].label+" "+statusTime(mob,id).toFixed(1)+"s");
-          label.style.color="#"+MOB_STATUS[id].color.toString(16).padStart(6,"0");return label;
-        }),makeNode("span",""," · "+active+" active"));
-      }
-      if(mob.categoryColor)$("inspectTag").style.color="#"+mob.categoryColor.toString(16).padStart(6,"0");
-    }else{
-      inspect((stats.boss?"Boss wave ":"Wave ")+game.wave,"Combat",
-        finished+"/"+game.spawnTotal+" resolved · "+(stats.boss?"HP per boss ":"Base HP ")+stats.hp+" · Speed "+stats.speed.toFixed(1),summary,stats.boss?"♛":"◕");
+    if(tower){
+      combatHud.hide();
+      inspect(tower.name,"Defending",towerDetail(tower),"Tap a mob or empty tile to return to the live roster.",symbol[tower.type],tower.type);
+      return;
     }
+    inspectedType=null;
+    $("inspector").classList.remove("expandable");
+    $("inspectGuide").hidden=true;
+    $("inspector").setAttribute("aria-label","Live wave and creature inspection");
+    combatHud.render(game);
     return;
   }
+  combatHud.hide();
   if(game.phase==="gameover"){inspect("Atlas overrun","Game over","The parchment is completely corrupted.","Play again to build a new maze.");return;}
   const tile=game.inspectedTile;
   if(tile){
@@ -318,13 +311,13 @@ function renderUI(){
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   $("retry").hidden=game.phase!=="gameover";
-  renderInspector();updateHud();renderWavePreview();
+  if(game.phase!=="combat")renderInspector();updateHud();renderWavePreview();
 }
 function handleTile(x,z,mobId=null){
   if(!landscape())return;
   if(game.phase==="combat"){
     const tower=mobId==null&&game.towers.find(t=>at(t,x,z));
-    game.inspectedTile=tower?{x,z}:null;game.inspectedMob=mobId;scene.update(game);renderInspector();return;
+    game.inspectedTile=tower?{x,z}:null;game.inspectedMob=game.enemies.some(e=>e.id===mobId&&e.hp>0&&!e.escaped)?mobId:null;scene.update(game);renderInspector();return;
   }
   if(!build())return;
   if(x==null||z==null){clearSelection();scene.update(game);renderUI();return;}

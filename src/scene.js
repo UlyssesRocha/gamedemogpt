@@ -321,10 +321,9 @@ export class AtlasScene {
       this.enemyObjects.remove(obj);this.enemyMap.delete(id);
       obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
     }
-    const mob=game.phase==="combat"&&!game.inspectedTile?(game.enemies.find(e=>e.id===game.inspectedMob)||
-      game.enemies.reduce((best,e)=>!best||e.progress>best.progress?e:best,null)):null;
+    const mob=game.phase==="combat"&&!game.inspectedTile?game.enemies.find(e=>e.id===game.inspectedMob&&e.hp>0&&!e.escaped):null;
     this.mobRing.visible=!!mob;
-    if(mob)this.mobRing.position.set(mob.x-8,.12,mob.z-8);
+    if(mob){this.mobRing.position.set(mob.x-8,.12,mob.z-8);this.mobRing.scale.setScalar((mob.boss?1.35:1)*(1+((mob.tier??1)-1)*.12));}
     this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now)=>{
       const tower=this.towerObjects.get(id);if(tower)tower.userData.firedAt=now;
     });

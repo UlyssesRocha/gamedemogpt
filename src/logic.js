@@ -237,6 +237,7 @@ function newHand(game, rng) {
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
   game.hand = Array.from({length:5}, () => drawMaterial(game.wave,rng));
+  prepareWavePlans(game,rng);
   game.used = [];
   game.placements = [];
   game.selectedHand = 0;
@@ -425,12 +426,13 @@ export function waveStats(wave){
   return {count,hp:Math.ceil(normal.count*average*1.15/count),
     speed:Math.round(normal.speed*.85*100)/100,spawnInterval:1.8,boss:true};
 }
-export function startCombat(game) {
+export function startCombat(game,rng=Math.random) {
   if (game.phase!=="ready") return "Complete placement and select a keeper first.";
+  prepareWavePlans(game,rng);
   game.phase="combat";
   game.waveFrontier=-1;
   game.spawned=0;
-  game.spawnTotal=waveStats(game.wave).count;
+  game.spawnTotal=game.wavePlans[0].roster.length;
   game.spawnClock=waveStats(game.wave).spawnInterval;
   game.enemies=[];
   game.shots=[];
@@ -498,8 +500,30 @@ export function mobStats(wave,type){
   const base=type.id==="boss"?waveStats(wave):normalWaveStats(wave);
   return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100};
 }
-function spawnEnemy(game,rng) {
-  const variant=mobTypeFor(game.wave,rng),{hp,speed}=mobStats(game.wave,variant);
+// Roll each roster once, before it becomes visible. Retain the announced
+// next roster when the chapter advances; combat consumes it in spawn order.
+export function planWave(wave,rng=Math.random){
+  const roster=Array.from({length:waveStats(wave).count},()=>mobTypeFor(wave,rng));
+  return {wave,roster};
+}
+function prepareWavePlans(game,rng){
+  const previous=game.wavePlans??[];
+  game.wavePlans=[game.wave,game.wave+1].map(wave=>previous.find(plan=>plan.wave===wave)??planWave(wave,rng));
+}
+export function upcomingWave(game){
+  return game.wavePlans?.find(plan=>plan.wave===game.wave+(game.phase==="combat"?1:0));
+}
+export function summarizeWave(plan){
+  const counts=new Map();
+  for(const type of plan.roster){
+    const row=counts.get(type.id);
+    if(row)row.count++;
+    else counts.set(type.id,{...type,...mobStats(plan.wave,type),count:1});
+  }
+  return [...counts.values()].sort((a,b)=>a.id==="boss"?-1:b.id==="boss"?1:MOB_TYPES.findIndex(t=>t.id===a.id)-MOB_TYPES.findIndex(t=>t.id===b.id));
+}
+function spawnEnemy(game) {
+  const variant=game.wavePlans[0].roster[game.spawned],{hp,speed}=mobStats(game.wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
   game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.id==="boss",
     progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0});
@@ -513,7 +537,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   const spawnInterval=waveStats(game.wave).spawnInterval;
   if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
     game.spawnClock-=spawnInterval;
-    spawnEnemy(game,rng);
+    spawnEnemy(game);
   }
   for(const enemy of game.enemies) {
     const distance=advanceMobStatuses(enemy,dt);

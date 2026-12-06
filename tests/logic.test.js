@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats, upcomingWave, summarizeWave,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -350,8 +350,8 @@ test("mob categories use weighted odds and real stat modifiers",()=>{
   assert.equal(mobTypeFor(21,()=>.99).id,"serpent");
   for(const wave of [1,5,10,20,30,80]){
     assert.ok(Math.abs(mobOdds(wave).reduce((s,t)=>s+t.chance,0)-100)<1e-8);
-    const g=createGame(()=>0);g.wave=wave;g.phase="ready";startCombat(g);
-    stepCombat(g,.05,()=>.99);
+    const g=createGame(()=>.99);g.wave=wave;g.phase="ready";startCombat(g,()=>.99);
+    stepCombat(g,.05,()=>0);
     const type=mobTypeFor(wave,()=>.99),stats=mobStats(wave,type);
     assert.equal(g.enemies[0].variant,type.id);
     assert.equal(g.enemies[0].maxHp,stats.hp);
@@ -640,4 +640,36 @@ test("boss waves spawn only the configured number of bosses and resume normal wa
     assert.equal(g.lives,20-s.count);
     assert.ok(!waveStats(g.wave).boss);
   }
+});
+
+test("next wave preview is exact, grouped, and stable through combat",()=>{
+  let rolls=0;
+  const g=createGame(()=>{const i=rolls++;return i<10?0:[0,.75,.99,0,.75][(i-10)%5];});
+  const first=upcomingWave(g),second=g.wavePlans[1];
+  assert.equal(first.wave,1);
+  assert.deepEqual(summarizeWave(first).map(m=>[m.id,m.count]),[["blot",2],["crawler",2],["wisp",1]]);
+  assert.equal(summarizeWave(first).reduce((n,m)=>n+m.count,0),waveStats(1).count);
+  g.phase="ready";assert.equal(startCombat(g),null);
+  assert.equal(upcomingWave(g),second);
+  for(let i=0;i<100&&g.spawned<g.spawnTotal;i++)stepCombat(g,.05,()=>.99);
+  assert.deepEqual(g.enemies.map(e=>e.variant),first.roster.map(t=>t.id));
+  assert.equal(upcomingWave(g),second);
+  g.enemies.forEach(e=>e.hp=0);
+  stepCombat(g,.05,()=>0);
+  assert.equal(g.wave,2);
+  assert.equal(upcomingWave(g),second);
+  assert.equal(g.wavePlans[1].wave,3);
+});
+test("boss preview shows the actual boss count and per-mob stats",()=>{
+  const g=createGame(()=>0);
+  for(let i=0;i<4;i++)beginNextWave(g,()=>0);
+  const plan=upcomingWave(g),rows=summarizeWave(plan);
+  assert.equal(plan.wave,5);assert.equal(rows.length,1);
+  assert.equal(rows[0].id,"boss");assert.equal(rows[0].count,1);
+  assert.equal(rows[0].hp,waveStats(5).hp);
+  g.phase="ready";startCombat(g);
+  assert.equal(upcomingWave(g).wave,6);
+  stepCombat(g,.05,()=>.99);
+  assert.equal(g.enemies[0].variant,"boss");
+  assert.equal(g.enemies[0].maxHp,rows[0].hp);
 });

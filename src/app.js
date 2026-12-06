@@ -1,7 +1,7 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=29";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=31";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=30";
-import { AtlasMinimap } from "./minimap.js?v=30";
+import { AtlasScene } from "./scene.js?v=31";
+import { AtlasMinimap } from "./minimap.js?v=31";
 import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=29";
 
 const $=id=>document.getElementById(id);
@@ -251,6 +251,28 @@ function renderInspector(){
   else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked new pieces to bind, or choose one to keep.","Keep starts the wave immediately. Other new tiles become barriers.");
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
 }
+let shownPreview=null;
+function renderWavePreview(){
+  const panel=$("nextWave");
+  panel.hidden=game.phase==="gameover";
+  if(panel.hidden){shownPreview=null;return;}
+  const plan=upcomingWave(game);
+  if(!plan||plan===shownPreview)return;
+  shownPreview=plan;
+  const boss=isBossWave(plan.wave);
+  panel.dataset.boss=String(boss);
+  $("nextWaveNumber").textContent="Chapter "+String(plan.wave).padStart(2,"0");
+  $("nextWaveCount").textContent=plan.roster.length+(boss?" boss":" mob")+(plan.roster.length===1?"":"s");
+  $("nextWaveRows").replaceChildren(...summarizeWave(plan).map(mob=>{
+    const row=makeNode("div","next-wave-row");
+    const name=makeNode("span","next-wave-name",mob.name);
+    name.style.color="#"+mob.color.toString(16).padStart(6,"0");
+    const detail=makeNode("small","",mob.category+" · "+mob.hp.toLocaleString()+" HP");
+    const count=makeNode("b","next-wave-quantity","×"+mob.count);
+    row.append(name,detail,count);
+    return row;
+  }));
+}
 function updateHud(){
   $("wave").textContent=String(game.wave).padStart(2,"0");
   $("lives").textContent=game.lives;$("kills").textContent=game.kills;
@@ -279,7 +301,7 @@ function renderUI(){
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   $("retry").hidden=game.phase!=="gameover";
-  renderInspector();updateHud();
+  renderInspector();updateHud();renderWavePreview();
 }
 function handleTile(x,z,mobId=null){
   if(!landscape())return;

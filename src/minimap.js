@@ -1,4 +1,4 @@
-import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=29";
+import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=31";
 import { INK_COLOR, inkOpacity } from "./heat-palette.js?v=30";
 import { towerIdentity } from "./tower-identity.js?v=17";
 

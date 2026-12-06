@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=30">
+  <link rel="stylesheet" href="./style.css?v=31">
   <script type="importmap">
     {
       "imports": {
@@ -24,6 +24,12 @@
         <div class="brand"><span aria-hidden="true">✦</span> <strong>Mazequill</strong><small>THE LIVING ATLAS</small></div>
         <div class="stats"><span>Chapter <b id="wave">01</b></span><span title="Page integrity">♥ <b id="lives">20</b></span><span title="Ink creatures defeated">⚔ <b id="kills">0</b></span></div>
         <div id="phase" class="phase">Placement</div>
+        <section id="nextWave" class="next-wave" aria-label="Next wave preview" aria-live="polite">
+          <div class="next-wave-heading"><strong>Next wave</strong><span id="nextWaveNumber">Chapter 01</span></div>
+          <div id="nextWaveCount" class="next-wave-count"></div>
+          <div id="nextWaveRows" class="next-wave-rows"></div>
+        </section>
+        <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple partners</span></div>
       </div>
       <div class="hud-right"><div class="rivals" aria-label="Future multiplayer slots">
         <div class="player active"><b>You</b><small>Active</small></div>
@@ -41,7 +47,6 @@
       <button id="rotR" title="Smooth orbit right 90°" aria-label="Rotate right 90 degrees">↷<small>90°</small></button>
       <button id="resetView" title="Fit board" aria-label="Fit entire board">⌖</button>
     </div>
-    <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple partners</span></div>
     <footer class="action-dock">
       <div class="dock-left">
         <button id="codexOpen" class="tool-button" title="Atlas Codex"><span>▤</span><small>Recipes</small></button>
@@ -101,6 +106,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=30"></script>
+  <script type="module" src="./src/app.js?v=31"></script>
 </body>
 </html>

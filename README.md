@@ -208,3 +208,7 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 
 ## Prototype v0.30 — layered charcoal route ink
 - Route ink now uses a single charcoal pigment with translucent brush layers, feathered edges and existing parchment grain. Each traversal deposits its own mark, so overlapping centres and shared edges become darker while singly traversed branches remain faint. The minimap uses the same cumulative opacity for its cell fills. Removed the ten-colour HUD legend and renamed the existing independent route toggle to Ink. Placement previews retain their dashed guide; route calculation, movement and construction rules are unchanged.
+
+## Prototype v0.31 — next wave HUD
+- A compact read-only panel below the top-left chapter stats lists the exact upcoming roster by enemy name, category, count and individual HP. Boss waves use a gold border. During construction it shows the wave being prepared; during combat it previews the following chapter. It hides on game over and resets with a new game.
+- Enemy rosters are rolled once in advance using the existing weighted category odds, and retained when advancing chapters. The spawn sequence consumes the announced roster, without changing enemy stats, counts, spawn intervals or boss rules. Random-number consumption order changes compared with the previous spawn-time rolling system.

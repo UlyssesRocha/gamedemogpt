@@ -194,7 +194,7 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 
 ## Prototype v0.27 — boss chapters
 
-- Every fifth chapter replaces normal enemies with Ink Sovereigns: one on chapter 5, two on chapter 10, three from chapter 15 onwards. Combined boss HP is approximately 115% of the equivalent normal wave’s weighted health budget, rounded up per boss. Bosses move at 85% of normal base speed and spawn 1.8 seconds apart. They retain normal vulnerability to all effects and deal 2–12 percentage points of Scroll Integrity damage per escape depending on remaining health. Non-boss scaling, draw odds and building rules are unchanged. The HUD and Codex identify boss chapters before combat; bosses have crowned ink models and larger gold health bars. Balance values are provisional.
+- Every fifth chapter replaces normal enemies with Ink Sovereigns: one on chapter 5, two on chapter 10, three from chapter 15 onwards. Combined boss HP is approximately 115% of the equivalent normal wave’s weighted health budget, rounded up per boss. Bosses move at 85% of normal base speed and spawn 1.8 seconds apart. They retain normal vulnerability to all effects and deal 2–12 points of Scroll Integrity damage per escape depending on remaining health. Non-boss scaling, draw odds and building rules are unchanged. The HUD and Codex identify boss chapters before combat; bosses have crowned ink models and larger gold health bars. Balance values are provisional.
 
 
 ## Prototype v0.28 — live atlas minimap

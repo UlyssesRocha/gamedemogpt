@@ -37,7 +37,7 @@ export function mobTraits(mob){
   return [
     {icon:roleIcon,label:roles[mob.category]??"Ink creature",detail:"Category: "+(mob.category??"Standard")},
     {icon:"speed",label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."},
-    {icon:"corruption",label:"Source Scroll stain",detail:"Removes 5% purity upon reaching the end."},
+    {icon:"corruption",label:"Ancient Scrolls stain",detail:"Removes 5% purity upon reaching the end."},
     ...(mob.boss?[{icon:"resistance",label:"Control resistance",detail:"Half duration of freeze, stun and slow; slowing reduces speed by only 25%."}]:[])
   ];
 }
@@ -49,4 +49,19 @@ export function inspectionStats(mob,route){
     effects:activeMobStatuses(mob).map(id=>({id,label:MOB_STATUS[id].label,color:MOB_STATUS[id].color,time:statusTime(mob,id)})),
     recovery:Math.max(0,mob.controlLock??0)
   };
+}
+
+// Presentation-only snapshot of a planned roster entry, never a live enemy.
+export function previewMob(row,wave){
+  return {id:"preview:"+wave+":"+row.id,variant:row.id,name:row.name,
+    category:row.category,categoryColor:row.color,tier:row.tier??1,
+    boss:row.category==="Boss",hp:row.hp,maxHp:row.hp,speed:row.speed,
+    age:3,progress:0,statuses:{},controlLock:0,preview:true,count:row.count,wave};
+}
+// Includes living enemies and scheduled enemies that have not spawned yet.
+export function waveRemaining(game){
+  const total=Math.max(0,game.spawnTotal??0);
+  const live=liveMobs(game).length;
+  const remaining=Math.min(total,Math.max(0,total-(game.spawned??0)+live));
+  return {remaining,total,percent:total?Math.ceil(remaining/total*100):0};
 }

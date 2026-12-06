@@ -4,7 +4,8 @@ import { AtlasScene } from "./scene.js?v=45";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
-import { CombatHud } from "./combat-hud.js?v=46";
+import { CombatHud } from "./combat-hud.js?v=47";
+import { previewMob } from "./mob-inspection.js?v=47";
 import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=46";
 
 const $=id=>document.getElementById(id);
@@ -12,7 +13,7 @@ const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"
 const effects={dart:"Direct attack",ink:"Ink damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
 let game=createGame(),pending=null,drawInspected=false,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
-let inspectedType=null,combatTower=null;
+let inspectedType=null,combatTower=null,upcomingInspection=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
 const build=()=>["place","choose","ready"].includes(game.phase);
 const at=(item,x,z)=>item.x===x&&item.z===z;
@@ -29,7 +30,7 @@ function placementError(x,z){
 }
 function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearSelection(){
-  closeStatInfo();combatTower=null;clearPreview();drawInspected=false;game.inspectedTile=null;game.inspectedMob=null;
+  closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();drawInspected=false;game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
 }
 function preview(x,z){
@@ -199,6 +200,7 @@ function openGuide(){
 $("inspectGuide").onclick=e=>{e.stopPropagation();openGuide();};
 $("inspector").addEventListener("click",()=>{if(inspectedType)openGuide();});
 const combatHud=new CombatHud($("combatHud"),mobIcon,id=>{
+  if(build()){upcomingInspection=null;closeStatInfo();renderInspector();syncUpcomingSelection();return;}
   if(game.phase!=="combat")return;
   game.inspectedTile=null;
   game.inspectedMob=game.enemies.some(e=>e.id===id&&e.hp>0&&!e.escaped)?id:null;
@@ -220,7 +222,17 @@ function renderInspector(){
     combatHud.render(game);
     return;
   }
-  combatTower=null;combatHud.hide();
+  combatTower=null;
+  if(build()&&upcomingInspection){
+    const plan=upcomingWave(game),row=plan?.wave===upcomingInspection.wave?summarizeWave(plan).find(m=>m.id===upcomingInspection.id):null;
+    if(row){
+      inspectedType=null;$("inspector").classList.remove("expandable","stat-compact-inspector");
+      $("inspectGuide").hidden=true;$("inspector").setAttribute("aria-label","Upcoming creature inspection");
+      combatHud.renderPreview(previewMob(row,plan.wave),game);return;
+    }
+    upcomingInspection=null;
+  }
+  combatHud.hide();
   if(game.phase==="gameover"){inspect("Atlas overrun","Game over","The Ancient Scrolls are completely corrupted. The magic of the Atlas is lost.","Play again to build a new maze.");return;}
   const tile=game.inspectedTile;
   if(tile){
@@ -264,39 +276,57 @@ function renderInspector(){
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
 }
 let shownPreview=null;
-// Keep the toggle state when the upcoming roster changes.
-const nextWavePanel=$("nextWave");
-nextWavePanel.addEventListener("click",()=>{
-  const expanded=nextWavePanel.getAttribute("aria-expanded")==="true";
-  nextWavePanel.setAttribute("aria-expanded",String(!expanded));
-  nextWavePanel.title=expanded?"Click to expand":"Click to collapse";
+const nextWavePanel=$("nextWave"),nextWaveToggle=$("nextWaveToggle");
+nextWaveToggle.addEventListener("click",()=>{
+  const expanded=nextWaveToggle.getAttribute("aria-expanded")==="true";
+  nextWaveToggle.setAttribute("aria-expanded",String(!expanded));
+  nextWavePanel.dataset.expanded=String(!expanded);
+  nextWaveToggle.title=expanded?"Expand next wave":"Collapse next wave";
 });
 nextWavePanel.addEventListener("keydown",event=>{
   if(event.key==="Enter"||event.key===" ")event.stopPropagation();
 });
+function syncUpcomingSelection(){
+  const canInspect=build();
+  for(const button of $("nextWaveRows").querySelectorAll("button")){
+    button.disabled=!canInspect;
+    button.setAttribute("aria-pressed",String(canInspect&&upcomingInspection?.id===button.dataset.mobId&&upcomingInspection?.wave===shownPreview?.wave));
+  }
+}
+function inspectUpcoming(plan,row){
+  if(!build()||upcomingWave(game)!==plan)return;
+  closeStatInfo();
+  const same=upcomingInspection?.wave===plan.wave&&upcomingInspection?.id===row.id;
+  upcomingInspection=same?null:{wave:plan.wave,id:row.id};
+  renderInspector();syncUpcomingSelection();
+}
 function renderWavePreview(){
-  const panel=$("nextWave");
+  const panel=nextWavePanel;
   panel.hidden=game.phase==="gameover";
   if(panel.hidden){shownPreview=null;return;}
   const plan=upcomingWave(game);
-  if(!plan||plan===shownPreview)return;
+  if(!plan)return;
+  if(plan===shownPreview){syncUpcomingSelection();return;}
   shownPreview=plan;
   const boss=isBossWave(plan.wave);
   panel.dataset.boss=String(boss);
   $("nextWaveNumber").textContent="Chapter "+String(plan.wave).padStart(2,"0");
   $("nextWaveCount").textContent=plan.roster.length+(boss?" boss":" mob")+(plan.roster.length===1?"":"s");
   const roster=summarizeWave(plan);
-  panel.setAttribute("aria-label","Next wave, chapter "+plan.wave+(boss?", boss round":"")+". "+roster.map(mob=>mob.count+" × "+mob.name+", "+mob.category+", "+mob.hp+" HP each").join("; ")+". Toggle wave details.");
+  panel.setAttribute("aria-label","Next wave, chapter "+plan.wave+(boss?", boss round":""));
   $("nextWaveRows").replaceChildren(...roster.map(mob=>{
-    const row=makeNode("span","next-wave-row");
+    const row=makeNode("button","next-wave-row");row.type="button";row.dataset.mobId=mob.id;
     row.title=mob.name+" · "+mob.category+" · "+mob.hp.toLocaleString()+" HP · ×"+mob.count;
+    row.setAttribute("aria-label","Inspect "+row.title);
     const name=makeNode("span","next-wave-name",mob.name);
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
     const detail=makeNode("small","next-wave-stat",mob.category+" · ");detail.append(statValue("hp",mob.hp.toLocaleString()));
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
     row.append(mobIcon(mob.id,mob.tier),name,detail,count);
+    row.addEventListener("click",()=>inspectUpcoming(plan,mob));
     return row;
   }));
+  syncUpcomingSelection();
 }
 function updateHud(){
   $("wave").textContent=String(game.wave).padStart(2,"0");
@@ -336,6 +366,7 @@ function handleTile(x,z,mobId=null){
     game.inspectedTile=tower?{x,z}:null;game.inspectedMob=game.enemies.some(e=>e.id===mobId&&e.hp>0&&!e.escaped)?mobId:null;scene.update(game);renderInspector();return;
   }
   if(!build())return;
+  if(upcomingInspection){upcomingInspection=null;closeStatInfo();}
   if(x==null||z==null){clearSelection();scene.update(game);renderUI();return;}
   const tower=game.towers.find(t=>at(t,x,z)),piece=game.placements.find(t=>at(t,x,z));
   const wall=game.walls.has(keyOf(x,z)),seal=protectedTile(x,z);
@@ -414,6 +445,7 @@ $("keep").onclick=()=>{
 };
 function executeBinding(sourceId,partnerId){
   const err=combine(game,sourceId,partnerId);if(err){toast(err);return;}
+  upcomingInspection=null;closeStatInfo();
   if(game.phase==="choose"){
     const result=game.placements.find(p=>p.id===game.selectedPlaced);
     game.inspectedTile=result?{x:result.x,z:result.z}:null;
@@ -448,6 +480,7 @@ $("combine").onclick=()=>{
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
+  upcomingInspection=null;closeStatInfo();combatTower=null;
   game=createGame();shownPhase=game.phase;shownWave=game.wave;pending=null;drawInspected=false;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
   scene.attach(game);scene.resetCamera();renderUI();

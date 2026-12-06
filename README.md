@@ -180,3 +180,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.24 — continuous tower and wall foundations
 
 - Walls connect to adjacent retained towers and temporary placed elements, including diagonal corner joins. Connected towers have low laminated parchment foundations, and mixed-height corner straps slope between walls and foundations. Adjacent towers also connect. Isolated towers retain their original pedestal. Connections update automatically when building, binding, keeping or demolishing. The logical maze and tower statistics are unchanged.
+
+
+## Prototype v0.25 — ten discrete route heat levels
+
+- Route heat uses a fixed, distinct colour for every pass count from 1 through 9 and a final 10+ colour. The HUD legend and board share the same palette; preview and live routes use identical count mapping. The Heat toggle still controls both. With the current six shortest-path legs, a cell can be visited at most six times per mob; higher colours are reserved for future routes. No gameplay changes.

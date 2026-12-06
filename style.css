@@ -166,8 +166,8 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .inspector-top #inspectIcon{display:inline-grid;place-items:center;min-width:24px;height:24px;border:1px solid #b8a07966;border-radius:6px;background:#152431;font-size:19px;line-height:1}
 .inspector.expandable{background:linear-gradient(140deg,#28323aef,#18232bef);border-color:#b99b67}
 
-.heat-legend{position:absolute;left:var(--left);top:105px;display:flex;align-items:center;gap:6px;font-size:10px;color:#f4e6cd;padding:4px 6px;background:#1a2634d9;border-radius:6px;pointer-events:none}.heat-legend span{display:flex;align-items:center;gap:3px}.heat-legend i{width:9px;height:9px;border-radius:2px;background:#eccb80}.heat-legend span:nth-child(3) i{background:#e5a047}.heat-legend span:nth-child(4) i{background:#c65b3c}
-@media(max-height:430px){.heat-legend{top:91px;font-size:9px}}
+.heat-legend{position:absolute;left:var(--left);top:105px;display:flex;align-items:center;gap:5px;font-size:10px;color:#f4e6cd;padding:4px 6px;background:#1a2634ed;border-radius:6px;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}.heat-legend span{display:flex;align-items:center;gap:3px}.heat-legend i{width:10px;height:10px;border-radius:2px;border:1px solid #ffffff45;flex:none}.heat-title{margin-right:2px}
+@media(max-height:430px){.heat-legend{top:91px;font-size:9px;gap:4px}.heat-legend i{width:9px;height:9px}.heat-legend span{gap:2px}}
 
 /* Consistent artwork and names across every tower reference. */
 .tower-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:43px;flex:none;line-height:1}

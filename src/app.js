@@ -1,6 +1,7 @@
 import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=23";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=24";
+import { AtlasScene } from "./scene.js?v=25";
+import { HEAT_COLORS, heatLabel } from "./heat-palette.js?v=25";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -315,6 +316,17 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
   hudClock+=dt;if(hudClock>.15){hudClock=0;updateHud();}
 });
 scene.attach(game);
+$("heatLegend").replaceChildren(
+  makeNode("span","heat-title","Route"),
+  ...HEAT_COLORS.map((color,index)=>{
+    const chip=makeNode("span","heat-chip");
+    const swatch=makeNode("i","");
+    swatch.style.backgroundColor=color;swatch.setAttribute("aria-hidden","true");
+    chip.append(swatch,document.createTextNode(heatLabel(index)));
+    chip.setAttribute("aria-label",index===HEAT_COLORS.length-1?"10 or more passages":(index+1)+" passages");
+    return chip;
+  })
+);
 $("recipes").replaceChildren(...RECIPES.map(r=>{
   const div=document.createElement("div");div.className="recipe";
   div.append(equation(r.a,r.b,r.id,r.stage===4?"Legendary":"Stage "+r.stage),makeNode("small","",effects[r.effect]+" · "+towerDetail(r)));

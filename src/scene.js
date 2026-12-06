@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { heatColor } from "./heat-palette.js?v=25";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=23";
@@ -345,11 +346,10 @@ export class AtlasScene {
     this.routeKey=key;disposeChildren(this.pathGroup);
     if(!this.showPath||!route?.length)return;
     // Fixed pass-count palette (never relative to this maze's maximum).
-    const colors=[0xeccb80,0xe5a047,0xc65b3c,0x9f353b];
     for(const [cell,count] of routePassCounts(route)){
       const [x,z]=cell.split(",").map(Number);
       const heat=new THREE.Mesh(new THREE.PlaneGeometry(.91,.91),new THREE.MeshBasicMaterial({
-        color:colors[Math.min(count,4)-1],transparent:true,opacity:count===1?.60:count===2?.78:.92,depthWrite:false,side:THREE.DoubleSide
+        color:heatColor(count),transparent:true,opacity:.90,depthWrite:false,side:THREE.DoubleSide,toneMapped:false
       }));
       heat.rotation.x=-Math.PI/2;heat.position.set(x-8,.067,z-8);
       this.pathGroup.add(heat);

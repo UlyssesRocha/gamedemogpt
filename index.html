@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=17">
+  <link rel="stylesheet" href="./style.css?v=25">
   <script type="importmap">
     {
       "imports": {
@@ -37,12 +37,12 @@
       <button id="rotR" title="Smooth orbit right 90°" aria-label="Rotate right 90 degrees">↷<small>90°</small></button>
       <button id="resetView" title="Fit board" aria-label="Fit entire board">⌖</button>
     </div>
-    <div id="heatLegend" class="heat-legend" aria-label="Route passages per mob"><span>Route</span><span><i></i>1×</span><span><i></i>2×</span><span><i></i>3+</span></div>
+    <div id="heatLegend" class="heat-legend" aria-label="Route passages per mob"></div>
     <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple partners</span></div>
     <footer class="action-dock">
       <div class="dock-left">
         <button id="codexOpen" class="tool-button" title="Atlas Codex"><span>▤</span><small>Recipes</small></button>
-        <button id="path" class="tool-button" aria-pressed="true" title="Toggle route heatmap: gold 1 pass, orange 2, red 3+" aria-label="Toggle route heatmap"><span>⌁</span><small>Heat on</small></button>
+        <button id="path" class="tool-button" aria-pressed="true" title="Toggle route heatmap: distinct colours for 1 to 10+ passages" aria-label="Toggle route heatmap"><span>⌁</span><small>Heat on</small></button>
         <button id="draw" class="tool-button" title="Inspect or cycle unused elements"><span>◇</span><small>Draw</small></button>
       </div>
       <section id="inspector" class="inspector" aria-label="Selection and wave information">
@@ -97,6 +97,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=24"></script>
+  <script type="module" src="./src/app.js?v=25"></script>
 </body>
 </html>

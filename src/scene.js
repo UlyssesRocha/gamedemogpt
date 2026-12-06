@@ -8,7 +8,7 @@ import { makeMob, animateMob } from "./mob-art.js?v=17";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=17";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, routePassCounts, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=20";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -362,6 +362,13 @@ export class AtlasScene {
     }
     if(this.sealRoute!==game.route){
       this.sealRoute=game.route;this.sealIndices=checkpointIndices(game.route);
+      // Face each portal along the actual legal route, including after a maze edit.
+      const route=game.route;
+      if(route?.length>1){
+        const face=(marker,a,b)=>{marker.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);};
+        face(this.markers.children[0],route[0],route[1]);
+        face(this.markers.children.at(-1),route.at(-2),route.at(-1));
+      }
     }
     const states=checkpointStates(game,this.sealIndices);
     this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced));

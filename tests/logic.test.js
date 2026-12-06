@@ -17,8 +17,8 @@ test("map is 17x17 with five ordered seals", () => {
     assert.ok(i>last,"missing waypoint "+p.name);
     last=i;
   }
-  assert.deepEqual(path[0],{x:0,z:8});
-  assert.deepEqual(path.at(-1),{x:16,z:8});
+  assert.deepEqual(path[0],{x:2,z:2});
+  assert.deepEqual(path.at(-1),{x:14,z:14});
 });
 test("unreachable placement is rejected without mutation", () => {
   const g=createGame(()=>0);
@@ -361,9 +361,10 @@ test("mob categories use weighted odds and real stat modifiers",()=>{
 
 test("shot events expose tower identity and exact targets without changing damage",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g);
-  g.towers=[{...MATERIALS.compass,id:900,type:"compass",x:1,z:8,cooldown:0}];
+  const [first,second]=g.route;
+  g.towers=[{...MATERIALS.compass,id:900,type:"compass",x:second.x+1,z:second.z,cooldown:0}];
   g.spawned=g.spawnTotal;
-  g.enemies=[{id:901,x:0,z:8,progress:0,hp:100,maxHp:100,speed:0,slow:0,dot:0},{id:902,x:1,z:8,progress:1,hp:100,maxHp:100,speed:0,slow:0,dot:0}];
+  g.enemies=[{id:901,...first,progress:0,hp:100,maxHp:100,speed:0,slow:0,dot:0},{id:902,...second,progress:1,hp:100,maxHp:100,speed:0,slow:0,dot:0}];
   stepCombat(g,.05);
   const shot=g.shots[0];
   assert.equal(shot.towerId,900);assert.equal(shot.towerType,"compass");assert.equal(shot.effect,"chain");
@@ -442,7 +443,8 @@ test("wave one rewards a crafted tower over a basic tower at the same position",
   function defend(type){
     const g=createGame(()=>0);g.phase="ready";
     const t=elementInfo(type);
-    g.towers=[{...t,id:900,type,x:7,z:7,cooldown:0,color:1}];
+    // Offset from the central crossing so neither tower trivially saturates kills.
+    g.towers=[{...t,id:900,type,x:6,z:7,cooldown:0,color:1}];
     g.route=calculateRoute(g);
     startCombat(g);
     for(let i=0;i<1500&&g.phase==="combat";i++)stepCombat(g,.05,()=>0);
@@ -480,4 +482,25 @@ test("late chapter hands can contain pre-crafted finds that bind and retain norm
   const h=createGame(()=>0);h.hand=["light-lens","wax","wax","wax","wax"];
   for(let i=0;i<5;i++)assert.equal(placeElement(h,6+i,1,i),null);
   assert.equal(keepElement(h,h.placements[0].id),null);assert.equal(h.towers[0].damage,32);
+});
+
+test("crossing layout matches the ordered reference waypoints",()=>{
+  const g=createGame(()=>0);
+  assert.deepEqual(STOPS.map(({x,z})=>[x,z]),[[2,2],[2,8],[14,8],[14,2],[8,2],[8,14],[14,14]]);
+  assert.deepEqual(checkpointIndices(g.route),[0,6,18,24,30,42,48]);
+  assert.equal(g.route.length,49);
+  assert.equal(routePassCounts(g.route).get("8,8"),2);
+  assert.equal(g.walls.size,0);
+  for(let i=1;i<g.route.length;i++){
+    const a=g.route[i-1],b=g.route[i];
+    assert.equal(Math.abs(a.x-b.x)+Math.abs(a.z-b.z),1);
+  }
+});
+test("every relocated checkpoint is protected and the crossing is buildable",()=>{
+  for(const {x,z} of STOPS)assert.match(placeElement(createGame(()=>0),x,z,0),/protected/);
+  const g=createGame(()=>0);
+  assert.equal(placeElement(g,8,8,0),null);
+  assert.ok(g.route.length>=49);
+  assert.ok(!g.route.some(p=>p.x===8&&p.z===8));
+  assert.ok(checkpointIndices(g.route).every((n,i,a)=>n>=0&&(i===0||n>a[i-1])));
 });

@@ -154,3 +154,9 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 - Entry is a violet ink portal and exit is a gold portal, both labelled and readable in all camera orientations. Numbered seal progression stays unchanged.
 - Diagonally touching isolated wall pairs meet at a grid vertex and share a small decorative pasted strap. Four-directional mob routing and cell occupancy are unchanged.
 - World-space ink grid strips and subtle alternating tile tint improve mobile placement readability. Grid contrast remains visible in combat; picking now intersects the actual map surface.
+
+
+## Prototype v0.20 — crossing checkpoint layout
+
+- Start is in the upper-left, seals I and II sit on the left and right of the middle row, III is upper-right, IV is upper-middle, V is lower-middle, and Exit is lower-right in unrotated map coordinates. The central crossing is traversed twice on the empty board, encouraging reusable kill zones. The initial route has 48 movement steps (previously 64).
+- Portal arrows and arches face the first/last movement direction of the actual route. The 17×17 board starts empty; no fixed barriers, new protected areas or enemy stat changes were introduced. Players still determine the maze through placement.

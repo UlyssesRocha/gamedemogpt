@@ -1,13 +1,15 @@
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
+// Crossing layout inspired by the classic Gem TD waypoint geography.
+// x increases rightward and z downward in map-space (before camera rotation).
 export const STOPS = [
-  { x: 0, z: 8, name: "Start" },
-  { x: 2, z: 2, name: "I" },
-  { x: 14, z: 2, name: "II" },
-  { x: 14, z: 14, name: "III" },
-  { x: 2, z: 14, name: "IV" },
-  { x: 8, z: 8, name: "V" },
-  { x: 16, z: 8, name: "Exit" },
+  { x: 2, z: 2, name: "Start" },
+  { x: 2, z: 8, name: "I" },
+  { x: 14, z: 8, name: "II" },
+  { x: 14, z: 2, name: "III" },
+  { x: 8, z: 2, name: "IV" },
+  { x: 8, z: 14, name: "V" },
+  { x: 14, z: 14, name: "Exit" },
 ];
 export const MATERIALS = {
   paper:   { name: "Paper",   color: 0xe9d9ad, damage: 12, range: 3.1, interval: .72, effect: "dart" },

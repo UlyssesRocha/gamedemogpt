@@ -561,7 +561,7 @@ export function planWave(wave,rng=Math.random){
   if(wave<25){
     const primary=mobTypeFor(wave,rng);
     const fraction=.70-.20*Math.max(0,Math.min(1,(wave-16)/8));
-    const dominant=Math.floor(count*fraction)+1;
+    const dominant=Math.max(Math.floor(count/2)+1,Math.floor(count*fraction)+1);
     const roster=Array.from({length:count},(_,i)=>i<dominant?{...primary}:mobTypeFor(wave,rng));
     return {wave,roster};
   }

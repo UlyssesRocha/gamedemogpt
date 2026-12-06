@@ -9,7 +9,7 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#202c39;color:var(--ivory);overscroll-behavior:none}
 body{-webkit-tap-highlight-color:transparent}
 #app{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
-.canvas-wrap{position:absolute;inset:0;overflow:hidden}
+.canvas-wrap{position:absolute;inset:0;overflow:hidden;background-color:#39251b;background-image:linear-gradient(rgba(24,13,8,.20),rgba(24,13,8,.26)),url("./assets/atlas-desk.webp"),url("./assets/atlas-desk-fallback.svg");background-position:center;background-repeat:no-repeat;background-size:cover}
 #world{display:block;width:100%;height:100%;touch-action:none;outline:none}
 button{font:inherit;color:var(--ivory);cursor:pointer;touch-action:manipulation;min-height:44px;border-radius:9px;border:1px solid var(--border);background:var(--glass);-webkit-user-select:none;user-select:none}
 button:focus-visible{outline:2px solid #ffe2a6;outline-offset:2px}

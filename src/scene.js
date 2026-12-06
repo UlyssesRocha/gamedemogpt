@@ -1,5 +1,5 @@
-import { WorldCorruption } from "./corruption-art.js?v=49";
-import { stainPoint } from "./corruption-rules.js?v=41";
+import { WorldCorruption } from "./corruption-art.js?v=51";
+import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
@@ -13,7 +13,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=48";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=51";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -305,8 +305,8 @@ export class AtlasScene {
       if(!obj){obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);this.mobLifecycle.prepare(obj,e,now);animateMob(obj,e,game.route,now,reduced);}
       obj.position.set(e.x-8,.10,e.z-8);this.enemyMap.delete(e.id);
       const endpoint=this.markers.children.at(-1).userData.endpoint;
-      this.mobLifecycle.arrive(obj,e,{...stainPoint(e.loss),y:endpoint.landingHeight??.15},now,reduced,()=>{
-        this.impacts++;const f=Math.min(1,this.impacts/20);
+      this.mobLifecycle.arrive(obj,e,{...stainPoint(stainSlot(e.loss)),y:endpoint.landingHeight??.15},now,reduced,()=>{
+        this.impacts+=e.damage;const f=Math.min(1,this.impacts/MAX_PURITY);
         this.markers.children.at(-1).userData.endpoint.setCorruption(f);this.corruption.set(f);
       });
     }

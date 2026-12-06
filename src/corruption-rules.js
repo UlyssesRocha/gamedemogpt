@@ -1,4 +1,18 @@
-export const MAX_PURITY=20;
+// Purity is stored in whole percentage points; no floating-point life drift.
+export const MAX_PURITY=100;
+export const ESCAPE_DAMAGE=Object.freeze({
+ Easy:5,Standard:5,Swift:5,Heavy:6,Elite:7,Boss:12
+});
+export function escapeDamage(mob){
+ if(!(mob.hp>0)||!(mob.maxHp>0))return 0;
+ const boss=mob.boss||mob.category==="Boss";
+ const cap=boss?ESCAPE_DAMAGE.Boss:(ESCAPE_DAMAGE[mob.category]??ESCAPE_DAMAGE.Standard);
+ const floor=boss?2:1;
+ const fraction=Math.min(1,Math.max(0,mob.hp/mob.maxHp));
+ return Math.round(floor+(cap-floor)*fraction);
+}
+// The parchment art still uses 20 spatial stain anchors, not 100 lives.
+export const stainSlot=loss=>Math.max(1,Math.min(20,Math.ceil(loss/MAX_PURITY*20)));
 export const corruptionFraction=lives=>Math.max(0,Math.min(1,1-lives/MAX_PURITY));
 export const worldCorruption=f=>Math.max(0,Math.min(1,(f-.25)/.75));
 export function corruptionAt(x,z,f){

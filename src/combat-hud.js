@@ -1,4 +1,4 @@
-import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats, waveRemaining } from "./mob-inspection.js?v=47";
+import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats, waveRemaining } from "./mob-inspection.js?v=51";
 import { statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=46";
 
 function node(tag,cls,text){
@@ -79,7 +79,6 @@ export class CombatHud{
     portraitControl.button.classList.add("combat-portrait-button");identity.append(portraitControl.button);
     this.hp=metric("hp",mob.preview?"Maximum health":"Health");this.speed=metric("speed",mob.preview?"Base movement speed":"Movement speed");
     this.route=metric("route","Route progress");this.purity=metric("corruption","Purity lost on escape");
-    this.purity.control.update("−5%");
     this.hpBar=bar("combat-detail-health","Creature health");this.hp.item.append(this.hpBar.track);
     const stats=node("div","combat-metrics");stats.append(this.hp.item,this.speed.item);
     if(!mob.preview)stats.append(this.route.item);
@@ -101,6 +100,7 @@ export class CombatHud{
     this.hp.control.update(mob.preview?s.maxHp.toLocaleString():s.hp.toLocaleString()+"/"+s.maxHp.toLocaleString(),mob.preview?"Health per creature in chapter "+mob.wave+".":"");
     this.speed.control.update(s.speed.toFixed(2),mob.preview?"Full speed after emergence.":"Base speed: "+s.baseSpeed.toFixed(2)+" tiles/s.");
     this.route.control.update(Math.floor(s.route*100)+"%");
+    this.purity.control.update("−"+s.purityDamage+"%",mob.preview?"Maximum purity loss at full health.":"Purity lost if this creature escapes at its current health.");
     setBar(this.hpBar,s.health);
     const effects=s.effects.map(effect=>({id:effect.id,icon:effect.id,label:effect.label,description:statusDescription(effect.id),time:effect.time}));
     if(s.recovery>0)effects.push({id:"control-lock",icon:"resistance",label:"Control lock",description:"Freeze and stun cannot be reapplied until this timer expires.",time:s.recovery});

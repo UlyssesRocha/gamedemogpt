@@ -598,7 +598,7 @@ test("mobs really spawn at the selected cell and escape via the selected exit",(
   const lives=g.lives,enemy=g.enemies[0];
   enemy.progress=g.route.length-1-.05;
   stepCombat(g,.05,()=>0);
-  assert.equal(g.lives,lives-1);
+  assert.equal(g.lives,lives-5);
   assert.ok(!g.enemies.includes(enemy));
 });
 
@@ -646,7 +646,7 @@ test("boss waves spawn only the configured number of bosses and resume normal wa
     assert.ok(g.enemies.every(e=>e.boss&&e.variant===mobTypeFor(wave,()=>0).id&&e.maxHp===s.hp&&e.speed===s.speed));
     for(let i=0;i<3000&&g.phase==="combat";i++)stepCombat(g,.05,()=>0);
     assert.equal(g.wave,wave+1);assert.equal(g.phase,"place");
-    assert.equal(g.lives,20-s.count);
+    assert.equal(g.lives,100-12*s.count);
     assert.ok(!waveStats(g.wave).boss);
   }
 });

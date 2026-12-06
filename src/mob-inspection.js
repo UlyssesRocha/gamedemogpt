@@ -1,5 +1,6 @@
 // Bestiary flavour and UI-only combat inspection data. Never changes combat balance.
 import { activeMobStatuses, effectiveMobSpeed, statusTime, MOB_STATUS } from "./mob-status.js?v=40";
+import { escapeDamage } from "./corruption-rules.js?v=42";
 
 export const MOB_LORE=Object.freeze({
   blot:"Every ruined manuscript begins with a single careless drop.",
@@ -37,7 +38,7 @@ export function mobTraits(mob){
   return [
     {icon:roleIcon,label:roles[mob.category]??"Ink creature",detail:"Category: "+(mob.category??"Standard")},
     {icon:"speed",label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."},
-    {icon:"corruption",label:"Ancient Scrolls stain",detail:"Removes 5% purity upon reaching the end."},
+    {icon:"corruption",label:"Ancient Scrolls stain",detail:"Purity loss scales with remaining health and creature category. Maximum: "+escapeDamage({...mob,hp:mob.maxHp})+"%."},
     ...(mob.boss?[{icon:"resistance",label:"Control resistance",detail:"Half duration of freeze, stun and slow; slowing reduces speed by only 25%."}]:[])
   ];
 }
@@ -45,7 +46,7 @@ export function inspectionStats(mob,route){
   return {
     hp:Math.max(0,Math.ceil(mob.hp)),maxHp:mob.maxHp,
     speed:effectiveMobSpeed(mob),baseSpeed:mob.speed,
-    route:routeFraction(mob,route),health:healthFraction(mob),
+    route:routeFraction(mob,route),health:healthFraction(mob),purityDamage:escapeDamage(mob),
     effects:activeMobStatuses(mob).map(id=>({id,label:MOB_STATUS[id].label,color:MOB_STATUS[id].color,time:statusTime(mob,id)})),
     recovery:Math.max(0,mob.controlLock??0)
   };

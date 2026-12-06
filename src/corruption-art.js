@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {corruptionAt,stainPoint} from "./corruption-rules.js?v=41";
+import {corruptionAt,stainPoint} from "./corruption-rules.js?v=42";
 const TAU=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 function canvas(n){const c=document.createElement("canvas");c.width=c.height=n;return c;}

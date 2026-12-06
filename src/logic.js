@@ -1,4 +1,4 @@
-import { MAX_PURITY } from "./corruption-rules.js?v=41";
+import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=42";
 import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=40";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
@@ -639,7 +639,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   game.shots=game.shots.filter(s=>s.ttl>0);
   const survived=[];
   for(const e of game.enemies){
-    if(e.escaped) {const before=game.lives;game.lives=Math.max(0,before-1);if(before>0)game.mobEscapes.push({...e,loss:MAX_PURITY-game.lives});continue;}
+    if(e.escaped&&e.hp>0) {const before=game.lives;const damage=Math.min(before,escapeDamage(e));game.lives=before-damage;if(damage>0)game.mobEscapes.push({...e,damage,loss:MAX_PURITY-game.lives});continue;}
     if(e.hp<=0) {game.kills++;game.mobDeaths.push({id:e.id,variant:e.variant,categoryColor:e.categoryColor,tier:e.tier,boss:e.boss,x:e.x,z:e.z,progress:e.progress,statuses:{...e.statuses},hp:e.hp,maxHp:e.maxHp});continue;}
     survived.push(e);
   }

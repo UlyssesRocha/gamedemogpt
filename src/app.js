@@ -1,11 +1,11 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=50";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=51";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=49";
+import { AtlasScene } from "./scene.js?v=51";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
-import { CombatHud } from "./combat-hud.js?v=47";
-import { previewMob } from "./mob-inspection.js?v=47";
+import { CombatHud } from "./combat-hud.js?v=51";
+import { previewMob } from "./mob-inspection.js?v=51";
 import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=46";
 
 const $=id=>document.getElementById(id);
@@ -259,7 +259,7 @@ function renderInspector(){
     }
     if(protectedTile(x,z)){
       const area=portalArea(x,z);
-      if(area){inspect(area==="Start"?"Ink pool":"Ancient Scrolls","Sacred · 2×2",area==="Start"?"Creatures emerge from living ink.":"Purity "+(game.lives*5)+"% · Sacred manuscripts that govern Atlas magic. Ink creatures seek to erase their power.","Protected landmark. Cannot build or demolish.");return;}
+      if(area){inspect(area==="Start"?"Ink pool":"Ancient Scrolls","Sacred · 2×2",area==="Start"?"Creatures emerge from living ink.":"Purity "+game.lives+"% · Sacred manuscripts that govern Atlas magic. Ink creatures seek to erase their power.","Protected landmark. Cannot build or demolish.");return;}
       const stop=STOPS.find(p=>at(p,x,z));inspect("Chapter seal "+stop.name,"Protected","Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.");return;
     }
   }
@@ -328,7 +328,7 @@ function renderWavePreview(){
 }
 function updateHud(){
   $("wave").textContent=String(game.wave).padStart(2,"0");
-  $("lives").textContent=(game.lives*5)+"%";$("kills").textContent=game.kills;
+  $("lives").textContent=game.lives+"%";$("kills").textContent=game.kills;
   $("towerCount").textContent=game.towers.length;
   $("mazeLength").textContent=game.route?game.route.length-1:"—";
   $("enemies").textContent=game.enemies.length;

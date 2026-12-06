@@ -3,7 +3,7 @@ import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas } from "./atlas-art.js?v=tabletop1";
-import { makeWritingDesk } from "./desk-art.js?v=1";
+import { makeWritingDesk } from "./desk-art.js?v=2";
 import { makeTileHighlights } from "./tile-highlights.js?v=1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
@@ -75,7 +75,7 @@ export class AtlasScene {
     this.camera.position.set(23,30,23);this.camera.lookAt(0,0,0);
     this.controls=new OrbitControls(this.camera,canvas);
     this.controls.target.set(0,0,0);this.controls.enableRotate=false;
-    this.controls.enableDamping=true;this.controls.dampingFactor=.08;this.controls.minZoom=.55;this.controls.maxZoom=3.8;
+    this.controls.enableDamping=true;this.controls.dampingFactor=.08;this.controls.minZoom=.85;this.controls.maxZoom=3.8;
     this.controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
     this.controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
     this.controls.screenSpacePanning=true;

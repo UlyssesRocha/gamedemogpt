@@ -55,5 +55,49 @@ export function makeWritingDesk(){
   const veins=[];for(let i=0;i<10;i++){const x=-1.2+i*.28;veins.push(new THREE.Vector3(x,.065,0),new THREE.Vector3(x+.32,.065,-.52*Math.sin((i+1)/11*Math.PI)),new THREE.Vector3(x,.065,0),new THREE.Vector3(x+.2,.065,.2*Math.sin((i+1)/11*Math.PI)));}quill.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(veins),new THREE.LineBasicMaterial({color:0xb3776b,transparent:true,opacity:.65})));
   const scroll=group(root,12.9,Y+.46,-5.2,-.3);shadow(12.9,-5.2,5,3);for(const z of [-.67,.67]){const roll=cyl(scroll,.39,.42,3.2,paper,0,0,z);roll.rotation.z=Math.PI/2;for(const x of [-1.57,1.57]){const end=ring(scroll,.27,.035,dark,x,0,z);end.rotation.set(0,Math.PI/2,0);}}const belt=cyl(scroll,.423,.423,.36,red,0,0,.67);belt.rotation.z=Math.PI/2;cyl(scroll,.22,.25,.08,red,.05,.43,.67);ring(scroll,.15,.025,brass,.05,.48,.67);
   shadow(12.9,3.5,4,4);const arm=group(root,12.9,Y,3.5);cyl(arm,.62,.79,.18,dark,0,.09,0);cyl(arm,.23,.35,.56,brass,0,.39,0);for(const [rx,ry,rz] of [[0,0,0],[Math.PI/2,0,0],[.5,.7,.6]]){const o=mesh(arm,new THREE.TorusGeometry(.87,.055,10,48),brass,0,1.3,0);o.rotation.set(rx,ry,rz);}mesh(arm,new THREE.SphereGeometry(.19,16,12),mat(0x7b5840,{metalness:.4}),0,1.3,0);
+  // Additional scholar's instruments, grouped outside the atlas footprint.
+  const leather=mat(0x392522),greenLeather=mat(0x354039),pageEdge=mat(0xc4a174),goldInk=mat(0xb18a49,{metalness:.25,roughness:.55});
+  // A stack of two reference codices with gilt spine bands and page edges.
+  shadow(-11.9,-3.8,5,4.4);const books=group(root,-11.9,Y,-3.8,-.16);
+  function codex(parent,y,w,d,h,cover,angle){
+    const b=group(parent,0,y,0,angle);
+    box(b,w,h*.72,d-.12,pageEdge,0,h*.5,0);
+    for(const yy of [.055,h-.055])box(b,w+.16,.11,d+.17,cover,0,yy,0);
+    box(b,.17,h,d+.15,cover,-w/2,h*.5,0);
+    for(const z of [-d*.34,0,d*.34])box(b,.19,h+.012,.085,goldInk,-w/2,h*.5,z);
+    const lineMat=mat(0x97734d);
+    for(let i=1;i<=5;i++)box(b,.012,.009,d-.24,lineMat,w/2+.004,.14+i*(h-.28)/6,0);
+    for(const side of [-1,1]){
+      box(b,w-.23,.012,.025,goldInk,0,h+.008,side*(d/2-.12));
+      box(b,.025,.012,d-.24,goldInk,side*(w/2-.09),h+.008,0);
+    }
+    ring(b,.23,.025,goldInk,0,h+.015,0);
+    return b;
+  }
+  codex(books,0,3.1,2.2,.46,leather,0);codex(books,.46,2.7,1.9,.37,greenLeather,.23);
+  // A surveyor's compass with a clear etched face, needle and suspension loop.
+  const compass=group(root,-3.3,Y+.02,-11.5,.32);shadow(-3.3,-11.5,2.8,2.8);
+  cyl(compass,.86,.91,.17,dark,0,.085,0);cyl(compass,.76,.76,.035,paper,0,.18,0);ring(compass,.8,.055,brass,0,.21,0);
+  for(let i=0;i<24;i++){const a=i*TAU/24;const tick=box(compass,.018,.014,i%6===0?.17:.08,dark,Math.sin(a)*.64,.205,Math.cos(a)*.64);tick.rotation.y=a;}
+  const needleShape=new THREE.Shape();needleShape.moveTo(0,.54);needleShape.lineTo(-.09,0);needleShape.lineTo(0,-.54);needleShape.lineTo(.09,0);needleShape.closePath();
+  const needle=mesh(compass,new THREE.ShapeGeometry(needleShape),mat(0x963e39,{side:THREE.DoubleSide}),0,.225,0);needle.rotation.x=-Math.PI/2;needle.rotation.z=.48;
+  cyl(compass,.065,.065,.055,brass,0,.24,0);ring(compass,.15,.035,brass,0,.12,-.96);
+  // Seal press and a folded sealed letter near the lower margin of the book.
+  shadow(5.6,11.9,4.8,3.5);const letter=group(root,5.6,Y+.026,11.9,-.19);
+  box(letter,2.85,.045,1.85,paper,0,0,0);
+  const fold=new THREE.Shape();fold.moveTo(-1.40,.91);fold.lineTo(1.40,.91);fold.lineTo(0,-.28);fold.closePath();const flap=mesh(letter,new THREE.ShapeGeometry(fold),mat(0xd0ae7d,{side:THREE.DoubleSide}),0,.033,0);flap.rotation.x=-Math.PI/2;
+  cyl(letter,.26,.29,.055,red,0,.07,.25);ring(letter,.16,.018,goldInk,0,.103,.25);
+  const stamp=group(root,8.0,Y,11.1,.4);shadow(8.0,11.1,1.9,1.9);
+  cyl(stamp,.30,.37,.12,brass,0,.06,0);cyl(stamp,.17,.24,.18,dark,0,.21,0);cyl(stamp,.15,.18,.36,leather,0,.48,0);
+  const handle=mesh(stamp,new THREE.SphereGeometry(.26,16,12),mat(0x613c2b,{roughness:.42}),0,.73,0);handle.scale.set(1,.78,1);
+  // Two corked vials of pigments used by the living atlas.
+  shadow(10.6,-10.2,3.5,2.6);const vials=group(root,10.6,Y,-10.2,.2);
+  for(const [x,z,h,color] of [[-.44,0,.72,0x376454],[.46,.26,.93,0x483c65]]){
+    const glass=mat(color,{roughness:.29,metalness:.12});
+    cyl(vials,.28,.33,h,glass,x,h/2,z,16);cyl(vials,.16,.28,.13,glass,x,h+.065,z,16);
+    cyl(vials,.15,.15,.18,glass,x,h+.21,z,16);ring(vials,.16,.027,brass,x,h+.31,z);
+    cyl(vials,.14,.13,.16,mat(0x94704a),x,h+.39,z,12);
+    cyl(vials,.303,.303,.17,paper,x,h*.45,z,16);
+  }
   return {root,animate(t,reduced){for(const o of animated){const f=reduced?1:1+.07*Math.sin(t*.008+o.phase)+.04*Math.sin(t*.021+o.phase);o.flame.scale.set(.75/f,2*f,.75/f);o.light.intensity=17*f;o.halo.material.opacity=.82*f;}}};
 }

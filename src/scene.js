@@ -279,7 +279,7 @@ export class AtlasScene {
     // Floor seams are part of the parchment geometry; no separate grid material.
     this.tileHighlights.selection(game.inspectedTile);
     if(game.phase!=="place")this.tileHighlights.hover(null);
-    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
+    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,recipeHighlights:game.recipeHighlightIds??[],keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       const previousMotion=new Map([...this.towerObjects].map(([id,obj])=>[id,{firedAt:obj.userData.firedAt,lastTarget:obj.userData.lastTarget,motionYaw:obj.userData.motionYaw,boundAt:obj.userData.boundAt}]));
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
@@ -299,7 +299,7 @@ export class AtlasScene {
         if(foundation.children.length)obj.add(foundation);
         if(!t.crafted){const canvas=document.createElement("canvas");canvas.width=64;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="#352b20";ctx.beginPath();ctx.arc(32,32,26,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d6b770";ctx.lineWidth=3;ctx.stroke();ctx.font="bold 35px sans-serif";ctx.fillStyle="#fff0bf";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(t.grade??1),32,33);const texture=new THREE.CanvasTexture(canvas);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));label.position.set(.32,.46,.30);label.scale.set(.29,.29,1);label.userData.gradeLabel=true;obj.add(label);}
  obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);if(previousMotion.has(t.id))Object.assign(obj.userData,previousMotion.get(t.id));this.towerObjects.set(t.id,obj);
-        if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj,foundation.children.length?.175:.075);
+        if(game.selectedTowers.includes(t.id)||game.recipeHighlightIds?.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj,foundation.children.length?.175:.075);
         this.objects.add(obj);
       }
     }

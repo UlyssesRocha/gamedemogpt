@@ -1,6 +1,7 @@
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas-trio";
+import { recipeEntries, rankRecipes, visibleRecipes } from "./recipe-tracker.js?v=1";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AtlasScene } from "./scene.js?v=parchment-floor2";
+import { AtlasScene } from "./scene.js?v=recipe-hud1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=compact3";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -16,6 +17,7 @@ const effects={dart:"Direct attack",ink:"Poison damage over time",ember:"Burn da
 let game=createGame(),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
+let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=null,recipePhase=game.phase;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
 const build=()=>["place","choose","ready"].includes(game.phase);
 const at=(item,x,z)=>item.x===x&&item.z===z;
@@ -34,6 +36,7 @@ function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearSelection(){
   closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
+  recipeFocus=null;recipeDestination=null;game.recipeHighlightIds=[];
 }
 function preview(x,z){
   clearSelection();
@@ -368,14 +371,15 @@ function renderUI(){
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   $("retry").hidden=game.phase!=="gameover";
-  if(game.phase!=="combat")renderInspector();updateHud();renderWavePreview();
+  if(game.phase!=="combat")renderInspector();updateHud();renderWavePreview();renderRecipeHud();
 }
 function handleTile(x,z,mobId=null){
   if(!landscape())return;
+  recipeFocus=null;recipeDestination=null;game.recipeHighlightIds=[];
   if(game.phase==="combat"){
     closeStatInfo();
     const tower=mobId==null&&game.towers.find(t=>at(t,x,z));
-    game.inspectedTile=tower?{x,z}:null;game.inspectedMob=game.enemies.some(e=>e.id===mobId&&e.hp>0&&!e.escaped)?mobId:null;scene.update(game);renderInspector();return;
+    game.inspectedTile=tower?{x,z}:null;game.inspectedMob=game.enemies.some(e=>e.id===mobId&&e.hp>0&&!e.escaped)?mobId:null;scene.update(game);renderInspector();renderRecipeHud();return;
   }
   if(!build())return;
   if(upcomingInspection){upcomingInspection=null;closeStatInfo();}
@@ -418,18 +422,76 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
   minimapClock+=dt;if(minimapClock>=.08&&!$("minimap").hidden){minimapClock=0;updateMinimap();}
 });
 scene.attach(game);updateMinimap();
-function renderAtlas(){const list=$("recipes");list.replaceChildren(makeNode("h3","","Materials · I–VI"));
- const matrix=makeNode("div","");matrix.style.cssText="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px";
- for(const [type,info] of Object.entries(MATERIALS)){const card=towerCard(type,"guide-ingredient",info.code);card.style.cssText="min-width:0;padding:4px";card.title=info.name;card.querySelector("b").textContent=info.code;matrix.append(card);}
- list.append(matrix,makeNode("p","","Bind exactly three pieces for every crafted tower. Refine two identical grades to advance one grade. Every ingredient requires its exact grade."));
- const filter=makeNode("select","");filter.setAttribute("aria-label","Filter binding tier");
- for(const [value,label] of [["all","All crafted recipes"],["1","Constructs"],["2","Advanced"],["3","Ascended"],["4","Legendary"],["refine","Refinements"]]){const o=makeNode("option","",label);o.value=value;filter.append(o);}
- const target=makeNode("select","");target.setAttribute("aria-label","Explore legendary ancestry");for(const r of RECIPES.filter(r=>r.stage===4)){const o=makeNode("option","",r.name);o.value=r.id;target.append(o);}
- const ancestry=makeNode("div","guide-recipe");
- function branch(type){const r=RECIPES.find(x=>x.id===type);if(!r)return towerLabel(type);const d=makeNode("details","");d.open=true;const summary=makeNode("summary","");summary.append(towerLabel(type));d.append(summary);const children=makeNode("div","");children.style.cssText="border-left:1px solid #bba36a;margin-left:12px;padding-left:12px";r.ingredients.forEach((t,i)=>{if(i)children.append(makeNode("small",""," + "));children.append(branch(t));});d.append(children);return d;}
- const showPath=()=>ancestry.replaceChildren(makeNode("h3","","Binding ancestry · all inputs required"),branch(target.value));target.onchange=showPath;showPath();list.append(target,ancestry,filter);const rows=makeNode("div","");list.append(rows);
- const show=()=>{const recipes=filter.value==="refine"?REFINEMENTS:RECIPES.filter(r=>filter.value==="all"||r.stage===Number(filter.value));rows.replaceChildren(...recipes.map(r=>{const div=makeNode("div","recipe");div.append(equation(r.a,r.b,r.id,recipeCaption(r),r.ingredients),makeNode("small","",(r.abilities??[]).join(" · ")||"Direct attack"),towerDetail(r));return div;}));};filter.onchange=show;show();}
-renderAtlas();
+// Keep the temporary and retained ingredient pools separate. Never inspect hidden draws.
+function trackerPool(){return game.phase==="combat"||game.phase==="gameover"?game.towers:bindingPool(game);}
+function trackerContext(){const tile=game.inspectedTile;return tile&&trackerPool().find(t=>at(t,tile.x,tile.z))?.type;}
+function trackerEntries(){return recipeEntries(ALL_BINDINGS,trackerPool(),recipeDestination??chosenTowers()[0]?.id);}
+function recipeTooltip(type){const t=elementInfo(type);return [t.name,recipeCaption(t)||materialTier(type)?.name,...(t.abilities??[]),effects[t.effect]].filter(Boolean).join(" · ");}
+function recipeGlyph(type,missing=false){const el=makeNode("span","recipe-glyph"+(missing?" missing":""));el.title=recipeTooltip(type);el.append(towerIcon(type));return el;}
+function focusRecipe(id,fromCatalogue=false){
+ if(fromCatalogue)$("codexDialog").close();
+ recipeOpen=true;recipeFocus=recipeFocus===id&&!fromCatalogue?null:id;
+ recipeDestination=chosenTowers()[0]?.id??null;
+ renderRecipeHud();scene.update(game);
+}
+function toggleRecipePin(id){
+ if(recipePins.has(id))recipePins.delete(id);
+ else{if(recipePins.size>=3){toast("Track up to three recipes. Unpin one first.");return;}recipePins.add(id);}
+ renderRecipeHud();if($("codexDialog").open)renderAtlas();
+}
+function compactRecipeRow(entry,catalogue=false){
+ const {recipe,ingredients,progress,complete}=entry;
+ const row=makeNode("div","recipe-track-row"+(complete&&build()?" ready":"")+(recipeFocus===recipe.id?" active":""));
+ const main=makeNode("button","recipe-track-main");main.type="button";
+ main.setAttribute("aria-label",recipe.name+", "+progress+" of "+ingredients.length+" ingredients. Show on map.");
+ main.setAttribute("aria-pressed",String(recipeFocus===recipe.id));main.onclick=()=>focusRecipe(recipe.id,catalogue);
+ const eq=makeNode("span","recipe-track-equation");ingredients.forEach(i=>eq.append(recipeGlyph(i.type,!i.piece)));
+ eq.append(makeNode("span","recipe-arrow","→"),recipeGlyph(recipe.id));
+ const name=makeNode("span","recipe-track-name",recipe.name);name.title=recipeTooltip(recipe.id);
+ main.append(eq,name,makeNode("b","recipe-track-count",progress+"/"+ingredients.length));row.append(main);
+ const pin=makeNode("button","recipe-pin",recipePins.has(recipe.id)?"★":"☆");pin.type="button";pin.title=recipePins.has(recipe.id)?"Unpin "+recipe.name:"Track "+recipe.name;pin.setAttribute("aria-label",pin.title);pin.setAttribute("aria-pressed",String(recipePins.has(recipe.id)));pin.onclick=()=>toggleRecipePin(recipe.id);row.append(pin);return row;
+}
+function renderRecipeHud(){
+ if(recipePhase!==game.phase){recipePhase=game.phase;recipeOpen=null;recipeFocus=null;recipeDestination=null;}
+ const entries=trackerEntries(),expanded=recipeOpen??build(),context=trackerContext();
+ const ready=entries.filter(e=>e.complete).length;
+ $("recipeToggle").setAttribute("aria-expanded",String(expanded));$("recipeToggle").querySelector(".recipe-chevron").textContent=expanded?"▾":"▴";
+ $("recipeSummary").textContent=build()?ready+" ready":recipePins.size?recipePins.size+" tracked":"Plan next build";
+ $("recipeScope").textContent=game.phase==="choose"?"New pieces only":build()?"Retained defenders":"Retained · next build";
+ const visible=expanded?visibleRecipes(entries,recipePins,context):rankRecipes(entries.filter(e=>recipePins.has(e.recipe.id)),recipePins,context).slice(0,1);
+ const active=entries.find(e=>e.recipe.id===recipeFocus);
+ if(expanded&&active&&!visible.includes(active))visible.push(active);
+ const list=$("recipeTrackList");list.replaceChildren(...visible.map(e=>compactRecipeRow(e)));
+ if(expanded&&!visible.length)list.append(makeNode("p","recipe-empty",game.phase==="choose"?"No matching new pieces.":"Keep towers to find combinations."));
+ $("recipeScope").hidden=!expanded;
+ const detail=$("recipeTrackDetail");detail.replaceChildren();detail.hidden=!expanded||!active;
+ game.recipeHighlightIds=expanded&&active?active.pieces.map(p=>p.id):[];
+ if(detail.hidden)return;
+ const missing=active.ingredients.filter(i=>!i.piece);
+ if(missing.length){detail.append(makeNode("small","","Missing: "+missing.map(i=>elementInfo(i.type).name).join(" + ")));return;}
+ if(!build()){detail.append(makeNode("small","","Ready for the next building phase."));return;}
+ const destination=makeNode("select","recipe-destination");destination.setAttribute("aria-label","Choose result tile");
+ for(const t of trackerPool().filter(t=>active.recipe.ingredients.includes(t.type))){
+  const opt=makeNode("option","",elementInfo(t.type).name+" ("+(t.x+1)+", "+(t.z+1)+")");opt.value=String(t.id);destination.append(opt);
+ }
+ destination.value=String(active.pieces[0].id);
+ destination.onchange=()=>{recipeDestination=Number(destination.value);renderRecipeHud();scene.update(game);};
+ const bind=makeNode("button","recipe-quick-bind",active.recipe.refinement?"Refine":"Bind");bind.type="button";bind.title="Create "+active.recipe.name+" on the selected tile";
+ bind.onclick=()=>{
+  const chosen=recipeEntries([active.recipe],bindingPool(game),Number(destination.value))[0];
+  if(!build()||!chosen.complete){toast("This recipe is no longer available.");renderRecipeHud();scene.update(game);return;}
+  clearSelection();executeBinding(...chosen.pieces.map(p=>p.id));
+ };
+ const line=makeNode("div","recipe-bind-line");line.append(destination,bind);detail.append(makeNode("small","","Result tile"),line);
+}
+function renderAtlas(){
+ const list=$("recipes"),query=$("recipeSearch").value.trim().toLowerCase(),context=trackerContext();
+ const entries=rankRecipes(trackerEntries(),recipePins,context).filter(e=>!query||[e.recipe.name,...e.ingredients.map(i=>elementInfo(i.type).name)].some(n=>n.toLowerCase().includes(query)));
+ list.replaceChildren(...entries.map(e=>compactRecipeRow(e,true)));if(!entries.length)list.append(makeNode("p","recipe-empty","No matching recipes."));
+}
+$("recipeSearch").oninput=renderAtlas;
+$("recipeToggle").onclick=()=>{recipeOpen=!(recipeOpen??build());if(!recipeOpen){recipeFocus=null;recipeDestination=null;}renderRecipeHud();scene.update(game);};
+
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};
 $("destroy").onclick=()=>{
@@ -486,7 +548,7 @@ $("combine").onclick=()=>{
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
   upcomingInspection=null;closeStatInfo();combatTower=null;
-  game=createGame();shownPhase=game.phase;shownWave=game.wave;pending=null;
+  game=createGame();shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=null;recipePhase=game.phase;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();
@@ -532,7 +594,7 @@ function renderProgression(){
   }
   panel.append(columns,makeNode("p","","Material odds are per draw. Enemy percentages show the opening roster share or expected share in later chapters. All crafted towers require binding."));
 }
-$("codexOpen").onclick=()=>{renderProgression();$("codexDialog").showModal();};
+$("codexOpen").onclick=()=>{$("recipeSearch").value="";renderAtlas();renderProgression();$("codexDialog").showModal();};
 $("menuOpen").onclick=()=>$("menuDialog").showModal();
 document.querySelectorAll("[data-close]").forEach(button=>button.onclick=() => $(button.dataset.close).close());
 document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("click",e=>{

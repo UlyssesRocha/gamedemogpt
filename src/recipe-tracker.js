@@ -1,0 +1,25 @@
+// Exact-grade progress against the visible phase-eligible roster only.
+export function recipeEntries(recipes,pool,preferredId=null){
+ const ordered=[...pool].sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
+ return recipes.map(recipe=>{
+  const used=new Set();
+  const ingredients=recipe.ingredients.map(type=>{const piece=ordered.find(t=>t.type===type&&!used.has(t.id))??null;if(piece)used.add(piece.id);return {type,piece};});
+  const pieces=ingredients.flatMap(i=>i.piece?[i.piece]:[]);
+  if(preferredId!=null)pieces.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
+  return {recipe,ingredients,pieces,progress:pieces.length,complete:pieces.length===ingredients.length};
+ });
+}
+
+export function rankRecipes(entries,pinned,context){
+ return [...entries].sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(pinned.has(b.recipe.id))-Number(pinned.has(a.recipe.id))||Number(b.recipe.ingredients.includes(context))-Number(a.recipe.ingredients.includes(context))||(b.progress/b.ingredients.length)-(a.progress/a.ingredients.length)||b.progress-a.progress||a.recipe.name.localeCompare(b.recipe.name));
+}
+
+export function visibleRecipes(entries,pinned,context,limit=3){
+ const ranked=rankRecipes(entries,pinned,context),visible=ranked.filter(e=>e.progress>0||pinned.has(e.recipe.id)).slice(0,limit);
+ for(const e of ranked.filter(e=>pinned.has(e.recipe.id)&&!visible.includes(e))){
+  let index=-1;for(let i=visible.length-1;i>=0;i--)if(!pinned.has(visible[i].recipe.id)&&!visible[i].complete){index=i;break;}
+  if(index<0&&visible.length>=limit)for(let i=visible.length-1;i>=0;i--)if(!pinned.has(visible[i].recipe.id)){index=i;break;}
+  if(index>=0)visible.splice(index,1,e);else visible.push(e);
+ }
+ return rankRecipes(visible,pinned,context);
+}

@@ -453,3 +453,32 @@ html,body{background:#24150e}
 .mob-icon[data-portrait-motion="atlas"][data-portrait-id="wisp"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="moth"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="mirror"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="scribe"] .mob-portrait-atlas{animation-name:mob-portrait-hover}
 .mob-icon[data-portrait-motion="atlas"][data-portrait-id="boss"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="unwritten"] .mob-portrait-atlas,.mob-icon[data-portrait-motion="atlas"][data-portrait-id="wax"] .mob-portrait-atlas{animation-duration:3.8s}
 @media(prefers-reduced-motion:reduce){.mob-icon[data-portrait-motion="atlas"] .mob-portrait-atlas{animation:none}}
+
+/* Always-on crafting assistant. Keep the action dock and camera operable. */
+#app[data-phase="combat"] #codexOpen{display:flex}
+.recipe-hud{position:absolute;z-index:3;right:var(--right);bottom:calc(var(--bottom) + 76px);width:clamp(245px,25vw,328px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 155px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:5px 7px;background:linear-gradient(155deg,#242321cc,#171716cc);border:1px solid #b98c4f;border-radius:9px;box-shadow:0 3px 12px #10090580;color:var(--ivory)}
+.recipe-hud button,.compact-catalogue button{min-height:32px;border-radius:5px}
+.recipe-toggle{width:100%;display:flex;align-items:center;gap:7px;justify-content:space-between;background:none;border:0;padding:2px 3px;text-align:left;font:700 15px Georgia,serif;color:#f5d69a}
+.recipe-toggle small{font:600 10px system-ui,sans-serif;color:#d6c4a6;margin-left:auto}
+.recipe-chevron{font-size:14px}.recipe-scope{display:block;font-size:10px;color:#b8b0a2;padding:0 3px 4px}
+.recipe-track-list,.compact-catalogue{display:grid;gap:3px}
+.recipe-track-row{display:flex;align-items:stretch;min-width:0;border:1px solid #b98c4f35;background:#16161360;border-radius:6px}
+.recipe-track-row.ready{border-color:#c8ac65;box-shadow:inset 0 0 7px #e3bd7030}
+.recipe-track-row.active{outline:1px solid #f1d08a}
+.recipe-track-main{min-width:0;flex:1;display:flex;align-items:center;gap:4px;padding:3px;background:none;border:0;text-align:left}
+.recipe-track-equation{display:flex;align-items:center;gap:1px;flex:none}.recipe-arrow{font-size:12px;color:#b6a283}
+.recipe-glyph{display:inline-grid;place-items:center;width:22px;height:24px;border:1px solid #b99a633b;border-radius:4px;background:#30291e;flex:none}
+.recipe-glyph .tower-icon{width:20px;height:22px;display:block}.recipe-glyph.missing{filter:grayscale(1);opacity:.32}
+.recipe-track-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:650;flex:1;color:#e6d7b9}
+.recipe-track-count{font-size:10px;color:#d3bc81;font-variant-numeric:tabular-nums;flex:none}.ready .recipe-track-count{color:#a9d5a0}
+.recipe-pin{width:29px;flex:none;border:0;background:none;font-size:19px;color:#ad9c79;padding:0}.recipe-pin[aria-pressed="true"]{color:#f1cc76}
+.recipe-empty{font-size:11px;color:#c6bca9;padding:4px}
+.recipe-view-all{width:100%;display:flex;justify-content:center;align-items:center;gap:6px;background:none;border:0;color:#e3c182;font-size:11px}
+.recipe-track-detail{border-top:1px solid #b98c4f45;margin-top:4px;padding:5px 3px 0}.recipe-track-detail small{font-size:10px;color:#dec89e}
+.recipe-bind-line{display:flex;gap:4px;margin-top:3px}.recipe-destination,#recipeSearch{min-width:0;background:#211d18;color:#f2dfb7;border:1px solid #9e8054;border-radius:5px;padding:5px;font:inherit;font-size:11px}.recipe-destination{flex:1}
+.recipe-quick-bind{background:#d9b66d;color:#302416;font-weight:800;font-size:11px;padding:4px 9px}
+#recipeSearch{width:100%;margin:0 0 8px;font-size:13px;min-height:36px}.compact-catalogue{grid-template-columns:1fr}.compact-catalogue .recipe-track-name{font-size:12px}.compact-catalogue .recipe-glyph{width:26px;height:28px}.compact-catalogue .recipe-track-main,.compact-catalogue .recipe-pin{min-height:38px}.recipe-odds{margin-top:9px;font-size:12px;color:var(--gold)}
+@media(min-height:600px){.recipe-hud{bottom:calc(var(--bottom) + 90px);right:max(20px,var(--right))}}
+@media(max-height:599px) and (orientation:landscape){.recipe-hud{right:calc(var(--right) + 49px);bottom:calc(var(--bottom) + 63px);max-height:calc(100dvh - 120px)}}
+@media(max-width:730px) and (orientation:landscape){.recipe-hud{width:245px;bottom:calc(var(--bottom) + 99px);max-height:calc(100dvh - 165px)}.recipe-track-name{font-size:9px}}
+@media(prefers-reduced-motion:no-preference){.recipe-track-row.ready{animation:recipe-ready-glow 2.8s ease-in-out infinite}@keyframes recipe-ready-glow{50%{box-shadow:inset 0 0 9px #e3bd7050}}}

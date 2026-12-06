@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=35";
+import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=36";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=29";
 
 // Five gameplay categories use distinct silhouettes and health-bar colours.
@@ -63,7 +63,7 @@ function animateStatuses(root,enemy,time,reduced){
   const visuals=root.userData.statusVisuals,active=activeMobStatuses(enemy);
   for(const id of active){
     if(!visuals[id]){
-      visuals[id]=makeStatusVisual(id,root.userData.variant==="boss");
+      visuals[id]=makeStatusVisual(id,root.userData.boss);
       root.add(visuals[id]);
     }
   }
@@ -72,7 +72,7 @@ function animateStatuses(root,enemy,time,reduced){
     g.rotation.y=reduced||id==="freeze"||id==="slow"?0:time*.001*(id==="stun"?2.2:.9);
   }
 }
-export function makeMob(variant="blot",categoryColor=0x66d9a6){
+export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss","scribe","unwritten"].includes(variant)){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   if(POLISHED_MOBS.includes(variant))buildPolishedMob(body,variant);
   else switch(variant){
@@ -84,8 +84,24 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6){
       orb(body,.12,edge,.10,.53,.04);eyes(body,.35,-.25);
       break;
   }
-  const boss=variant==="boss";
-  const bar=mesh(root,new THREE.BoxGeometry(boss?.86:.64,boss?.065:.045,.055),categoryColor,0,boss?1.19:.88,0);
+  // Tier attachment pass reuses the base rig, with independently owned materials.
+  tier=Math.max(1,Math.min(4,tier??1));
+  const size=1+(tier-1)*.12, hue=[0,0,.075,-.11,.17][tier];
+  if(tier>1){
+    body.traverse(o=>{if(o.isMesh&&o.material?.color){
+      o.material.color.offsetHSL(hue,.07,.025*(tier-1));
+      if(o.material.emissive?.getHex()){o.material.emissive.offsetHSL(hue,.08,.025);o.material.emissiveIntensity*=1+.25*(tier-1);}
+    }});
+    const glow=new THREE.Color(categoryColor).offsetHSL(hue,.12,.09);
+    for(let i=0;i<(tier-1)*2;i++){
+      const angle=i*Math.PI*2/((tier-1)*2);
+      const spike=mesh(body,new THREE.OctahedronGeometry(.045+.012*tier),glow,Math.cos(angle)*.23,boss?.63:.34,Math.sin(angle)*.23);
+      spike.material.emissive.copy(glow);spike.material.emissiveIntensity=.35+.15*tier;
+      spike.scale.set(.55,1.35,.55);spike.rotation.z=Math.sin(angle)*.35;
+    }
+  }
+  body.scale.setScalar(size);root.userData.visualSize=size;root.userData.boss=boss;root.userData.tier=tier;
+  const bar=mesh(root,new THREE.BoxGeometry(boss?.86:.64,boss?.065:.045,.055),categoryColor,0,(boss?1.24:.94)*size,0);
   root.userData.healthBar=bar;root.userData.body=body;root.userData.variant=variant;
   root.userData.statusVisuals={};
   root.userData.parts=[];
@@ -101,10 +117,11 @@ export function animateMob(root,e,route,time,reduced=false){
   const still=reduced||immobilised;
   const t=time*.001+(e.id??0)*.71, s=still?0:Math.sin(t*(kind==="crawler"?14:kind==="wisp"?4:10));
   animateStatuses(root,e,time,reduced);
-  body.position.y=kind==="wisp"?.09+s*.07:kind==="blot"?Math.abs(s)*.06:Math.abs(s)*.025;
+  const floating=["wisp","moth","scribe","revenant","mirror","unwritten"].includes(kind);
+  body.position.y=floating?.09+s*.055:kind==="blot"?Math.abs(s)*.06:kind==="burrower"?-.04+Math.abs(s)*.035:Math.abs(s)*.025;
   // Every ink creature has a soft, liquid pulse underneath its normal locomotion.
   const squash=kind==="blot"?.085:kind==="boss"?.027:kind==="wisp"?.04:kind==="serpent"?.045:.032;
-  body.scale.set(1-s*squash,1+s*squash*1.3,1-s*squash);
+  const size=root.userData.visualSize??1;body.scale.set(size*(1-s*squash),size*(1+s*squash*1.3),size*(1-s*squash));
   for(let j=0;j<root.userData.parts.length;j++){
     const p=root.userData.parts[j],v=still?0:Math.sin(t*12+j*1.5);
     p.o.position.set(p.x,p.y,p.z);p.o.rotation.set(p.rx,p.ry,p.rz);
@@ -132,6 +149,12 @@ export function animateMob(root,e,route,time,reduced=false){
     if(p.kind==="serpentDrip"){
       p.o.position.y-=still?0:(.5+.5*Math.sin(t*7))*.045;
     }
+    if(p.kind==="wing")p.o.rotation.z+=(p.o.userData.side??1)*(still?0:Math.sin(t*19)*.68);
+    if(p.kind==="heavyArm")p.o.rotation.x+=(p.o.userData.side??1)*(still?0:Math.sin(t*7)*.23);
+    if(p.kind==="orbitShard"){p.o.position.y+=v*.045;p.o.rotation.z+=v*.16;}
+    if(p.kind==="petal")p.o.rotation.z+=v*.18;
+    if(p.kind==="drill")p.o.rotation.z+=still?0:t*8;
+    if(p.kind==="drip")p.o.position.y-=still?0:(.5+.5*Math.sin(t*6+j))*.035;
     if(p.kind==="bossHalo")p.o.rotation.z+=still?0:t*.65;
   }
 }

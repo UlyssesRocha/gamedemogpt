@@ -421,7 +421,7 @@ export function waveStats(wave){
   if(!isBossWave(wave))return {...normal,boss:false};
   const count=Math.min(3,wave/5);
   // Match the weighted normal wave's total health budget, with a 15% premium.
-  const weights=progressionWeights(wave,MOB_CURVE);
+  const weights=mobWeights(wave);
   const average=MOB_TYPES.reduce((sum,type,i)=>sum+weights[i]*Math.round(normal.hp*type.hpFactor),0)/100;
   return {count,hp:Math.ceil(normal.count*average*1.15/count),
     speed:Math.round(normal.speed*.85*100)/100,spawnInterval:1.8,boss:true};
@@ -436,7 +436,7 @@ export function startCombat(game,rng=Math.random) {
   game.spawnClock=waveStats(game.wave).spawnInterval;
   game.enemies=[];
   game.shots=[];
-  game.message=isBossWave(game.wave)?"Boss chapter — the Ink Sovereigns are incoming.":"Ink creatures incoming — defend the five Chapter Seals.";
+  game.message=isBossWave(game.wave)?"Boss chapter — "+game.wavePlans[0].roster[0].name+" incoming.":"Ink creatures incoming — defend the five Chapter Seals.";
   return null;
 }
 // UI confirmation is one atomic transition; keepElement remains usable by tests/tools.
@@ -480,24 +480,44 @@ export const MOB_TYPES=[
   {id:"crawler",name:"Blot Crawler",category:"Standard",hpFactor:1.15,speedFactor:1,color:0x93b9ec},
   {id:"wisp",name:"Ink Wisp",category:"Swift",hpFactor:.90,speedFactor:1.22,color:0xb9a3ef},
   {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.65,speedFactor:.78,color:0xe4bc72},
-  {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85}
+  {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85},
+  {id:"quill",name:"Quill Stalker",category:"Swift",hpFactor:1.32,speedFactor:1.16,color:0x48cfbf,unlock:7},
+  {id:"moth",name:"Parchment Moth",category:"Swift",hpFactor:1.04,speedFactor:1.28,color:0xf4dfb0,unlock:8},
+  {id:"wax",name:"Wax Colossus",category:"Heavy",hpFactor:2.3,speedFactor:.68,color:0xfa9b49,unlock:9},
+  {id:"burrower",name:"Ink Burrower",category:"Standard",hpFactor:1.65,speedFactor:1.10,color:0xd9aa59,unlock:11},
+  {id:"revenant",name:"Obsidian Revenant",category:"Heavy",hpFactor:2.15,speedFactor:.84,color:0xc1c8df,unlock:12},
+  {id:"mirror",name:"Mirror Shade",category:"Swift",hpFactor:1.25,speedFactor:1.30,color:0x8ee7f8,unlock:13},
+  {id:"bloom",name:"Abyssal Bloom",category:"Elite",hpFactor:2.45,speedFactor:.90,color:0xf47ab6,unlock:14}
 ];
 export const BOSS_TYPE=Object.freeze({id:"boss",name:"Ink Sovereign",category:"Boss",hpFactor:1,speedFactor:1,color:0xffc45e});
+export const BOSS_TYPES=Object.freeze([BOSS_TYPE,Object.freeze({id:"scribe",name:"Hollow Scribe",category:"Boss",hpFactor:1,speedFactor:1,color:0x8e9dff}),Object.freeze({id:"unwritten",name:"The Unwritten",category:"Boss",hpFactor:1,speedFactor:1,color:0xf2eee5})]);
+export const BASE_MOB_ROSTER=Object.freeze([...MOB_TYPES,...BOSS_TYPES]);
+export const mobVisualTier=wave=>Math.min(4,Math.max(1,Math.floor((wave-1)/15)+1));
+export const MOB_FORM_NAMES=Object.freeze(["","Ascended","Corrupted","Mythic"]);
+function mobForm(wave,type){const tier=mobVisualTier(wave);return {...type,tier,name:tier===1?type.name:MOB_FORM_NAMES[tier-1]+" "+type.name};}
+function bossFor(wave){return BOSS_TYPES[(Math.floor(wave/5)-1)%BOSS_TYPES.length];}
 const MOB_CURVE=[
   [1,70,25,5,0,0],[5,40,35,15,10,0],[10,20,30,25,20,5],
   [20,10,15,25,30,20],[30,5,10,20,35,30]
 ];
+// Preserve opening probabilities, then blend unlocked families into the existing pool.
+function mobWeights(wave){
+  const legacy=progressionWeights(wave,MOB_CURVE);
+  const extra=MOB_TYPES.slice(5).map(t=>Math.max(0,Math.min(1,(wave-t.unlock+1)/4)));
+  const total=extra.reduce((a,b)=>a+b,0),share=Math.min(65,total*11);
+  return [...legacy.map(w=>w*(100-share)/100),...extra.map(w=>total?share*w/total:0)];
+}
 export function mobOdds(wave){
-  if(isBossWave(wave))return [{...BOSS_TYPE,chance:100}];
-  const weights=progressionWeights(wave,MOB_CURVE);
-  return MOB_TYPES.map((type,i)=>({...type,chance:weights[i]}));
+  if(isBossWave(wave))return [{...mobForm(wave,bossFor(wave)),chance:100}];
+  const weights=mobWeights(wave);
+  return MOB_TYPES.map((type,i)=>({...mobForm(wave,type),chance:weights[i]}));
 }
 export function mobTypeFor(wave,rng=Math.random){
-  if(isBossWave(wave))return BOSS_TYPE;
-  return MOB_TYPES[weightedIndex(progressionWeights(wave,MOB_CURVE),rng)];
+  if(isBossWave(wave))return mobForm(wave,bossFor(wave));
+  return mobForm(wave,MOB_TYPES[weightedIndex(mobWeights(wave),rng)]);
 }
 export function mobStats(wave,type){
-  const base=type.id==="boss"?waveStats(wave):normalWaveStats(wave);
+  const base=type.category==="Boss"?waveStats(wave):normalWaveStats(wave);
   return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100};
 }
 // Roll each roster once, before it becomes visible. Retain the announced
@@ -520,12 +540,12 @@ export function summarizeWave(plan){
     if(row)row.count++;
     else counts.set(type.id,{...type,...mobStats(plan.wave,type),count:1});
   }
-  return [...counts.values()].sort((a,b)=>a.id==="boss"?-1:b.id==="boss"?1:MOB_TYPES.findIndex(t=>t.id===a.id)-MOB_TYPES.findIndex(t=>t.id===b.id));
+  return [...counts.values()].sort((a,b)=>a.category==="Boss"?-1:b.category==="Boss"?1:MOB_TYPES.findIndex(t=>t.id===a.id)-MOB_TYPES.findIndex(t=>t.id===b.id));
 }
 function spawnEnemy(game) {
   const variant=game.wavePlans[0].roster[game.spawned],{hp,speed}=mobStats(game.wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
-  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.id==="boss",
+  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
     progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0});
   game.spawned++;
 }

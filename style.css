@@ -245,3 +245,6 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 
 /* Stain Serpent uses a dedicated portrait; retain the existing five-cell atlas. */
 .mob-icon.cinematic.serpent{background-image:url("./assets/stain-serpent.webp?v=35");background-size:100% 100%;background-position:center}
+
+/* Nine new cinematic portraits; the original atlas remains intact. */
+.mob-icon.cinematic.expanded{background-image:url("./assets/expanded-mob-portraits.webp?v=36");background-size:300% 300%}.mob-icon[data-tier="2"]{filter:hue-rotate(27deg) saturate(1.20) brightness(1.12);outline:1px solid #9cd5e8}.mob-icon[data-tier="3"]{filter:hue-rotate(-40deg) saturate(1.32) contrast(1.12);outline:1px solid #d694ff}.mob-icon[data-tier="4"]{filter:hue-rotate(61deg) saturate(1.48) brightness(1.18);outline:2px solid #f3d28a}

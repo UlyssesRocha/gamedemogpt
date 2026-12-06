@@ -1,6 +1,6 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=31";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=36";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=35";
+import { AtlasScene } from "./scene.js?v=36";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=31";
 import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=29";
@@ -73,7 +73,8 @@ function makeNode(tag,className,text){
   if(text!=null)el.textContent=text;
   return el;
 }
-function mobIcon(id){const el=makeNode("span","mob-icon");const index=["blot","crawler","wisp","scarab","boss"].indexOf(id);if(id==="serpent"){el.classList.add("cinematic","serpent");}else if(index>=0){el.classList.add("cinematic");el.style.backgroundPosition=(index*25)+"% center";}else el.innerHTML=mobIconSvg(id);el.setAttribute("aria-hidden","true");return el;}
+const NEW_PORTRAITS=["quill","moth","wax","scribe","burrower","revenant","mirror","bloom","unwritten"];
+function mobIcon(id,tier=1){const el=makeNode("span","mob-icon");el.dataset.tier=String(tier);const extra=NEW_PORTRAITS.indexOf(id);if(extra>=0){el.classList.add("cinematic","expanded");el.style.backgroundPosition=(extra%3*50)+"% "+(Math.floor(extra/3)*50)+"%";el.setAttribute("aria-hidden","true");return el;}const index=["blot","crawler","wisp","scarab","boss"].indexOf(id);if(id==="serpent"){el.classList.add("cinematic","serpent");}else if(index>=0){el.classList.add("cinematic");el.style.backgroundPosition=(index*25)+"% center";}else el.innerHTML=mobIconSvg(id);el.setAttribute("aria-hidden","true");return el;}
 function towerIcon(type){
   const identity=towerIdentity(type,elementInfo(type));
   const el=makeNode("span","tower-icon");el.style.color=identity.color;el.innerHTML=identity.svg;
@@ -197,7 +198,7 @@ function renderInspector(){
       inspect(mob.name||"Ink creature",(mob.category||"Standard")+" · "+finished+"/"+game.spawnTotal+" resolved",
         "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+effectiveMobSpeed(mob).toFixed(1)+" tiles/s",
         summary,"◕");
-      $("inspectIcon").replaceChildren(mobIcon(mob.variant));
+      $("inspectIcon").replaceChildren(mobIcon(mob.variant,mob.tier));
       const statuses=activeMobStatuses(mob);
       if(statuses.length){
         $("inspectExtra").replaceChildren(...statuses.map(id=>{
@@ -249,7 +250,7 @@ function renderInspector(){
   if(drawInspected&&game.phase==="place"){inspectMaterial(game.hand[game.selectedHand],"Next element",effects[elementInfo(game.hand[game.selectedHand]).effect]+" · Tap an empty tile.");return;}
   if(game.phase==="place"&&isBossWave(game.wave)){
     const boss=waveStats(game.wave);
-    inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" Ink Sovereign"+(boss.count===1?"":"s")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile to place.","♛");
+    inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile to place.","♛");
   }else if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Tap an empty tile to preview the next element.","Older defenders can bind or be destroyed before the fifth placement.");
   else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked new pieces to bind, or choose one to keep.","Keep starts the wave immediately. Other new tiles become barriers.");
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
@@ -272,7 +273,7 @@ function renderWavePreview(){
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
     const detail=makeNode("small","",mob.category+" · "+mob.hp.toLocaleString()+" HP");
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
-    row.append(mobIcon(mob.id),name,detail,count);
+    row.append(mobIcon(mob.id,mob.tier),name,detail,count);
     return row;
   }));
 }
@@ -458,7 +459,7 @@ function renderProgression(){
     for(const row of rows){
       const line=makeNode("div","odds-line");
       const label=makeNode("span","",row.category?row.name+" · "+row.category:row.name);
-      if(row.category)label.prepend(mobIcon(row.id));
+      if(row.category)label.prepend(mobIcon(row.id,row.tier));
       if(row.color)label.style.color="#"+row.color.toString(16).padStart(6,"0");
       line.append(label,makeNode("b","",fmt(row.chance)));col.append(line);
       const sub=makeNode("small","",row.category?mobStats(game.wave,row).hp+" HP · "+mobStats(game.wave,row).speed+" tiles/s":row.id==="relic"?"All Stage 1 constructs":row.id==="exalted"?"All Stage 2 constructs":row.types.map(t=>elementInfo(t).name).join(" · "));

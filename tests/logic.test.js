@@ -341,13 +341,16 @@ test("retained stage-three towers can bind into a legendary construct",()=>{
 });
 
 test("mob categories use weighted odds and real stat modifiers",()=>{
-  assert.equal(MOB_TYPES.length,5);
-  assert.deepEqual(mobOdds(1).map(t=>t.chance),[70,25,5,0,0]);
+  assert.equal(MOB_TYPES.length,12);
+  assert.deepEqual(mobOdds(1).map(t=>t.chance),[70,25,5,0,0,0,0,0,0,0,0,0]);
   assert.deepEqual(mobOdds(20).map(t=>t.chance),[100]);
   assert.deepEqual(mobOdds(21).map(t=>t.id),MOB_TYPES.map(t=>t.id));
   assert.equal(mobTypeFor(1,()=>0).id,"blot");
   assert.equal(mobTypeFor(1,()=>.99).id,"wisp");
-  assert.equal(mobTypeFor(21,()=>.99).id,"serpent");
+  assert.equal(mobTypeFor(21,()=>.99).id,"bloom");
+  assert.equal(mobTypeFor(21,()=>.99).tier,2);
+  assert.equal(mobTypeFor(36,()=>.99).tier,3);
+  assert.equal(mobTypeFor(51,()=>.99).tier,4);
   for(const wave of [1,5,10,20,30,80]){
     assert.ok(Math.abs(mobOdds(wave).reduce((s,t)=>s+t.chance,0)-100)<1e-8);
     const g=createGame(()=>.99);g.wave=wave;g.phase="ready";startCombat(g,()=>.99);
@@ -619,7 +622,7 @@ test("every fifth wave contains one to three bosses and other waves keep normal 
       assert.ok(s.hp>normal.hp*2.1);
       assert.ok(s.speed<normal.speed);
       assert.ok(s.count*s.hp>=normal.count*normal.hp*1.15);
-      assert.equal(mobTypeFor(w,()=>.01),BOSS_TYPE);
+      assert.equal(mobTypeFor(w,()=>.01).id,["boss","scribe","unwritten"][(w/5-1)%3]);
       assert.equal(mobOdds(w)[0].chance,100);
     }else{
       assert.equal(s.count,normal.count);assert.equal(s.hp,normal.hp);
@@ -634,7 +637,7 @@ test("boss waves spawn only the configured number of bosses and resume normal wa
     assert.equal(g.spawnTotal,s.count);
     for(let i=0;i<100&&g.spawned<s.count;i++)stepCombat(g,.05,()=>.99);
     assert.equal(g.spawned,s.count);assert.equal(g.enemies.length,s.count);
-    assert.ok(g.enemies.every(e=>e.boss&&e.variant==="boss"&&e.maxHp===s.hp&&e.speed===s.speed));
+    assert.ok(g.enemies.every(e=>e.boss&&e.variant===mobTypeFor(wave,()=>0).id&&e.maxHp===s.hp&&e.speed===s.speed));
     for(let i=0;i<3000&&g.phase==="combat";i++)stepCombat(g,.05,()=>0);
     assert.equal(g.wave,wave+1);assert.equal(g.phase,"place");
     assert.equal(g.lives,20-s.count);

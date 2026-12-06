@@ -20,3 +20,17 @@ test("player-facing corruption descriptions use integrity, not purity",()=>{
   assert.doesNotMatch(read(path),/\bPurity\b/);
  }
 });
+
+test("the first chapter keeps branding and subsequent chapters promote the single live health indicator",()=>{
+ const html=read("index.html"),app=read("src/app.js"),css=read("style.css");
+ assert.match(html,/<div id="introBrand" class="brand">/);
+ assert.match(html,/<div id="integrityHeadline"[^>]* hidden>/);
+ assert.equal((html.match(/id="scrollIntegrity"/g)||[]).length,1);
+ assert.match(app,/const intro=game\.wave===1/);
+ assert.match(app,/stats\.insertBefore\(integrity,\$\("killStat"\)\)/);
+ assert.match(app,/headline\.append\(integrity\)/);
+ assert.match(app,/brand\.hidden=!intro;\s*headline\.hidden=intro/);
+ assert.match(app,/function renderUI\(\)\{\s*updateHudHeadline\(\)/);
+ assert.match(app,/function restart\(\)\{[\s\S]*?game=createGame\(\)[\s\S]*?renderUI\(\)/);
+ assert.match(css,/\.integrity-headline \.integrity-track\{height:6px\}/);
+});

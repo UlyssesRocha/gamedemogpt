@@ -340,7 +340,19 @@ function updateHud(){
   $("enemies").textContent=game.enemies.length;
   if(game.phase==="combat")renderInspector();
 }
+// Keep the exact same health indicator, including its warning state, in both layouts.
+function updateHudHeadline(){
+  const intro=game.wave===1,brand=$("introBrand"),headline=$("integrityHeadline"),integrity=$("scrollIntegrity"),stats=$("chapterStats");
+  if(intro){
+    if(integrity.parentElement!==stats)stats.insertBefore(integrity,$("killStat"));
+  }else{
+    if(integrity.parentElement!==headline)headline.append(integrity);
+  }
+  brand.hidden=!intro;
+  headline.hidden=intro;
+}
 function renderUI(){
+  updateHudHeadline();
   $("app").dataset.phase=game.phase;
   $("app").dataset.boss=String(isBossWave(game.wave));
   $("phase").textContent=(isBossWave(game.wave)?"Boss round · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase);

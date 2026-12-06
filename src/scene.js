@@ -1,10 +1,10 @@
-import { WorldCorruption } from "./corruption-art.js?v=51";
+import { WorldCorruption } from "./corruption-art.js?v=60";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=49";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=40";

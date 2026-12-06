@@ -11,13 +11,21 @@ function label(g,text,x,z,color){
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),transparent:true,depthTest:false,depthWrite:false}));s.position.set(x,1.22,z);s.scale.set(1.8,1.8,1);s.renderOrder=5;g.add(s);return s;
 }
 function pool(g){
- // One stationary, parchment-aligned surface. Noise advects inside the ink, not the whole object.
+ // A breathing liquid surface: the perimeter, moving highlights and shallow meniscus share a heartbeat.
  const events=Array.from({length:8},()=>new THREE.Vector4(0,0,-10,0));
  const uniforms={uTime:{value:0},uEvents:{value:events}};
- const surface=flat(g,new THREE.PlaneGeometry(2.06,2.06),new THREE.ShaderMaterial({
+ const surface=flat(g,new THREE.PlaneGeometry(2.06,2.06,28,28),new THREE.ShaderMaterial({
   uniforms,transparent:true,depthWrite:false,toneMapped:false,
   vertexShader:`varying vec2 vUv;
-   void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+   uniform float uTime;
+   void main(){
+    vUv=uv;vec3 q=position;
+    float beat=.5-.5*cos(uTime*2.6);
+    float r=length(q.xy);
+    // Lift the meniscus subtly in the middle, keeping the parchment contact fixed.
+    q.z+= (.025+.055*beat)*exp(-r*r*5.5)*(1.-smoothstep(.65,.85,r));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.0);
+   }`,
   fragmentShader:`varying vec2 vUv;
    uniform float uTime;
    uniform vec4 uEvents[8];
@@ -29,7 +37,10 @@ function pool(g){
     vec2 p=vec2(vUv.x-.5,.5-vUv.y)*2.06;
     float t=uTime, a=atan(p.y,p.x), r=length(p);
     float broad=.045*sin(a*3.+.8)+.037*sin(a*5.-1.4)+.021*sin(a*9.+.3);
-    float breathing=.018*sin(t*.84+a*2.)+.012*sin(t*.63-a*5.);
+    // An obvious slow heartbeat (2.4 s), with a smaller secondary kick and uneven edges.
+    float cycle=t*2.6, beat=.5-.5*cos(cycle);
+    float kick=pow(max(0.,sin(cycle-1.1)),5.);
+    float breathing=.19*(beat-.5)+.028*kick+.035*sin(t*1.12+a*2.)+.022*sin(t*.83-a*5.);
     float grain=noise(p*105.), rough=fbm(p*13.);
     float swell=0., wave=0., dent=0.;
     for(int i=0;i<8;i++){
@@ -43,20 +54,28 @@ function pool(g){
      }
     }
     // Broad irregular body and narrow capillary fingers, without rotating rings.
-    float edge=.865+broad+breathing+(rough-.5)*.09+min(swell,.09);
+    float edge=.81+broad+breathing+(rough-.5)*.09+min(swell,.09);
     float dist=r-edge;
     float finger=pow(max(0.,sin(a*19.+sin(a*7.)*2.3)),9.);
-    float bleed= .025+finger*(.07+.027*sin(t*.71+a*4.));
+    float bleed=.035+finger*(.045+.065*beat+.025*sin(t*1.2+a*4.));
     float wet=1.-smoothstep(-.035,.018,dist);
     float stain=(1.-smoothstep(-.005,bleed+.035,dist+(grain-.5)*.026))*.44;
     float alpha=max(wet*.98,stain);
     // Broad advected marbling with fine, dim satin highlights.
-    vec2 flow=vec2(fbm(p*3.2+vec2(t*.075,-t*.052)),fbm(p*3.2+vec2(-t*.061,t*.08)+19.));
-    float marbling=fbm(p*5.1+flow*2.8+vec2(t*.04,-t*.035));
+    vec2 flow=vec2(fbm(p*3.2+vec2(t*.22,-t*.15)),fbm(p*3.2+vec2(-t*.18,t*.24)+19.));
+    float marbling=fbm(p*5.1+flow*2.8+vec2(t*.12,-t*.10)-p*beat*.35);
     float sheen=pow(max(0.,1.-abs(marbling-.54)*7.),4.);
     float rim=smoothstep(-.11,-.025,dist)*(1.-smoothstep(-.025,.025,dist));
-    vec3 ink=mix(vec3(.025,.022,.030),vec3(.105,.093,.112),marbling);
-    ink+=vec3(.20,.19,.21)*(sheen*.20+rim*.17+wave*.19);
+    // A broad, broken pressure wave travels outwards as the ink expands.
+    float u=fract(t*2.6/6.2831853);
+    float front=r-(.10+u*.83)+.052*sin(a*3.+.7)+.028*sin(a*7.-t);
+    float pressure=exp(-front*front*57.)*sin(u*3.14159265)*(.45+.55*rough);
+    // Off-centre moving reflections make it read as wet ink rather than a black hole.
+    vec2 glintP=p-vec2(-.20+.13*sin(t*.94),.16+.10*cos(t*.72));
+    float reflection=exp(-dot(glintP*vec2(1.1,2.1),glintP*vec2(1.1,2.1))*4.0);
+    vec3 ink=mix(vec3(.037,.031,.046),vec3(.16,.145,.175),marbling);
+    ink+=vec3(.34,.31,.38)*(sheen*(.25+.17*beat)+rim*(.18+.18*beat)+pressure*.34+wave*.25);
+    ink+=vec3(.15,.14,.17)*reflection*(.32+.44*beat);
     ink*=1.-min(dent,.8)*.32;
     vec3 dry=vec3(.20,.145,.115)*( .83+grain*.23);
     vec3 color=mix(dry,ink,wet);
@@ -69,6 +88,8 @@ function pool(g){
  // Fixed, reusable particles; their ballistic arcs end at the liquid surface.
  const dropGeo=new THREE.SphereGeometry(1,10,7),dropMat=new THREE.MeshStandardMaterial({color:0x201b24,roughness:.28,metalness:.12});
  const drops=Array.from({length:40},()=>{const m=new THREE.Mesh(dropGeo,dropMat);m.visible=false;m.raycast=()=>{};g.add(m);return {m,born:-Infinity};});
+ // Occasional low liquid beads during idle, reusing the same geometry and material.
+ const beads=Array.from({length:4},(_,i)=>{const m=new THREE.Mesh(dropGeo,dropMat);m.visible=false;m.raycast=()=>{};g.add(m);return {m,phase:i*.273,angle:i*2.39996,r:.21+rand(i+71)*.29};});
  const badge=label(g,"INK POOL",.5,.5,"#897b88");
  let cursor=0,dropCursor=0,serial=0;
  function spawn(x,z,now,boss=false){
@@ -81,9 +102,17 @@ function pool(g){
   }
  }
  return {isExit:false,spawn,
- reset(){cursor=dropCursor=serial=0;for(const e of events){e.set(0,0,-10,0);e.born=-Infinity;}for(const d of drops){d.born=-Infinity;d.m.visible=false;}},
+ reset(){cursor=dropCursor=serial=0;for(const e of events){e.set(0,0,-10,0);e.born=-Infinity;}for(const d of drops){d.born=-Infinity;d.m.visible=false;}for(const b of beads)b.m.visible=false;},
  animate(now,reduced,show){
   badge.visible=show;uniforms.uTime.value=reduced?0:now*.001;
+  for(const b of beads){
+   const phase=(now*.00036+b.phase)%1,age=phase/.31;
+   b.m.visible=!reduced&&age<1;
+   if(!b.m.visible)continue;
+   const lift=Math.sin(Math.PI*age),radius=.025+.014*lift;
+   b.m.position.set(.5+Math.cos(b.angle)*b.r,.11+.17*lift,.5+Math.sin(b.angle)*b.r);
+   b.m.scale.set(radius*lift,radius*lift*(1+.55*Math.abs(Math.cos(Math.PI*age))),radius*lift);
+  }
   for(const e of events){e.z=reduced?-10:(now-(e.born??-Infinity))/1000;if(!Number.isFinite(e.z)||e.z>=1.5)e.z=-10;}
   for(const d of drops){
    const age=(now-d.born)/1000,life=2*d.vy/3.7;

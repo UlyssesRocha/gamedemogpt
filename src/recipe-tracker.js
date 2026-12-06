@@ -23,3 +23,20 @@ export function visibleRecipes(entries,pinned,context,limit=3){
  }
  return rankRecipes(visible,pinned,context);
 }
+
+// Live and pinned recipes take priority; fill empty slots with draft-specific examples.
+export function guidedRecipes(entries,pinned,context,starters=[],limit=3){
+ const visible=visibleRecipes(entries,pinned,context,limit);
+ for(const r of starters){
+  if(visible.length>=limit)break;
+  const entry=entries.find(e=>e.recipe.id===r.id);
+  if(entry&&!visible.includes(entry))visible.push(entry);
+ }
+ return visible;
+}
+export function craftingLesson(phase,used,hasReady){
+ if(phase==="place")return used===0?"Place five random pieces from your chosen scrolls.":"Place "+Math.max(0,5-used)+" more. Look for matching ingredients.";
+ if(phase==="choose")return hasReady?"Recipe ready! Bind three matching pieces or refine two, then keep one.":"Keep one piece for a future recipe. The other four become barriers.";
+ if(phase==="ready")return "Bind retained ingredients of the exact grades shown.";
+ return "";
+}

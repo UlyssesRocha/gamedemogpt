@@ -67,6 +67,20 @@ export function recipeRoots(type){
  return requiredRoots.get(type);
 }
 export function availableBindings(game){const roots=game.scrollRoots??SCROLL_ROOTS;return ALL_BINDINGS.filter(r=>recipeRoots(r.id).every(root=>roots.includes(root)));}
+// Grade I examples are accessible from the first chapter. Diversify the
+// suggested ingredients and include one refinement to teach the two-piece rule.
+export function starterBindings(game,limit=3){
+ const available=availableBindings(game).filter(r=>r.ingredients.every(t=>MATERIALS[t]?.grade===1));
+ const pool=available.filter(r=>!r.refinement),chosen=[],covered=new Set();
+ while(pool.length&&chosen.length<Math.max(0,limit-1)){
+  pool.sort((a,b)=>recipeRoots(b.id).filter(r=>!covered.has(r)).length-recipeRoots(a.id).filter(r=>!covered.has(r)).length||a.name.localeCompare(b.name));
+  const r=pool.shift();chosen.push(r);recipeRoots(r.id).forEach(root=>covered.add(root));
+ }
+ const refinements=available.filter(r=>r.refinement).sort((a,b)=>Number(covered.has(a.root))-Number(covered.has(b.root))||a.name.localeCompare(b.name));
+ if(chosen.length<limit&&refinements.length)chosen.push(refinements.shift());
+ for(const r of [...pool,...refinements]){if(chosen.length>=limit)break;chosen.push(r);}
+ return chosen;
+}
 export const keyOf = (x, z) => x + "," + z;
 // Count each occurrence in the ordered route (waypoint joins are already deduplicated).
 export function routePassCounts(route) {

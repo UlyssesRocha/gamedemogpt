@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=scroll-loadout1">
+  <link rel="stylesheet" href="./style.css?v=scroll-tutorial1">
   <script type="importmap">
     {
       "imports": {
@@ -75,10 +75,11 @@
       <button id="recipeToggle" class="recipe-toggle" type="button" aria-expanded="true" aria-controls="recipeTrackList recipeTrackDetail"><span>▤ Recipes</span><small id="recipeSummary">0 ready</small><span class="recipe-chevron" aria-hidden="true">▾</span></button>
       <div class="recipe-scroll">
         <small id="recipeScope" class="recipe-scope">Retained defenders</small>
+        <div id="recipeLesson" class="recipe-lesson" hidden><span id="recipeLessonText"></span><button id="dismissRecipeLesson" type="button" aria-label="Dismiss crafting tutorial" title="Dismiss tutorial">×</button></div>
         <div id="recipeTrackList" class="recipe-track-list"></div>
         <div id="recipeTrackDetail" class="recipe-track-detail" hidden></div>
       </div>
-      <button id="codexOpen" type="button" class="recipe-view-all" aria-haspopup="dialog">View all recipes <span aria-hidden="true">›</span></button>
+      <button id="codexOpen" type="button" class="recipe-view-all" aria-haspopup="dialog">Recipes &amp; crafting guide <span aria-hidden="true">›</span></button>
     </aside>
     <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
       <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose ingredients</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
@@ -98,7 +99,15 @@
     </dialog>
     <dialog id="codexDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2>Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
-      <p>Three pieces bind; two identical grades refine. New pieces and retained defenders never mix. Select a recipe to locate its ingredients.</p>
+      <div id="codexScrolls" class="scroll-loadout"></div>
+      <p id="codexCount" class="codex-count"></p>
+      <details id="craftingTutorial" class="crafting-tutorial" open>
+        <summary>Learn with your scrolls</summary>
+        <p>Place five random pieces. Bind three matching pieces or refine two identical grades, then keep one. Older defenders bind separately before the fifth placement. Select a recipe to locate its ingredients.</p>
+        <div id="tutorialExamples" class="tutorial-examples"></div>
+        <p>Track a recipe to keep it visible as you build. The exact grades on each icon matter.</p>
+      </details>
+      <div class="recipe-filters"><select id="recipeElement" aria-label="Filter by chosen element"></select><select id="recipeMode" aria-label="Filter recipe type"><option value="all">All recipes</option><option value="starter">Starter recipes</option><option value="ready">Ready to bind</option><option value="tracked">Tracked</option></select></div>
       <input id="recipeSearch" type="search" placeholder="Find a tower or ingredient" aria-label="Find a tower or ingredient" autocomplete="off">
       <div id="recipes" class="recipes compact-catalogue"></div>
       <details class="recipe-odds"><summary>Chapter odds</summary><div id="progressionOdds" class="progression-odds"></div></details>
@@ -109,7 +118,7 @@
         <h1 id="scrollQuestion">Which scrolls will you take into this fight?</h1>
         <p>Choose five of the eight elements. Only these may be drawn during this battle.</p>
         <div id="scrollChoices" class="scroll-choices"></div>
-        <div class="scroll-footer"><b id="scrollCount" aria-live="polite">0 / 5 selected</b><button id="beginFight" class="primary" type="button" disabled>Seal the Atlas <span aria-hidden="true">›</span></button></div>
+        <div class="scroll-footer"><div class="scroll-selection-stats"><b id="scrollCount" aria-live="polite">0 / 5 selected</b><small id="scrollRecipeCount"></small></div><button id="beginFight" class="primary" type="button" disabled>Seal the Atlas <span aria-hidden="true">›</span></button></div>
       </div>
     </section>
     <div id="scrollRitual" class="scroll-ritual" role="status" hidden>Attuning the five seals…</div>
@@ -128,6 +137,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=scroll-loadout1"></script>
+  <script type="module" src="./src/app.js?v=scroll-tutorial1"></script>
 </body>
 </html>

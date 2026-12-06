@@ -513,3 +513,21 @@ html,body{background:#24150e}
 .scroll-ritual{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);z-index:30;padding:10px 20px;background:#231c15df;border:1px solid #c3a56b;border-radius:7px;font:700 17px Georgia,serif;color:#f1d7a1;pointer-events:none;white-space:nowrap}
 .scroll-loadout-heading{font-size:11px;color:#cbb998;margin-bottom:5px}.scroll-loadout{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.scroll-loadout .tower-label{font-size:11px}
 @media(max-height:450px) and (orientation:landscape){.scroll-panel{padding:10px 14px}.scroll-panel h1{font-size:21px;margin:3px 0}.scroll-panel p{margin:3px 0 7px}.scroll-choices{gap:6px}.scroll-choice{min-height:75px;padding:4px;gap:1px}.scroll-choice .tower-icon{width:26px;height:30px}.scroll-choice strong{font-size:13px}.scroll-choice small{font-size:9px}.scroll-footer{margin-top:7px}.scroll-footer button{min-height:34px}}
+
+/* Draft-specific crafting onboarding. */
+.recipe-lesson{display:flex;align-items:flex-start;gap:5px;padding:5px 6px;margin:0 0 4px;border-left:2px solid #d2b276;background:#35291c99;color:#eee0bc;font-size:10px;line-height:1.35;border-radius:3px}
+.recipe-lesson button{flex:none;min-height:22px!important;width:22px;padding:0;background:none;border:0;font-size:15px;line-height:1;color:#cdb894}
+.recipe-lesson span{flex:1}
+.scroll-selection-stats{display:grid;gap:3px;text-align:left}.scroll-selection-stats small{font-size:10px;color:#cdbb9c;font-weight:400}
+.codex-count{margin:4px 0 8px!important;color:#d7bc81!important}
+.crafting-tutorial{border:1px solid #b99a6355;border-radius:7px;padding:7px;margin-bottom:9px;background:#27211d99}
+.crafting-tutorial summary{cursor:pointer;font:700 13px Georgia,serif;color:#e9ca90}
+.crafting-tutorial p{margin:6px 0;font-size:11px}
+.tutorial-examples{display:grid;gap:6px}.tutorial-equation{display:grid;gap:4px;padding:4px;border:1px solid #b99a633b;border-radius:5px;background:#17181577}
+.tutorial-equation .guide-ingredient,.tutorial-equation .guide-result{min-height:48px;padding:3px 1px}
+.tutorial-equation .tower-icon{width:22px;height:26px}.tutorial-equation .tower-name{font-size:9px}
+.tutorial-pin{font-size:10px;min-height:28px;color:#e5c78e;background:#34291c;border:1px solid #9c8055}
+.recipe-filters{display:flex;gap:6px;margin-bottom:6px}.recipe-filters select{flex:1;min-width:0;background:#211d18;color:#f2dfb7;border:1px solid #9e8054;border-radius:5px;padding:6px;font-size:11px}
+.element-badge{display:inline-flex;gap:3px;align-items:center;font-size:11px;color:#e7d4ae}.element-badge .tower-icon{width:22px;height:22px}
+.scroll-choice .tower-icon{height:40px}.scroll-order{font-family:system-ui}
+@media(max-height:450px) and (orientation:landscape){.scroll-choice .tower-icon{height:26px}}

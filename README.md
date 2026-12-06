@@ -160,3 +160,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 
 - Start is in the upper-left, seals I and II sit on the left and right of the middle row, III is upper-right, IV is upper-middle, V is lower-middle, and Exit is lower-right in unrotated map coordinates. The central crossing is traversed twice on the empty board, encouraging reusable kill zones. The initial route has 48 movement steps (previously 64).
 - Portal arrows and arches face the first/last movement direction of the actual route. The 17×17 board starts empty; no fixed barriers, new protected areas or enemy stat changes were introduced. Players still determine the maze through placement.
+
+
+## Prototype v0.21 — corner entry and exit
+
+- Entry and Exit occupy the exact opposite corners, (1,1) and (17,17) in one-based map coordinates. All five intermediate checkpoints remain unchanged. The empty route now has 56 movement steps and still crosses the central cell twice. Both corners are protected, and placements that close their last access tile are rejected.

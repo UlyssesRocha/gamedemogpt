@@ -17,20 +17,21 @@ test("map is 17x17 with five ordered seals", () => {
     assert.ok(i>last,"missing waypoint "+p.name);
     last=i;
   }
-  assert.deepEqual(path[0],{x:2,z:2});
-  assert.deepEqual(path.at(-1),{x:14,z:14});
+  assert.deepEqual(path[0],{x:0,z:0});
+  assert.deepEqual(path.at(-1),{x:16,z:16});
 });
 test("unreachable placement is rejected without mutation", () => {
   const g=createGame(()=>0);
-  for(const [x,z] of [[1,2],[2,1],[3,2]])g.walls.add(keyOf(x,z));
+  for(const [x,z] of [[1,8],[2,7],[3,8]])g.walls.add(keyOf(x,z));
   assert.ok(calculateRoute(g),"route should still have one entrance");
   const before=g.placements.length;
-  assert.match(placeElement(g,2,3,0),/blocks/);
+  assert.match(placeElement(g,2,9,0),/blocks/);
   assert.equal(g.placements.length,before);
 });
 test("protected seals and occupied tiles cannot receive elements",()=>{
   const g=createGame(()=>0);
-  assert.match(placeElement(g,2,2,0),/protected/);
+  assert.match(placeElement(g,0,0,0),/protected/);
+  assert.match(placeElement(g,16,16,0),/protected/);
   assert.equal(placeElement(g,6,1,0),null);
   assert.match(placeElement(g,6,1,1),/occupied/);
 });
@@ -113,7 +114,7 @@ test("older barriers and towers can be demolished and their tiles reused",()=>{
   assert.ok(g.route.length<=old);
   assert.equal(placeElement(g,6,1,0),null);
   assert.ok(!canDemolish(g,6,1));
-  assert.ok(!canDemolish(g,2,2));
+  assert.ok(!canDemolish(g,0,0));
 });
 test("demolition is prohibited during combat",()=>{
   const g=createGame(()=>0);g.walls.add("6,1");
@@ -486,9 +487,9 @@ test("late chapter hands can contain pre-crafted finds that bind and retain norm
 
 test("crossing layout matches the ordered reference waypoints",()=>{
   const g=createGame(()=>0);
-  assert.deepEqual(STOPS.map(({x,z})=>[x,z]),[[2,2],[2,8],[14,8],[14,2],[8,2],[8,14],[14,14]]);
-  assert.deepEqual(checkpointIndices(g.route),[0,6,18,24,30,42,48]);
-  assert.equal(g.route.length,49);
+  assert.deepEqual(STOPS.map(({x,z})=>[x,z]),[[0,0],[2,8],[14,8],[14,2],[8,2],[8,14],[16,16]]);
+  assert.deepEqual(checkpointIndices(g.route),[0,10,22,28,34,46,56]);
+  assert.equal(g.route.length,57);
   assert.equal(routePassCounts(g.route).get("8,8"),2);
   assert.equal(g.walls.size,0);
   for(let i=1;i<g.route.length;i++){
@@ -500,7 +501,20 @@ test("every relocated checkpoint is protected and the crossing is buildable",()=
   for(const {x,z} of STOPS)assert.match(placeElement(createGame(()=>0),x,z,0),/protected/);
   const g=createGame(()=>0);
   assert.equal(placeElement(g,8,8,0),null);
-  assert.ok(g.route.length>=49);
+  assert.ok(g.route.length>=57);
   assert.ok(!g.route.some(p=>p.x===8&&p.z===8));
   assert.ok(checkpointIndices(g.route).every((n,i,a)=>n>=0&&(i===0||n>a[i-1])));
+});
+
+test("corner entry cannot be sealed off by occupying both adjacent cells",()=>{
+  const g=createGame(()=>0);
+  assert.equal(placeElement(g,1,0,0),null);
+  assert.match(placeElement(g,0,1,1),/blocks/);
+  assert.equal(g.placements.length,1);
+});
+test("corner exit cannot be sealed off by occupying both adjacent cells",()=>{
+  const g=createGame(()=>0);
+  assert.equal(placeElement(g,15,16,0),null);
+  assert.match(placeElement(g,16,15,1),/blocks/);
+  assert.equal(g.placements.length,1);
 });

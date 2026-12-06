@@ -1,5 +1,5 @@
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=scroll-tutorial1";
-import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=tower-context1";
+import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower, recipeHudSelectionState } from "./recipe-tracker.js?v=tower-context2";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=scroll-loadout1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
@@ -379,6 +379,9 @@ function renderUI(){
 }
 function handleTile(x,z,mobId=null){
   if(!landscape())return;
+  const reopeningRecipes=recipeOpen===false;
+  // An explicit tap on the current tower may reopen a manually hidden HUD.
+  if(reopeningRecipes)recipeSelectedId=null;
   recipeFocus=null;recipeDestination=null;game.recipeHighlightIds=[];
   if(game.phase==="combat"){
     closeStatInfo();
@@ -398,7 +401,7 @@ function handleTile(x,z,mobId=null){
   clearPreview();game.inspectedTile={x,z};game.selectedPlaced=null;
   if((piece&&game.phase==="choose")||(tower&&["place","ready"].includes(game.phase))){
     const item=game.phase==="choose"?piece:tower,ids=chosenTowers().map(t=>t.id),idx=ids.indexOf(item.id);
-    if(idx>=0){game.selectedTowers=ids.filter(id=>id!==item.id);}
+    if(idx>=0){if(!reopeningRecipes)game.selectedTowers=ids.filter(id=>id!==item.id);}
     else if(ids.length&&canSelectBinding(game,...ids,item.id)){game.selectedTowers=[...ids,item.id];}
     else game.selectedTowers=[item.id];
     const remaining=chosenTowers();
@@ -467,13 +470,14 @@ function compactRecipeRow(entry,catalogue=false){
  const pin=makeNode("button","recipe-pin",recipePins.has(recipe.id)?"★":"☆");pin.type="button";pin.title=recipePins.has(recipe.id)?"Unpin "+recipe.name:"Track "+recipe.name;pin.setAttribute("aria-label",pin.title);pin.setAttribute("aria-pressed",String(recipePins.has(recipe.id)));pin.onclick=()=>toggleRecipePin(recipe.id);row.append(pin);return row;
 }
 function renderRecipeHud(){
- if(recipePhase!==game.phase){recipePhase=game.phase;recipeOpen=null;recipeFocus=null;recipeDestination=null;}
+ const phaseChanged=recipePhase!==game.phase;
+ if(phaseChanged){recipePhase=game.phase;recipeFocus=null;recipeDestination=null;}
  const selected=recipeSelection(),selectedId=selected?.tower.id??null;
- if(selectedId!==recipeSelectedId){
+ const state=recipeHudSelectionState(recipeOpen,recipeSelectedId,selectedId,phaseChanged);
+ recipeOpen=state.open;
+ if(state.changed){
   recipeSelectedId=selectedId;recipeSelectedOnly=!!selected;recipeFocus=null;recipeDestination=null;
-  // Keep a user's explicitly collapsed HUD closed, but reveal contextual recipes
-  // on a new tower selection when no manual collapse preference was set.
-  if(selected&&recipeOpen===null)recipeOpen=true;
+  $("recipeHud").querySelector(".recipe-scroll").scrollTop=0;
  }
  if(!selected)recipeSelectedOnly=false;
  const allEntries=trackerEntries(),context=selected?.type,matching=recipesUsingTower(allEntries,context);
@@ -490,11 +494,13 @@ function renderRecipeHud(){
   if(!recipeSelection())return;
   recipeSelectedOnly=!(recipeSelectedOnly&&expanded);recipeOpen=true;recipeFocus=null;recipeDestination=null;renderRecipeHud();scene.update(game);
  };
+ $("recipeHud").hidden=!expanded;
  $("recipeDockToggle").setAttribute("aria-expanded",String(expanded));
+ $("recipeDockToggle").title=expanded?"Hide recipes":"Show recipes";
  $("recipeToggle").setAttribute("aria-expanded",String(expanded));$("recipeToggle").querySelector(".recipe-chevron").textContent=expanded?"▾":"▴";
  $("recipeSummary").textContent=recipeSelectedOnly?matching.length+" combinations":build()?(ready?ready+" ready":entries.length+" combinations"):recipePins.size?recipePins.size+" tracked":"Plan next build";
  $("recipeScope").textContent=recipeSelectedOnly&&selected?(selected.temporary?(selected.canBind?"New pieces only":"New pieces · after fifth placement"):(selected.canBind?"Retained defenders":"Retained · next build")):game.phase==="choose"?"New pieces only":build()?"Retained defenders":"Retained · next build";
- const visible=expanded?(recipeSelectedOnly?rankRecipes(entries,recipePins,context):craftingSuggestions(entries,recipePins,context)):rankRecipes(entries.filter(e=>recipePins.has(e.recipe.id)),recipePins,context).slice(0,1);
+ const visible=expanded?(recipeSelectedOnly?rankRecipes(entries,recipePins,context):craftingSuggestions(entries,recipePins,context)):[];
  const lesson=$("recipeLesson");
  lesson.hidden=!expanded||lessonDismissed||!build()||game.wave>3||recipeSelectedOnly;
  if(!lesson.hidden)$("recipeLessonText").textContent=craftingLesson(game.phase,game.used.length,ready>0);
@@ -629,7 +635,12 @@ $("recipeElement").onchange=renderAtlas;
 $("recipeMode").onchange=renderAtlas;
 $("dismissRecipeLesson").onclick=()=>{lessonDismissed=true;renderRecipeHud();};
 $("recipeSearch").oninput=renderAtlas;
-function toggleRecipeHud(){recipeOpen=!(recipeOpen??build());if(!recipeOpen){recipeFocus=null;recipeDestination=null;}renderRecipeHud();scene.update(game);}
+function toggleRecipeHud(){
+ recipeOpen=!(recipeOpen??build());
+ if(!recipeOpen){recipeFocus=null;recipeDestination=null;}
+ renderRecipeHud();scene.update(game);
+ if(!recipeOpen)$("recipeDockToggle").focus({preventScroll:true});
+}
 $("recipeToggle").onclick=toggleRecipeHud;
 $("recipeDockToggle").onclick=toggleRecipeHud;
 // Keep the recipe panel above the dock even when action buttons wrap.

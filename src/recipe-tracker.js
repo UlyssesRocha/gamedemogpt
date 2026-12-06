@@ -77,3 +77,11 @@ export function recipesUsingTower(entries,type){
  if(!type)return [];
  return entries.filter(e=>!e.recipe.refinement&&e.recipe.ingredients.includes(type));
 }
+
+// A new tower selection always reopens the tracker; normal rerenders do not.
+export function recipeHudSelectionState(open,previousId,selectedId,phaseChanged=false){
+ const changed=previousId!==selectedId;
+ // A manual collapse survives unrelated UI updates and phase changes.
+ const nextOpen=changed&&selectedId!=null?true:phaseChanged&&open!==false?null:open;
+ return {open:nextOpen,changed};
+}

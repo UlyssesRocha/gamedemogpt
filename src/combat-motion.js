@@ -15,7 +15,7 @@ const profiles={poison:["ink",0x91bc57,.22,.25],coal:["fire",0xff963d,.21,.22],w
 const fallback={dart:"paper",ink:"ink",ember:"ember",slow:"wax",chain:"compass"};
 export function attackProfile(shot){
   const stage=shot.stage??0;
-  const p=profiles[shot.family]??profiles[shot.towerType]??profiles[fallback[shot.effect]]??profiles.paper;
+  const p=profiles[shot.family]??profiles[shot.towerType]??profiles[shot.root]??profiles[fallback[shot.effect]]??profiles.paper;
   return {kind:p[0],color:shot.color??p[1],travel:p[2],arc:p[3],size:1+Math.min(stage,4)*.14+((shot.grade??1)-1)*.045,legendary:stage===4,muzzle:stage>=2?1.65:1.0};
 }
 export function projectilePoint(from,to,progress,arc=0){

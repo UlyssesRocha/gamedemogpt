@@ -39,9 +39,11 @@ Object.assign(motifs,{
 export function towerIdentity(type,info){
   const stage=info?.stage??0;
   const key=info?.family??info?.root??type.replace(/-[2-6]$/,"");
-  const [defaultColor,shape]=motifs[key]??motifs[type]??motifs.paper;const color=info?.color!=null?"#"+info.color.toString(16).padStart(6,"0"):defaultColor;
+  const [defaultColor,shape]=motifs[type]??motifs[key]??motifs.paper;const color=info?.color!=null?"#"+info.color.toString(16).padStart(6,"0"):defaultColor;
   const grade=info?.grade??Number(type.match(/-([2-6])$/)?.[1]??1);
  const pips=stage===0?Array.from({length:6},(_,i)=>'<rect x="'+(2+i*5.5)+'" y="36" width="4.5" height="5" rx="1" fill="'+(i<grade?'#eacb79':'#524a3c')+'" stroke="none"/>').join(""):stage===4?'<path d="M11 40l2-4 5 3 5-3 2 4z" fill="currentColor"/>':Array.from({length:stage},(_,i)=>'<path d="M'+(18+(i-(stage-1)/2)*7)+' 35l2.5 3-2.5 3-2.5-3z" fill="currentColor" stroke="none"/>').join("");
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 43" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+pips+'</svg>';
+  const accent=info?.accent!=null?'#'+info.accent.toString(16).padStart(6,"0"):color;
+ const secondary=stage?'<path d="M29 4l3 3-3 3-3-3z" fill="'+accent+'" stroke="none"/>':'<text x="32" y="11" text-anchor="end" fill="#f5e6b8" stroke="#30291f" stroke-width=".7" paint-order="stroke" font-size="10" font-weight="bold">'+grade+'</text>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 43" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+secondary+pips+'</svg>';
   return {color,svg,stage,key};
 }

@@ -171,7 +171,7 @@ function openGuide(){
     row.append(detail);
     if(!eligible){
       const missing=ingredients.filter(i=>temporary?!i.placed:!i.owned);
-      const note=temporary?"Missing a new placement: "+missing.map(i=>elementInfo(i.type).name).join(" + ")+". Older defenders cannot join this binding.":missing.length===2?"Retain both ingredients across different chapters.":missing[0].status==="candidate"?"Keep "+elementInfo(missing[0].type).name+" this chapter to complete the pair.":"Collect and retain "+elementInfo(missing[0].type).name+".";
+      const note=temporary?"Missing a new placement: "+missing.map(i=>elementInfo(i.type).name).join(" + ")+". Older defenders cannot join this binding.":"Collect and retain "+missing.map(i=>elementInfo(i.type).name).join(" + ")+".";
       row.append(makeNode("p","guide-hint",note));
     }
     if(canBind){
@@ -362,7 +362,7 @@ function renderUI(){
   $("combine").hidden=!recipe&&!options.length;
   $("combine").disabled=!recipe&&!options.length;
   $("combine").textContent=recipe?"Bind now":"Bind ("+options.length+")";
-  $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" compatible partners");
+  $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" complete recipes or partner choices");
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   $("retry").hidden=game.phase!=="gameover";
@@ -427,7 +427,7 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
 scene.attach(game);updateMinimap();
 function renderAtlas(){const list=$("recipes");list.replaceChildren(makeNode("h3","","Materials · I–VI"));
  const matrix=makeNode("div","");matrix.style.cssText="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px";
- for(const [type,info] of Object.entries(MATERIALS)){const card=towerCard(type,"guide-ingredient",info.code);card.style.cssText="min-width:0;padding:4px";matrix.append(card);}
+ for(const [type,info] of Object.entries(MATERIALS)){const card=towerCard(type,"guide-ingredient",info.code);card.style.cssText="min-width:0;padding:4px";card.title=info.name;card.querySelector("b").textContent=info.code;matrix.append(card);}
  list.append(matrix,makeNode("p","","Refine two identical grades to advance one grade. Every recipe requires exact grades."));
  const filter=makeNode("select","");filter.setAttribute("aria-label","Filter binding tier");
  for(const [value,label] of [["all","All crafted recipes"],["1","Constructs"],["2","Advanced"],["3","Ascended"],["4","Legendary"],["refine","Refinements"]]){const o=makeNode("option","",label);o.value=value;filter.append(o);}

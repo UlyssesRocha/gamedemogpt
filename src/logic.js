@@ -233,7 +233,7 @@ export function placeElement(game, x, z, handIndex) {
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
   if (game.placements.length===5) {
     game.phase="choose";
-    game.message="All five placed. Bind compatible new elements or choose one to keep.";
+    game.message="All five placed. Refine or bind compatible new elements, or choose one to keep.";
   } else {
     game.message=(5-game.placements.length)+" placements remaining.";
   }
@@ -292,7 +292,7 @@ export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"r
  const owned=ingredients.filter(i=>i.owned).length,available=owned===ingredients.length,temporaryAvailable=ingredients.every(i=>i.placed),canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
  return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};}).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);}
 export function combine(game,...ids){if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
- const pool=bindingPool(game),pieces=ids.map(id=>pool.find(t=>t.id===id));if(pieces.some(t=>!t)||new Set(ids).size!==ids.length||ids.length<2)return "Select distinct pieces from the same binding pool.";
+ const pool=bindingPool(game),pieces=ids.map(id=>pool.find(t=>t.id===id));if(pieces.some(t=>!t)||new Set(ids).size!==ids.length||ids.length<2)return game.phase==="choose"?"Select distinct new temporary pieces only.":"Select distinct retained defenders only.";
  const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe)return "No exact-grade recipe exists for these ingredients.";
  const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
  const field=game.phase==="choose"?"placements":"towers";game[field]=game[field].filter(t=>!ids.includes(t.id));game[field].push(result);
@@ -344,8 +344,8 @@ export function confirmKeeper(game,id){
 // Each active recipe gets a shared colour and letter. Multiple distinct recipes
 // or multiple legal partners get a magenta marker with all relevant letters.
 export function bindingMarkerGroups(game){const pool=bindingPool(game),visible=bindingMarkerIds(game),selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean),palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff"],groups=new Map();
- ALL_BINDINGS.forEach((r,i)=>{for(const t of pool){if(!visible.has(t.id)||!r.ingredients.includes(t.type))continue;const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;const g=groups.get(t.id)??[];g.push({color:palette[i%palette.length],code:String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26)+1:"")});groups.set(t.id,g);}});
- return new Map([...groups].map(([id,g])=>[id,{color:g.length>1?"#f47fe8":g[0].color,codes:g.map(x=>x.code),multi:g.length>1,partners:g.length}]));}
+ ALL_BINDINGS.forEach((r,i)=>{for(const t of pool){if(!visible.has(t.id)||!r.ingredients.includes(t.type))continue;const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;const g=groups.get(t.id)??[];const partners=pool.filter(p=>p.id!==t.id&&match(r,pool,[t,p])).length;g.push({color:palette[i%palette.length],code:String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26)+1:""),partners:selected.length>1?selected.length-1:partners});groups.set(t.id,g);}});
+ return new Map([...groups].map(([id,g])=>[id,{color:g.length>1||g.some(x=>x.partners>1)&&selected.length<2?"#f47fe8":g[0].color,codes:g.map(x=>x.code),multi:g.length>1||g.some(x=>x.partners>1)&&selected.length<2,partners:g.reduce((n,x)=>n+x.partners,0)}]));}
 export function beginNextWave(game,rng=Math.random) {
   game.wave++;
   newHand(game,rng);
@@ -507,7 +507,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     }
     // Render events carry the exact targets and visual identity; damage timing is unchanged.
     game.shots.push({from:{x:tower.x,z:tower.z},to:{x:e.x,z:e.z},targetId:e.id,
-      towerId:tower.id,towerType:tower.root??tower.type,family:tower.family,stage:tower.stage??0,abilities:tower.abilities,grade:tower.grade,
+      towerId:tower.id,towerType:tower.type,root:tower.root,family:tower.family,stage:tower.stage??0,abilities:tower.abilities,grade:tower.grade,
       effect:tower.effect,color:tower.color,secondary,ttl:.16});
     tower.cooldown=tower.interval*(aura?.88:1);
   }

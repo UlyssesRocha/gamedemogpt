@@ -16,7 +16,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=tower-motion2";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=atlas-trio";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=scroll-loadout1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -87,6 +87,7 @@ export class AtlasScene {
     atlas.root.add(makeDeskContactShadow(SIZE));this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
     this.sealRoute=null;this.sealIndices=[];this.sealWave=null;
+    this.scrollRitual=null;this.scrollObjects=group();this.scene.add(this.scrollObjects);
     STOPS.forEach((p,i)=>{
       const g=makeChapterSeal(i);g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
     });
@@ -268,6 +269,8 @@ export class AtlasScene {
     }
   }
   attach(game) {
+    disposeChildren(this.scrollObjects);this.scrollRitual=null;
+    this.markers.children.forEach((m,i)=>{m.visible=i===0||i===6||!["select","attune"].includes(game.phase);});
     this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();this.mobLifecycle.clear();this.corruption.reset();this.impacts=0;for(const m of this.markers.children)m.userData.endpoint?.reset();
     this.sealRoute=null;this.sealWave=null;for(const seal of this.markers.children)resetChapterSeal(seal);
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
@@ -398,6 +401,51 @@ export class AtlasScene {
       line.computeLineDistances();line.renderOrder=3;this.pathGroup.add(line);
     }
   }
+  // Each chosen scroll materialises above the book and lands its numbered waypoint.
+  startScrollRitual(roots,done){
+    const reduced=this.reducedMotion.matches;
+    const scrolls=roots.map((root,i)=>{
+      const marker=this.markers.children[i+1],color=MATERIALS[root].color;
+      const seal=marker.userData.seal;
+      seal.active.setHex(color);seal.dormant.copy(seal.active).lerp(new THREE.Color(0x5a554e),.65);
+      marker.visible=reduced;
+      if(reduced)return null;
+      const g=group(),paper=box(.94,.045,.60,0xf4dfad);g.add(paper);
+      for(const z of [-.31,.31]){
+        const roll=cylinder(.105,.105,1.04,0xe3c18b,16);roll.rotation.z=Math.PI/2;roll.position.z=z;g.add(roll);
+        for(const x of [-.54,.54]){const cap=sphere(.105,0xa17a42);cap.position.set(x,0,z);g.add(cap);}
+      }
+      const ribbon=box(.16,.055,.64,color);ribbon.position.y=.035;g.add(ribbon);
+      const stamp=cylinder(.13,.13,.045,color,16);stamp.position.y=.073;g.add(stamp);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.49,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+      ring.rotation.x=-Math.PI/2;ring.position.copy(marker.position);ring.position.y=.13;this.scrollObjects.add(ring);
+      g.visible=false;this.scrollObjects.add(g);
+      return {g,marker,ring,from:new THREE.Vector3((i-2)*1.32,5.8,-.7),to:marker.position.clone().add(new THREE.Vector3(0,.23,0)),landed:false};
+    });
+    if(reduced){done();return;}
+    this.controls.enabled=false;
+    this.scrollRitual={scrolls,done,start:performance.now()};
+  }
+  animateScrollRitual(t){
+    const ritual=this.scrollRitual;if(!ritual)return;
+    let finished=true;
+    ritual.scrolls.forEach((s,i)=>{
+      const elapsed=t-ritual.start-i*190,p=THREE.MathUtils.clamp(elapsed/850,0,1);
+      if(elapsed<1170)finished=false;
+      if(elapsed<0)return;
+      const k=p*p*(3-2*p);
+      if(p<1){s.g.visible=true;s.g.position.lerpVectors(s.from,s.to,k);s.g.position.y+=Math.sin(p*Math.PI)*2.1;s.g.rotation.set(.35*Math.sin(p*Math.PI),i*.55+(1-p)*2.3,.24*Math.sin(p*Math.PI));s.g.scale.setScalar(1.25-.35*p);}
+      else{
+        s.g.visible=false;
+        if(!s.landed){s.landed=true;s.marker.visible=true;}
+        const age=THREE.MathUtils.clamp((elapsed-850)/320,0,1);
+        s.ring.material.opacity=(1-age)*.8;s.ring.scale.setScalar(1+age*2.2);
+      }
+    });
+    if(finished){
+      disposeChildren(this.scrollObjects);this.scrollRitual=null;this.controls.enabled=true;ritual.done();
+    }
+  }
   animateSeals(t,reduced){
     const game=this.game;if(!game)return;
     if(this.sealWave!==game.wave){
@@ -418,7 +466,7 @@ export class AtlasScene {
     this.animateBindMarkers(t);
     const reduced=this.reducedMotion.matches;
     this.desk.animate(t,reduced);this.tileHighlights.animate(t,reduced);
-    this.animateSeals(t,reduced);
+    this.animateSeals(t,reduced);this.animateScrollRitual(t);
     const combat=this.game?.phase==="combat",enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
     for(const [id,tower] of this.towerObjects){const state=states.get(id);let target=null;
       if(combat&&state&&!state.temp){for(const e of enemies)if(inAttackRange(state,e.x,e.z)&&(!target||e.progress>target.progress))target=e;}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=recipe-dock2">
+  <link rel="stylesheet" href="./style.css?v=scroll-loadout1">
   <script type="importmap">
     {
       "imports": {
@@ -17,7 +17,7 @@
   </script>
 </head>
 <body>
-  <div id="app" data-phase="place">
+  <div id="app" data-phase="select">
     <main class="canvas-wrap"><canvas id="world" aria-label="Interactive 17 by 17 3D maze"></canvas></main>
     <header class="hud">
       <div class="hud-left">
@@ -103,8 +103,19 @@
       <div id="recipes" class="recipes compact-catalogue"></div>
       <details class="recipe-odds"><summary>Chapter odds</summary><div id="progressionOdds" class="progression-odds"></div></details>
     </dialog>
+    <section id="scrollSelection" class="scroll-selection" role="dialog" aria-modal="true" aria-labelledby="scrollQuestion">
+      <div class="scroll-panel">
+        <div class="scroll-eyebrow">MAZEQUILL · THE LIVING ATLAS</div>
+        <h1 id="scrollQuestion">Which scrolls will you take into this fight?</h1>
+        <p>Choose five of the eight elements. Only these may be drawn during this battle.</p>
+        <div id="scrollChoices" class="scroll-choices"></div>
+        <div class="scroll-footer"><b id="scrollCount" aria-live="polite">0 / 5 selected</b><button id="beginFight" class="primary" type="button" disabled>Seal the Atlas <span aria-hidden="true">›</span></button></div>
+      </div>
+    </section>
+    <div id="scrollRitual" class="scroll-ritual" role="status" hidden>Attuning the five seals…</div>
     <dialog id="menuDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">PROTOTYPE</span><h2>Your Atlas</h2></div><button data-close="menuDialog" aria-label="Close menu">✕</button></div>
+      <div class="scroll-loadout-heading">Chosen scrolls · seal order</div><div id="scrollLoadout" class="scroll-loadout"></div>
       <div class="stat-row"><span>Map</span><b>17 × 17</b></div>
       <div class="stat-row"><span>Maze length</span><b id="mazeLength">—</b></div>
       <div class="stat-row"><span>Defenders</span><b id="towerCount">0</b></div>
@@ -117,6 +128,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=recipe-dock2"></script>
+  <script type="module" src="./src/app.js?v=scroll-loadout1"></script>
 </body>
 </html>

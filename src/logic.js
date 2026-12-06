@@ -23,6 +23,9 @@ const ROOTS={
  sand:["Sand","S",0xc9a45b,8,3,.95,"dart","erosion"],
  feather:["Feather","F",0xb29bd6,6,3.5,.38,"dart",""]
 };
+export const SCROLL_ROOTS=Object.freeze(Object.keys(ROOTS));
+export const SCROLL_COUNT=5;
+export function validScrolls(roots){return Array.isArray(roots)&&roots.length===SCROLL_COUNT&&new Set(roots).size===SCROLL_COUNT&&roots.every(r=>SCROLL_ROOTS.includes(r));}
 export const GRADES=["I","II","III","IV","V","VI"];
 export const gradeType=(root,g)=>g===1?root:root+"-"+g;
 export const MATERIALS=Object.fromEntries(Object.entries(ROOTS).flatMap(([root,[name,code,color,damage,range,interval,effect,ability]])=>GRADES.map((roman,i)=>[gradeType(root,i+1),{root,grade:i+1,stage:0,code:code+(i+1),name:name+" "+roman,color,damage:Math.round(damage*[1,1.8,3.1,5.1,8,13][i]),range:range+(root==="feather"?i*.14:0),interval,effect,abilities:ability.split(",").filter(Boolean)}])));
@@ -54,6 +57,16 @@ export const RECIPES=rows.map(([name,input,root,ability,family],i)=>{
 export const REFINEMENTS=Object.keys(ROOTS).flatMap(root=>[1,2,3,4,5].map(g=>{const a=gradeType(root,g),id=gradeType(root,g+1);return {...MATERIALS[id],id,a,b:a,ingredients:[a,a],refinement:true};}));
 export const ALL_BINDINGS=[...REFINEMENTS,...RECIPES];
 export const elementInfo=type=>known[type];
+// A crafted tower is possible only if every leaf of its ingredient tree is in the loadout.
+const requiredRoots=new Map();
+export function recipeRoots(type){
+ if(!requiredRoots.has(type)){
+  const r=RECIPES.find(r=>r.id===type);
+  requiredRoots.set(type,Object.freeze(r?[...new Set(r.ingredients.flatMap(recipeRoots))]:MATERIALS[type]?[MATERIALS[type].root]:[]));
+ }
+ return requiredRoots.get(type);
+}
+export function availableBindings(game){const roots=game.scrollRoots??SCROLL_ROOTS;return ALL_BINDINGS.filter(r=>recipeRoots(r.id).every(root=>roots.includes(root)));}
 export const keyOf = (x, z) => x + "," + z;
 // Count each occurrence in the ordered route (waypoint joins are already deduplicated).
 export function routePassCounts(route) {
@@ -191,15 +204,20 @@ function weightedIndex(weights,rng){
 }
 export const MATERIAL_TIERS=GRADES.map((n,i)=>({id:"grade-"+(i+1),name:"Grade "+n,types:Object.keys(ROOTS).map(root=>gradeType(root,i+1))}));
 const DRAW_CURVE=[[1,100,0,0,0,0,0],[5,75,25,0,0,0,0],[10,50,35,15,0,0,0],[20,28,28,25,14,5,0],[30,18,20,24,20,13,5],[40,12,15,20,23,20,10]];
-export function materialOdds(wave){const w=progressionWeights(wave,DRAW_CURVE);return MATERIAL_TIERS.map((t,i)=>({...t,chance:w[i]}));}
+export function materialOdds(wave,roots=SCROLL_ROOTS){const w=progressionWeights(wave,DRAW_CURVE);return MATERIAL_TIERS.map((t,i)=>({...t,types:t.types.filter(type=>roots.includes(MATERIALS[type].root)),chance:w[i]}));}
 export function materialTier(type){return MATERIAL_TIERS.find(t=>t.types.includes(type));}
-export function drawMaterial(wave,rng=Math.random){const t=MATERIAL_TIERS[weightedIndex(progressionWeights(wave,DRAW_CURVE),rng)];return t.types[Math.max(0,Math.min(t.types.length-1,Math.floor(rng()*t.types.length)))];}
+export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
+ if(!roots.length)throw Error("Choose scrolls before drawing.");
+ const t=MATERIAL_TIERS[weightedIndex(progressionWeights(wave,DRAW_CURVE),rng)];
+ const types=t.types.filter(type=>roots.includes(MATERIALS[type].root));
+ return types[Math.max(0,Math.min(types.length-1,Math.floor(rng()*types.length)))];
+}
 let nextId=0;
 function newHand(game, rng) {
   game.waveFrontier=-1;
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
-  game.hand = Array.from({length:5}, () => drawMaterial(game.wave,rng));
+  game.hand = Array.from({length:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
   prepareWavePlans(game,rng);
   game.used = [];
   game.placements = [];
@@ -209,13 +227,15 @@ function newHand(game, rng) {
   game.phase = "place";
   game.message = isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
-export function createGame(rng = Math.random) {
+export function createGame(rng = Math.random, roots = SCROLL_ROOTS) {
+  if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");
   nextId=0;
-  const game = { wave:1, lives:MAX_PURITY, kills:0, phase:"place", walls:new Set(), towers:[], placements:[],
+  const game = { scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
     enemies:[], shots:[], mobDeaths:[], mobEscapes:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
     spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
   game.route = calculateRoute(game);
-  newHand(game,rng);
+  if(roots!==null)newHand(game,rng);
+  else {game.olderTiles=new Set();game.message="Choose five scrolls.";}
   return game;
 }
 export function placeElement(game, x, z, handIndex) {
@@ -309,13 +329,13 @@ export function bindingMarkerIds(game){
  const complete=findRecipe(...required.map(t=>t.type));if(complete)return new Set(ids);
  return new Set(pool.filter(t=>ALL_BINDINGS.some(r=>match(r,pool,ids.includes(t.id)?required:[...required,t]))).map(t=>t.id));
 }
-export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained"){return ALL_BINDINGS.filter(r=>r.ingredients.includes(type)).map(recipe=>{
+export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained"){return availableBindings(game).filter(r=>r.ingredients.includes(type)).map(recipe=>{
  const counts=new Map(),ingredients=recipe.ingredients.map(type=>{const nth=(counts.get(type)??0)+1;counts.set(type,nth);const owned=Number(game.towers.filter(t=>t.type===type).length>=nth),placed=Number(game.placements.filter(t=>t.type===type).length>=nth);return {type,owned,placed,drawn:0,status:owned?"owned":placed?"candidate":"missing"};});
  const owned=ingredients.filter(i=>i.owned).length,available=owned===ingredients.length,temporaryAvailable=ingredients.every(i=>i.placed),canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
  return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};}).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);}
 export function combine(game,...ids){if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
  const pool=bindingPool(game),pieces=ids.map(id=>pool.find(t=>t.id===id));if(pieces.some(t=>!t)||new Set(ids).size!==ids.length||ids.length<2)return game.phase==="choose"?"Select distinct new temporary pieces only.":"Select distinct retained defenders only.";
- const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe)return "No exact-grade recipe exists for these ingredients.";
+ const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available exact-grade recipe exists for these ingredients.";
  const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
  const field=game.phase==="choose"?"placements":"towers";game[field]=game[field].filter(t=>!ids.includes(t.id));game[field].push(result);
  for(const t of consumed)game.walls.add(keyOf(t.x,t.z));if(field==="towers")for(const t of pieces)game.olderTiles.delete(keyOf(t.x,t.z));

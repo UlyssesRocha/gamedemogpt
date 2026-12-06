@@ -1,7 +1,7 @@
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas-trio";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=scroll-loadout1";
 import { recipeEntries, rankRecipes, visibleRecipes } from "./recipe-tracker.js?v=1";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AtlasScene } from "./scene.js?v=recipe-hud1";
+import { AtlasScene } from "./scene.js?v=scroll-loadout1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=compact3";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id);
 $("integrityIcon").append(statIcon("hp"));
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
 const effects={dart:"Direct attack",ink:"Poison damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
-let game=createGame(),pending=null,toastTimer=0,hudClock=0;
+let game=createGame(Math.random,null),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
 let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=null,recipePhase=game.phase;
@@ -261,7 +261,8 @@ function renderInspector(){
     if(protectedTile(x,z)){
       const area=portalArea(x,z);
       if(area){inspect(area==="Start"?"Ink pool":"Ancient Scrolls","Sacred · 2×2",area==="Start"?"Creatures emerge from living ink.":"Scroll Integrity "+game.lives+"/100 · Your remaining life. If it reaches 0, the Atlas is lost.","Protected landmark. Cannot build or demolish.");return;}
-      const stop=STOPS.find(p=>at(p,x,z));inspect("Chapter seal "+stop.name,"Protected","Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.");return;
+      const stop=STOPS.find(p=>at(p,x,z)),root=game.scrollRoots[STOPS.indexOf(stop)-1];
+      inspect("Chapter seal "+stop.name,"Protected",root?elementInfo(root).name.replace(/ I$/,"")+" scroll · Required waypoint":"Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.","✦");return;
     }
   }
   if(pending&&game.phase==="place"){
@@ -301,7 +302,7 @@ function inspectUpcoming(plan,row){
 }
 function renderWavePreview(){
   const panel=nextWavePanel;
-  panel.hidden=game.phase==="gameover";
+  panel.hidden=["gameover","select","attune"].includes(game.phase);
   if(panel.hidden){shownPreview=null;return;}
   const plan=upcomingWave(game);
   if(!plan)return;
@@ -354,6 +355,7 @@ function updateHudHeadline(){
 function renderUI(){
   updateHudHeadline();
   $("app").dataset.phase=game.phase;
+  $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=towerLabel(root);el.title="Seal "+(i+1);return el;}));
   $("app").dataset.boss=String(isBossWave(game.wave));
   $("phase").textContent=(isBossWave(game.wave)?"Boss round · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase);
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
@@ -425,7 +427,7 @@ scene.attach(game);updateMinimap();
 // Keep the temporary and retained ingredient pools separate. Never inspect hidden draws.
 function trackerPool(){return game.phase==="combat"||game.phase==="gameover"?game.towers:bindingPool(game);}
 function trackerContext(){const tile=game.inspectedTile;return tile&&trackerPool().find(t=>at(t,tile.x,tile.z))?.type;}
-function trackerEntries(){return recipeEntries(ALL_BINDINGS,trackerPool(),recipeDestination??chosenTowers()[0]?.id);}
+function trackerEntries(){return recipeEntries(availableBindings(game),trackerPool(),recipeDestination??chosenTowers()[0]?.id);}
 function recipeTooltip(type){const t=elementInfo(type);return [t.name,recipeCaption(t)||materialTier(type)?.name,...(t.abilities??[]),effects[t.effect]].filter(Boolean).join(" · ");}
 function recipeGlyph(type,missing=false){const el=makeNode("span","recipe-glyph"+(missing?" missing":""));el.title=recipeTooltip(type);el.append(towerIcon(type));return el;}
 function focusRecipe(id,fromCatalogue=false){
@@ -557,10 +559,11 @@ $("combine").onclick=()=>{
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
   upcomingInspection=null;closeStatInfo();combatTower=null;
-  game=createGame();shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=null;recipePhase=game.phase;
+  game=createGame(Math.random,null);shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=null;recipePhase=game.phase;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();
+  openScrollSelection();
 }
 $("restart").onclick=()=>{if(window.confirm("Start a new game? Your current maze will be lost."))restart();};
 $("retry").onclick=restart;
@@ -581,7 +584,7 @@ $("path").onclick=()=>{
 };
 function renderProgression(){
   const fmt=n=>Number(n.toFixed(1))+"%";
-  const materials=materialOdds(game.wave),mobs=mobOdds(game.wave);
+  const materials=materialOdds(game.wave,game.scrollRoots),mobs=mobOdds(game.wave);
   const panel=$("progressionOdds");
   panel.replaceChildren(makeNode("h3","","Chapter "+game.wave+(isBossWave(game.wave)?" · Boss round":" · Draw and enemy chances")));
   const columns=makeNode("div","odds-columns");
@@ -624,6 +627,7 @@ window.matchMedia("(orientation: landscape)").addEventListener("change",e=>{
   if(!e.matches)document.querySelectorAll("dialog[open]").forEach(d=>d.close());
 });
 document.addEventListener("keydown",e=>{
+  if(!build()&&game.phase!=="combat"&&game.phase!=="gameover")return;
   if(!landscape()||e.altKey||e.ctrlKey||e.metaKey||document.querySelector("dialog[open]"))return;
   switch(e.key.toLowerCase()){
     case "q":scene.rotate(-1);break;
@@ -641,4 +645,39 @@ document.addEventListener("keydown",e=>{
     case "escape":clearSelection();scene.update(game);renderUI();break;
   }
 });
+const scrollDescriptions={paper:"Reliable direct damage",poison:"Damage over time",wax:"Stuns enemies",thread:"Linked damage",coal:"Burn and area damage",water:"Slows enemies",sand:"Armour erosion",feather:"Rapid long-range attacks"};
+let chosenScrolls=[];
+function paintScrollSelection(){
+ const cards=$("scrollChoices").querySelectorAll("button");
+ for(const card of cards){
+  const i=chosenScrolls.indexOf(card.dataset.root);
+  card.setAttribute("aria-pressed",String(i>=0));
+  card.disabled=i<0&&chosenScrolls.length===SCROLL_COUNT;
+  card.querySelector(".scroll-order").textContent=i>=0?String(i+1):"";
+ }
+ $("scrollCount").textContent=chosenScrolls.length+" / "+SCROLL_COUNT+" selected";
+ $("beginFight").disabled=!validScrolls(chosenScrolls);
+}
+function openScrollSelection(){
+ chosenScrolls=[];
+ $("scrollChoices").replaceChildren(...SCROLL_ROOTS.map(root=>{
+  const b=makeNode("button","scroll-choice");b.type="button";b.dataset.root=root;
+  b.style.setProperty("--element",towerIdentity(root,elementInfo(root)).color);
+  b.append(makeNode("span","scroll-order",""),towerIcon(root),makeNode("strong","",elementInfo(root).name.replace(/ I$/,"")),makeNode("small","",scrollDescriptions[root]));
+  b.onclick=()=>{const i=chosenScrolls.indexOf(root);if(i>=0)chosenScrolls.splice(i,1);else if(chosenScrolls.length<SCROLL_COUNT)chosenScrolls.push(root);paintScrollSelection();};
+  return b;
+ }));
+ $("scrollSelection").hidden=false;paintScrollSelection();$("scrollChoices").querySelector("button").focus({preventScroll:true});
+}
+$("beginFight").onclick=()=>{
+ if(game.phase!=="select"||!validScrolls(chosenScrolls)||!landscape())return;
+ game=createGame(Math.random,chosenScrolls);game.phase="attune";shownPhase=game.phase;shownWave=game.wave;
+ $("scrollSelection").hidden=true;$("scrollRitual").hidden=false;
+ scene.attach(game);scene.resetCamera();renderUI();
+ scene.startScrollRitual(game.scrollRoots,()=>{
+  game.phase="place";shownPhase=game.phase;
+  $("scrollRitual").hidden=true;renderUI();scene.update(game);
+ });
+};
 renderUI();
+openScrollSelection();

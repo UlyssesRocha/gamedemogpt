@@ -1,6 +1,6 @@
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas-trio";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AtlasScene } from "./scene.js?v=atlas-trio";
+import { AtlasScene } from "./scene.js?v=tower-motion2";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -446,6 +446,7 @@ $("keep").onclick=()=>{
   shownPhase=game.phase;clearSelection();scene.update(game);renderUI();
 };
 function executeBinding(...ids){
+  const pieces=ids.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean).map(t=>({...t}));
   const err=combine(game,...ids);if(err){toast(err);return;}
   upcomingInspection=null;closeStatInfo();
   if(game.phase==="choose"){
@@ -457,7 +458,7 @@ function executeBinding(...ids){
     game.inspectedTile=result?{x:result.x,z:result.z}:null;
     if(result)toast("Upgrade complete.",result?.type);
   }
-  scene.update(game);renderUI();
+  scene.update(game);const result=bindingPool(game).find(t=>t.id===game.selectedTowers[0]);scene.bindingEffect(pieces,result);renderUI();
 }
 function openBindingOptions(source,required=[source.id]){
   const options=bindingOptions(game,source.id,required);

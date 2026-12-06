@@ -225,3 +225,7 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Tower Atlas v1.1 — three-piece crafting
 
 All 52 crafted tower recipes require exactly three distinct board pieces of the specified grades. Refinement remains two identical base materials into the next grade. Select ingredients in order on the board or use the binding chooser; only complete recipes can execute. The first selected tile retains the result and the other consumed tiles become paper barriers. Temporary and retained pools remain separate. The 48 base variants, 40 refinements and five-placement/one-keeper rule are unchanged. Third ingredients and resulting stats are provisional pending playtesting.
+
+## Tower motion v2
+
+Material-specific local animation rigs, cooldown-driven anticipation, event-driven recoil, target-facing motion, grade-scaled details, trails, impact particles, short parchment marks and binding convergence effects. All effects are visual only. Reduced-motion mode suppresses choreography and particles. Attack objects are bounded and reused. Combat stats, targeting, damage timing and binding rules are unchanged.

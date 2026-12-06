@@ -40,29 +40,35 @@ function plaque(g,crafted,grade=1,stage=0){
  if(crafted){for(let i=1;i<stage;i++)ring(g,.38,.013,palette.gold,0,.17+i*.032,0);ring(g,.34,.018,palette.gold,0,.31,0);for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2])gem(g,.045,palette.gold,.35*Math.cos(a),.29,.35*Math.sin(a));}
 }
 function book(g,c=palette.paper){
-  cube(g,.66,.10,.48,palette.ink,0,.39,0);
-  const left=cube(g,.30,.07,.43,c,-.165,.49,0);left.rotation.z=.19;
-  const right=cube(g,.30,.07,.43,palette.parchment,.165,.49,0);right.rotation.z=-.19;
-  cube(g,.035,.10,.44,palette.brass,0,.49,0);
-  for(const x of [-.18,.18]){const line=cube(g,.17,.012,.018,0x9d8c73,x,.555,-.08);line.rotation.z=x<0?.19:-.19;}
-  const sheet=folded(g,[[-.25,.56,-.09],[-.13,1.20,-.08],[.26,.99,-.05],[.16,.63,.10],[.01,.84,.17]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],c);
-  return moving(sheet,"page");
+ cube(g,.66,.10,.48,palette.ink,0,.39,0);
+ const left=cube(g,.30,.07,.43,c,-.165,.49,0);left.rotation.z=.19;
+ const right=cube(g,.30,.07,.43,palette.parchment,.165,.49,0);right.rotation.z=-.19;
+ cube(g,.035,.10,.44,palette.brass,0,.49,0);
+ for(const x of [-.18,.18]){const line=cube(g,.17,.012,.018,0x9d8c73,x,.555,-.08);line.rotation.z=x<0?.19:-.19;}
+ for(let i=0;i<3;i++){const pivot=new THREE.Group();pivot.position.set(0,.55+i*.018,0);g.add(pivot);pivot.rotation.z=-.24+i*.13;const page=folded(pivot,[[0,0,-.19],[.30,.07,-.19],[.30,.09,.19],[0,0,.19],[.15,.035,0]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],i===1?palette.parchment:c);moving(pivot,"page");pivot.userData.phase=i*1.9;}
+ const glyph=moving(gem(g,.055,palette.gold,0,.94,0,{emissive:palette.gold,emissiveIntensity:.3}),"rune");return glyph;
 }
 function quill(g,c=0xc5a5dc,x=0,y=.55,z=0,tilt=0){
-  const q=new THREE.Group();g.add(q);q.position.set(x,y,z);q.rotation.z=tilt;
-  beam(q,[0,-.12,0],[.13,.85,0],.019,palette.brass,6);
-  folded(q,[[0,0,0],[ -.16,.27,0],[-.13,.52,.02],[.15,.88,0],[.28,.54,0],[.24,.27,0],[.075,.42,.085]],[[0,1,6],[1,2,6],[2,3,6],[3,4,6],[4,5,6],[5,0,6]],c);
-  return moving(q,"quill");
+ const q=new THREE.Group();g.add(q);q.position.set(x,y,z);q.rotation.z=tilt;moving(q,"quill");
+ beam(q,[0,-.12,0],[.13,.85,0],.016,palette.brass,6);
+ for(let i=0;i<5;i++){const h=.10+i*.135,w=.14*Math.sin((i+1)*Math.PI/6),cx=.13*h/.85;for(const side of [-1,1]){
+ const vane=new THREE.Group();q.add(vane);vane.position.set(cx,h,0);vane.userData.side=side;vane.userData.phase=i*.65;moving(vane,"vane");
+ folded(vane,[[0,0,0],[side*w,.07,0],[side*w*.56,.20,.018],[.035,.16,0],[side*w*.45,.085,.036]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],c);
+ }}
+ return q;
 }
 function bottle(g,c=0x7771b4,withQuill=false){
-  cyl(g,.28,.31,.12,palette.brass,0,.38,0,8);
-  cyl(g,.25,.30,.34,0x39354f,0,.59,0,8,{roughness:.43});
-  cyl(g,.16,.25,.16,c,0,.84,0,8,{roughness:.42});
-  cyl(g,.18,.18,.075,palette.brass,0,.95,0,8);
-  cyl(g,.12,.12,.045,palette.ink,0,.99,0,8);
-  gem(g,.072,c,0,.64,.275);
-  if(withQuill)quill(g,palette.paper,.02,.95,0,-.20).scale.setScalar(.65);
-  else moving(gem(g,.15,c,0,1.15,0,{emissive:c,emissiveIntensity:.12}),"float");
+ cyl(g,.28,.31,.12,palette.brass,0,.38,0,12);
+ const vessel=new THREE.Group();g.add(vessel);vessel.position.y=.43;moving(vessel,"vessel");
+ const liquid=orb(vessel,.245,c,0,.22,0,{roughness:.28,emissive:c,emissiveIntensity:.22});liquid.scale.set(.98,.83,.98);moving(liquid,"liquid");
+ const glass=mesh(vessel,new THREE.SphereGeometry(.27,12,8),0xc8e5d7,0,.25,0,{transparent:true,opacity:.26,roughness:.16,metalness:.12,depthWrite:false,flatShading:false});glass.scale.y=1.06;
+ cyl(vessel,.115,.16,.17,0xc8d4b0,0,.53,0,10,{transparent:true,opacity:.65,depthWrite:false});
+ cyl(vessel,.15,.15,.055,palette.brass,0,.61,0,12);
+ cyl(vessel,.10,.10,.07,palette.ink,0,.665,0,10);
+ ring(vessel,.22,.018,palette.brass,0,.14,0);
+ for(let i=0;i<4;i++){const b=moving(orb(vessel,.032+i*.006,0xc4f29a,(i%2?1:-1)*.105,.18+i*.045,(i%2?-.07:.07),{emissive:c,emissiveIntensity:.45}),"bubble");b.userData.phase=i*.27;}
+ if(withQuill)quill(g,palette.paper,.02,1.04,0,-.20).scale.setScalar(.65);
+ else{for(let i=0;i<2;i++){const p=moving(orb(g,.048,c,(i?-.10:.10),1.18,0,{transparent:true,opacity:.5,depthWrite:false,emissive:c,emissiveIntensity:.15}),"vapor");p.userData.phase=i*.55;}}
 }
 function lantern(g,c=0xf3a44f,roof=true){
   cyl(g,.25,.32,.12,palette.brass,0,.41,0,6);
@@ -76,12 +82,14 @@ function lantern(g,c=0xf3a44f,roof=true){
   else ring(g,.21,.019,palette.gold,0,1.10,0);
 }
 function stamp(g,c=0xb85358,dark=false){
-  cyl(g,.31,.31,.075,c,0,.36,0,12);
-  cyl(g,.27,.28,.17,dark?palette.ink:c,0,.47,0,8);
-  ring(g,.22,.022,palette.gold,0,.56,0);
-  cyl(g,.12,.19,.18,palette.brass,0,.64,0,8);
-  cyl(g,.12,.08,.31,dark?0x55466b:0x995349,0,.88,0,8);
-  moving(orb(g,.18,c,0,1.07,0),"stamp");
+ cyl(g,.31,.31,.075,c,0,.36,0,16);
+ const head=new THREE.Group();g.add(head);head.position.y=.52;moving(head,"stamp");
+ cyl(head,.27,.28,.17,dark?palette.ink:c,0,0,0,10);
+ ring(head,.22,.022,palette.gold,0,.09,0);
+ cyl(head,.12,.19,.18,palette.brass,0,.17,0,10);
+ cyl(head,.12,.08,.31,dark?0x55466b:0x995349,0,.40,0,10);
+ orb(head,.18,c,0,.59,0);
+ const seal=moving(ring(g,.28,.018,c,0,.405,0),"sealGlow");seal.material.emissive.setHex(c);seal.material.emissiveIntensity=.15;
 }
 function compass(g,c=0xd6b36d,needle=false){
   cyl(g,.12,.23,.17,palette.brass,0,.41,0,8);
@@ -99,7 +107,7 @@ function spool(g,c=0x76b49b,extra=false){
   cyl(g,.25,.25,.47,c,0,.68,0,12);
   for(const y of [.50,.60,.70,.80])ring(g,.245,.018,0xa8d4bb,0,y,0);
   const winding=new THREE.Group();g.add(winding);winding.position.y=.68;
-  const strand=beam(winding,[.25,-.19,0],[.20,.19,.16],.022,0xd1f4dc);moving(winding,"spool");
+  const strand=beam(winding,[.25,-.19,0],[.20,.19,.16],.022,0xd1f4dc);for(let i=0;i<3;i++)beam(winding,[.24,-.15+i*.12,0],[.12,-.08+i*.12,.21],.012,0xd1f4dc);moving(winding,"spool");
   cyl(g,.30,.29,.075,palette.parchment,0,.96,0,10);
   cyl(g,.08,.08,.14,palette.brass,0,1.04,0,8);
   if(extra){const h=ring(g,.17,.025,0xb85358,0,1.20,0,true);h.rotation.y=.65;}
@@ -119,19 +127,40 @@ function crystal(g,c=0x85d7d9,lens=false){
   }
 }
 function bird(g,kite=false){
-  cyl(g,.11,.22,.26,palette.brass,0,.45,0,6);
-  const y=.94,c=kite?0x76b49b:palette.paper;
-  const wings=folded(g,[[0,y+.14,-.28],[0,y+.06,.26],[0,y+.27,0],[-.40,y+.14,.01],[-.18,y-.12,.10],[.40,y+.14,.01],[.18,y-.12,.10]],[[0,2,3],[0,3,4],[2,1,4],[2,4,3],[0,5,2],[0,6,5],[2,6,1],[2,5,6]],c);moving(wings,"wing");
-  if(kite){beam(g,[0,.54,0],[0,.91,0],.018,palette.brass);gem(g,.10,0xc5a5dc,0,1.22,0);}
-  else{beam(g,[0,y+.11,-.18],[0,y+.42,-.27],.035,palette.parchment);cone(g,.072,.18,palette.gold,0,y+.43,-.30,4).rotation.x=-Math.PI/2;}
+ cyl(g,.11,.22,.26,palette.brass,0,.45,0,6);
+ const body=new THREE.Group();g.add(body);body.position.y=.94;moving(body,"birdBody");
+ const c=kite?0x76b49b:palette.paper;
+ folded(body,[[0,.14,-.28],[-.08,.06,.18],[0,.27,0],[.08,.06,.18]],[[0,1,2],[0,2,3],[1,3,2]],c);
+ for(const side of [-1,1]){const pivot=new THREE.Group();body.add(pivot);pivot.position.x=side*.035;const w=folded(pivot,[[0,.14,-.22],[0,.27,0],[side*.39,.14,.01],[side*.18,-.12,.10],[0,.06,.26]],[[0,1,2],[0,2,3],[1,4,3],[1,3,2]],c);moving(pivot,"wing");pivot.userData.side=side;}
+ if(kite){beam(g,[0,.54,0],[0,.91,0],.018,palette.brass);const tail=quill(body,0xc5a5dc,0,-.04,.18,.5);tail.scale.setScalar(.48);}
+ else{beam(body,[0,.11,-.18],[0,.42,-.27],.035,palette.parchment);cone(body,.072,.18,palette.gold,0,.43,-.30,4).rotation.x=-Math.PI/2;}
 }
-function coal(g,grade){for(let i=0;i<Math.ceil(grade/2);i++){const x=i===0?0:i===1?-.20:.20,y=i===0?.66:.49;const chunk=orb(g,i===0?.31:.18,0x332f35,x,y,0);chunk.scale.y=1.1+grade*.05;chunk.rotation.z=i*.6;beam(g,[x-.13,y+.13,.18],[x+.06,y-.02,.25],.015+grade*.004,0xf39444);beam(g,[x+.06,y-.02,.25],[x+.13,y-.16,.16],.012,0xffcb72);}if(grade>=3)moving(gem(g,.07+grade*.01,0xf3a44f,0,1.15,0,{emissive:0xf3a44f,emissiveIntensity:.6}),"flame");}
-function water(g,c,grade){const drop=gem(g,.27,c,0,.79,0,{roughness:.22,metalness:.1});drop.scale.set(.85,1.45,.85);moving(drop,"float");for(let i=0;i<Math.ceil(grade/2);i++){const r=ring(g,.29+i*.025,.018,0x9dddfa,0,.5+i*.21,0);r.rotation.z=.35+i*.45;moving(r,"orbit");}}
-function sand(g,c,grade){cyl(g,.30,.30,.07,palette.brass,0,.40,0,12);cyl(g,.28,.28,.07,palette.brass,0,1.13,0,12);cone(g,.22,.35,c,0,.58,0,12);cone(g,.22,.35,c,0,.95,0,12).rotation.z=Math.PI;for(const x of [-.27,.27])beam(g,[x,.4,0],[x,1.13,0],.025,palette.brass);if(grade>=3)moving(ring(g,.34,.024,c,0,.78,0),"orbit");}
-function guardian(g,c){cyl(g,.24,.31,.19,0xb28c68,0,.43,0,6);cube(g,.39,.38,.25,c,0,.76,0);orb(g,.19,0xd2ad81,0,1.12,0);for(const x of [-.26,.26])cube(g,.16,.42,.18,0xb28c68,x,.76,0);gem(g,.10,0x79cae7,0,.84,.17);}
+function coal(g,grade){
+ for(let i=0;i<Math.ceil(grade/2);i++){const x=i===0?0:i===1?-.20:.20,y=i===0?.66:.49,chunk=new THREE.Group();g.add(chunk);chunk.position.set(x,y,0);moving(chunk,"coalChunk");chunk.userData.phase=i*.9;
+ const rock=orb(chunk,i===0?.31:.18,0x332f35,0,0,0,{roughness:.87});rock.scale.y=1.1+grade*.05;rock.rotation.z=i*.6;
+ const scale=i===0?1:.62;
+ for(const [a,b] of [[[-.13,.13,.18],[.06,-.02,.25]],[[.06,-.02,.25],[.13,-.16,.16]],[[-.13,.13,.18],[-.06,.23,.14]]]){
+ const line=beam(chunk,a.map(v=>v*scale),b.map(v=>v*scale),(.012+grade*.003)*scale,0xf39444);line.material.emissive.setHex(0xff741b);line.material.emissiveIntensity=.45;moving(line,"emberVein");}
+ }
+ for(let i=0;i<2+Math.floor(grade/2);i++){const p=moving(gem(g,.026+i*.004,0xffb45d,(i%2?1:-1)*.13,.9,0,{emissive:0xff8a26,emissiveIntensity:.9,transparent:true,opacity:.8,depthWrite:false}),"emberParticle");p.userData.phase=i*.23;}
+}
+function water(g,c,grade){
+ const drop=mesh(g,new THREE.SphereGeometry(.265,16,12),c,0,.79,0,{roughness:.16,metalness:.05,transparent:true,opacity:.87,flatShading:false,emissive:c,emissiveIntensity:.08});drop.scale.set(.85,1.34,.85);moving(drop,"waterBody");
+ const highlight=moving(orb(g,.078,0xc6efff,-.105,.91,.14,{transparent:true,opacity:.65,depthWrite:false}),"waterHighlight");highlight.scale.set(.55,1.4,.65);
+ for(let i=0;i<Math.ceil(grade/2);i++){const r=ring(g,.29+i*.021,.018,0x9dddfa,0,.57+i*.18,0);r.rotation.z=.35+i*.45;moving(r,"waterOrbit");r.userData.phase=i*1.8;const bead=moving(orb(g,.055,c,.29,.57+i*.18,0,{emissive:c,emissiveIntensity:.25}),"waterBead");bead.userData.phase=i*2.1;}
+}
+function sand(g,c,grade){
+ const frame=new THREE.Group();g.add(frame);frame.position.y=.76;moving(frame,"hourglass");
+ cyl(frame,.30,.30,.07,palette.brass,0,-.36,0,12);cyl(frame,.28,.28,.07,palette.brass,0,.37,0,12);
+ cone(frame,.22,.35,c,0,-.18,0,12);cone(frame,.22,.35,c,0,.19,0,12).rotation.z=Math.PI;
+ for(const x of [-.27,.27])beam(frame,[x,-.36,0],[x,.37,0],.025,palette.brass);
+ for(let i=0;i<5;i++){const p=moving(orb(frame,.025,c,0,.12,0,{emissive:c,emissiveIntensity:.16}),"sandGrain");p.userData.phase=i*.2;}
+ if(grade>=3)moving(ring(g,.34,.024,c,0,.78,0),"orbit");
+}
+function guardian(g,c){cyl(g,.24,.31,.19,0xb28c68,0,.43,0,6);cube(g,.39,.38,.25,c,0,.76,0);orb(g,.19,0xd2ad81,0,1.12,0);for(const x of [-.26,.26]){const arm=moving(cube(g,.16,.42,.18,0xb28c68,x,.76,0),"arm");arm.userData.side=Math.sign(x);}gem(g,.10,0x79cae7,0,.84,.17);}
 function web(g,c){spool(g,c,true);for(let i=0;i<6;i++){const a=i*Math.PI/3;beam(g,[0,.8,0],[.35*Math.cos(a),1.12,.35*Math.sin(a)],.012,c);}moving(ring(g,.35,.017,c,0,1.12,0),"orbit");}
 export function makeAtlasTower(t){const g=new THREE.Group(),stage=t.stage??0,grade=t.grade??Number(t.type.match(/-([2-6])$/)?.[1]??1),c=t.color??palette.gold,root=t.root??t.type.replace(/-[2-6]$/,""),family=stage?t.family:root,accent=t.accent??c;
- plaque(g,stage>0,grade,stage);const core=new THREE.Group();g.add(core);
+ plaque(g,stage>0,grade,stage);const core=new THREE.Group();g.add(core);g.userData.motionCore=core;g.userData.motionFamily=family;g.userData.motionGrade=grade;g.userData.motionStage=stage;g.userData.motionInterval=t.interval??.9;
  switch(family){
  case "paper":book(core);if(grade>=3)for(let i=0;i<Math.floor(grade/2)-1;i++)quill(core,palette.paper,(i?1:-1)*.18,.6,0,i?.35:-.35).scale.setScalar(.65);break;
  case "poison":bottle(core,c);if(grade>=3)for(const x of [-.22,.22])moving(orb(core,.085,c,x,1.03,0,{emissive:c,emissiveIntensity:.3}),"float");break;

@@ -8,15 +8,15 @@ import { makeTileHighlights } from "./tile-highlights.js?v=1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=atlas100";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=tower-motion2";
 import { makeMob, animateMob } from "./mob-art.js?v=overhead1";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=49";
 import { MobInkTrails } from "./mob-ink-trails.js?v=40";
-import { makeAtlasTower } from "./tower-art.js?v=atlas100";
+import { makeAtlasTower } from "./tower-art.js?v=tower-motion2";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=atlas-trio";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=atlas-trio";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -282,6 +282,7 @@ export class AtlasScene {
     if(game.phase!=="place")this.tileHighlights.hover(null);
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
+      const previousMotion=new Map([...this.towerObjects].map(([id,obj])=>[id,{firedAt:obj.userData.firedAt,lastTarget:obj.userData.lastTarget,motionYaw:obj.userData.motionYaw,boundAt:obj.userData.boundAt}]));
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
       const inspected=game.inspectedTile;
       // Use exactly the cells blocked by the pathfinder, including new draws.
@@ -298,7 +299,7 @@ export class AtlasScene {
         const foundation=makeTowerFoundation(mazeCells,game.walls,t.x,t.z);
         if(foundation.children.length)obj.add(foundation);
         if(!t.crafted){const canvas=document.createElement("canvas");canvas.width=64;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="#352b20";ctx.beginPath();ctx.arc(32,32,26,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d6b770";ctx.lineWidth=3;ctx.stroke();ctx.font="bold 35px sans-serif";ctx.fillStyle="#fff0bf";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(t.grade??1),32,33);const texture=new THREE.CanvasTexture(canvas);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));label.position.set(.32,.46,.30);label.scale.set(.29,.29,1);label.userData.gradeLabel=true;obj.add(label);}
- obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);this.towerObjects.set(t.id,obj);
+ obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);if(previousMotion.has(t.id))Object.assign(obj.userData,previousMotion.get(t.id));this.towerObjects.set(t.id,obj);
         if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj,foundation.children.length?.175:.075);
         this.objects.add(obj);
       }
@@ -338,11 +339,12 @@ export class AtlasScene {
     const mob=game.phase==="combat"&&!game.inspectedTile?game.enemies.find(e=>e.id===game.inspectedMob&&e.hp>0&&!e.escaped):null;
     this.mobRing.visible=!!mob;
     if(mob){this.mobRing.position.set(mob.x-8,.12,mob.z-8);this.mobRing.scale.setScalar((mob.boss?1.35:1)*(1+((mob.tier??1)-1)*.12));}
-    this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now)=>{
-      const tower=this.towerObjects.get(id);if(tower)tower.userData.firedAt=now;
+    this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now,target)=>{
+      const tower=this.towerObjects.get(id);if(tower){tower.userData.firedAt=now;tower.userData.lastTarget=target;}
     });
     this.updateRoute();this.updateRange();
   }
+  bindingEffect(pieces,result){if(!result)return;const now=performance.now();this.attacks.bind(pieces,result,now,result.color);const visual=this.towerObjects.get(result.id);if(visual)visual.userData.boundAt=now;}
   updateRange(){
     const g=this.game;if(!g)return;
     const cell=g.inspectedTile;
@@ -418,7 +420,11 @@ export class AtlasScene {
     const reduced=this.reducedMotion.matches;
     this.desk.animate(t,reduced);this.tileHighlights.animate(t,reduced);
     this.animateSeals(t,reduced);
-    for(const tower of this.towerObjects.values())animateTower(tower,t,reduced);
+    const combat=this.game?.phase==="combat",enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
+    for(const [id,tower] of this.towerObjects){const state=states.get(id);let target=null;
+      if(combat&&state&&!state.temp){for(const e of enemies)if(inAttackRange(state,e.x,e.z)&&(!target||e.progress>target.progress))target=e;}
+      animateTower(tower,t,reduced,{dt,target,cooldown:state?.cooldown,interval:state?.interval});
+    }
     for(const e of this.game?.enemies??[]){
       const visual=this.enemyMap.get(e.id);if(visual){
         animateMob(visual,e,this.game.route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);
@@ -429,7 +435,7 @@ export class AtlasScene {
     this.mobLifecycle.update(t);
     this.corruption.animate(t,reduced,this.objects,this.markers);
     this.mobInk.update(this.game,t,reduced);
-    this.attacks.animate(t,this.enemyMap,reduced);
+    this.attacks.animate(t,this.enemyMap,reduced,this.camera.position.distanceTo(this.controls.target)<25);
     this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));
   }

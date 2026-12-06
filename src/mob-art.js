@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=36";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=40";
+import { makeMobOverhead } from "./mob-overhead.js?v=1";
 
-// Five gameplay categories use distinct silhouettes and health-bar colours.
+// Five gameplay categories use distinct silhouettes and tier accents.
 const dark=0x292640,edge=0x4c436c,eye=0xf3c7f4;
 function mesh(g,geo,c,x,y,z){
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.78,flatShading:true}));
@@ -101,8 +102,9 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss
     }
   }
   body.scale.setScalar(size);root.userData.visualSize=size;root.userData.boss=boss;root.userData.tier=tier;
-  const bar=mesh(root,new THREE.BoxGeometry(boss?.86:.64,boss?.065:.045,.055),categoryColor,0,(boss?1.24:.94)*size,0);
-  root.userData.healthBar=bar;root.userData.body=body;root.userData.variant=variant;
+  // The lifecycle already gates healthBar visibility during spawn and retirement.
+  // Keep that reference as the entire overhead group so statuses follow the same lifecycle.
+  root.userData.healthBar=makeMobOverhead(root,boss,size);root.userData.body=body;root.userData.variant=variant;
   root.userData.statusVisuals={};
   root.userData.parts=[];
   body.traverse(o=>{if(o.userData.motion)root.userData.parts.push({o,kind:o.userData.motion,x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z});});

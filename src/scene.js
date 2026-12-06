@@ -7,7 +7,8 @@ import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
-import { makeMob, animateMob } from "./mob-art.js?v=40";
+import { makeMob, animateMob } from "./mob-art.js?v=overhead1";
+import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=49";
 import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=17";
@@ -306,7 +307,6 @@ export class AtlasScene {
         this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
       }
       const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
-      visual.userData.healthBar.scale.x=Math.max(0,e.hp/e.maxHp);
       this.mobLifecycle.observe(visual,e,game.shots,now,reduced);
     }
     // Consume deaths once, including creatures killed on their first simulation tick.
@@ -414,7 +414,11 @@ export class AtlasScene {
     this.animateSeals(t,reduced);
     for(const tower of this.towerObjects.values())animateTower(tower,t,reduced);
     for(const e of this.game?.enemies??[]){
-      const visual=this.enemyMap.get(e.id);if(visual){animateMob(visual,e,this.game.route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);}
+      const visual=this.enemyMap.get(e.id);if(visual){
+        animateMob(visual,e,this.game.route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);
+        const selected=this.game.phase==="combat"&&!this.game.inspectedTile&&this.game.inspectedMob===e.id;
+        updateMobOverhead(visual,e,this.camera.quaternion,selected);
+      }
     }
     this.mobLifecycle.update(t);
     this.corruption.animate(t,reduced,this.objects,this.markers);

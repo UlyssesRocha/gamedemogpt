@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=tower-context1">
+  <link rel="stylesheet" href="./style.css?v=mixed-binding1">
   <script type="importmap">
     {
       "imports": {
@@ -84,7 +84,7 @@
     </aside>
     <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
       <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose ingredients</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
-      <p>Choose a compatible piece to create the upgraded defender on the selected tile. The partner tile becomes a barrier.</p>
+      <p>Bind compatible new or retained pieces on the selected tile. Other ingredient tiles become barriers. Results using new pieces must be kept at the end of the round.</p>
       <div id="bindChoices" class="bind-choices"></div>
     </dialog>
     <dialog id="guideDialog" class="overlay-panel guide-panel" aria-labelledby="guideTitle">
@@ -96,7 +96,7 @@
       <p id="guideIntro"></p>
       <div class="guide-legend"><span><i class="owned-dot"></i>Eligible ingredient</span><span><i class="candidate-dot"></i>Not eligible yet</span><span><i class="missing-dot"></i>Missing</span></div>
       <div id="guideRecipes" class="guide-recipes"></div>
-      <p class="guide-footnote">After placing five tiles, bind three compatible new pieces or refine two identical grades before keeping one. Before the fifth placement, retained defenders can bind separately. Keeping a defender immediately starts the wave. Never mix temporary and retained elements.</p>
+      <p class="guide-footnote">Bind three compatible pieces or refine two identical grades at any point during building, including new and retained pieces together. A result using any new piece is a keeper candidate. Place all five, then keep one new defender to start the wave.</p>
     </dialog>
     <dialog id="codexDialog" class="overlay-panel atlas-catalogue" aria-labelledby="codexTitle">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2 id="codexTitle">Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
@@ -105,7 +105,7 @@
       <p class="codex-rule">Combine three distinct pieces to craft a new tower. Grades and ingredient types must match exactly.</p>
       <details id="craftingTutorial" class="crafting-tutorial">
         <summary>Learn with your scrolls</summary>
-        <p>Place five random pieces. Bind three matching pieces or refine two identical grades, then keep one. Older defenders bind separately before the fifth placement. Select a recipe to locate its ingredients.</p>
+        <p>Place five random pieces. Bind three matching pieces or refine two identical grades as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
         <div id="tutorialExamples" class="tutorial-examples"></div>
         <p>Track a recipe to keep it visible as you build. The exact grades on each icon matter.</p>
       </details>
@@ -146,6 +146,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=tower-context2"></script>
+  <script type="module" src="./src/app.js?v=mixed-binding1"></script>
 </body>
 </html>

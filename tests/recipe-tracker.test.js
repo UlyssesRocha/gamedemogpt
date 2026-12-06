@@ -10,9 +10,9 @@ test("distinct exact-grade ingredients and result destination",()=>{
  const entry=find(recipeEntries(ALL_BINDINGS,[...pool,piece("paper",3)],3),"paper-2");
  assert.equal(entry.complete,true);assert.deepEqual(entry.pieces.map(p=>p.id),[3,1]);
 });
-test("temporary and retained pools remain separate",()=>{
+test("temporary and retained pieces share the binding pool",()=>{
  const game=createGame(()=>0);game.phase="choose";game.towers=[piece("coal",1)];game.placements=[piece("sand",2),piece("water",3)];
- assert.equal(find(recipeEntries(ALL_BINDINGS,bindingPool(game)),"glass-prism").progress,2);
+ assert.equal(find(recipeEntries(ALL_BINDINGS,bindingPool(game)),"glass-prism").progress,3);
  game.placements.push(piece("coal",4));
  const entry=find(recipeEntries(ALL_BINDINGS,bindingPool(game),4),"glass-prism");
  assert.equal(entry.complete,true);assert.equal(entry.pieces[0].id,4);assert.equal(combine(game,...entry.pieces.map(p=>p.id)),null);

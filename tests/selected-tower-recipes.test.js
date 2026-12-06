@@ -6,8 +6,8 @@ const retained={id:1,type:"coal",x:1,z:1},placed={id:2,type:"water",x:2,z:2};
 test("tower context follows inspection, not the current binding pool",()=>{
  for(const phase of ["place","choose","ready","combat"]){
   const game={phase,towers:[retained],placements:[placed],inspectedTile:{x:1,z:1}};
-  const context=selectedRecipeContext(game);assert.equal(context.tower,retained);assert.deepEqual(context.pool,[retained]);assert.equal(context.canBind,["place","ready"].includes(phase));
-  game.inspectedTile={x:2,z:2};const fresh=selectedRecipeContext(game);assert.equal(fresh.tower,placed);assert.deepEqual(fresh.pool,[placed]);assert.equal(fresh.canBind,phase==="choose");
+  const context=selectedRecipeContext(game);assert.equal(context.tower,retained);assert.deepEqual(context.pool,[retained,placed]);assert.equal(context.canBind,phase!=="combat");
+  game.inspectedTile={x:2,z:2};const fresh=selectedRecipeContext(game);assert.equal(fresh.tower,placed);assert.deepEqual(fresh.pool,[retained,placed]);assert.equal(fresh.canBind,phase!=="combat");
   game.inspectedTile=null;assert.equal(selectedRecipeContext(game),null);
  }
 });

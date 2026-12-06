@@ -35,8 +35,8 @@ export function guidedRecipes(entries,pinned,context,starters=[],limit=3){
  return visible;
 }
 export function craftingLesson(phase,used,hasReady){
- if(phase==="place")return used===0?"Place five random pieces from your chosen scrolls.":"Place "+Math.max(0,5-used)+" more. Look for matching ingredients.";
- if(phase==="choose")return hasReady?"Recipe ready! Bind three matching pieces or refine two, then keep one.":"Keep one piece for a future recipe. The other four become barriers.";
+ if(phase==="place")return used===0?"Place five random pieces from your chosen scrolls.":hasReady?"Recipe ready! Bind now using new or retained pieces.":"Place "+Math.max(0,5-used)+" more. Bind whenever ingredients match.";
+ if(phase==="choose")return hasReady?"Recipe ready! Bind new and retained pieces, then keep one new defender.":"Keep one new defender for a future recipe. Other new candidates become barriers.";
  if(phase==="ready")return "Bind retained ingredients of the exact grades shown.";
  return "";
 }
@@ -61,8 +61,7 @@ export function upgradePath(recipes,target){
 }
 export function nextUpgrades(recipes,type){return recipes.filter(r=>!r.refinement&&r.ingredients.includes(type));}
 
-// Inspection and binding are deliberately separate: a new placement or older
-// tower can be inspected even when its pool cannot bind in the current phase.
+// All visible pieces share a planning pool. Only building permits binding.
 export function selectedRecipeContext(game){
  const tile=game.inspectedTile;
  if(!tile||!["place","choose","ready","combat"].includes(game.phase))return null;
@@ -70,8 +69,8 @@ export function selectedRecipeContext(game){
  const piece=game.placements.find(at),tower=piece??game.towers.find(at);
  if(!tower)return null;
  const temporary=!!piece;
- const canBind=temporary?game.phase==="choose":["place","ready"].includes(game.phase);
- return {tower,type:tower.type,pool:temporary?game.placements:game.towers,temporary,canBind};
+ const canBind=["place","choose","ready"].includes(game.phase);
+ return {tower,type:tower.type,pool:[...game.towers,...game.placements],temporary,canBind};
 }
 export function recipesUsingTower(entries,type){
  if(!type)return [];
@@ -81,7 +80,6 @@ export function recipesUsingTower(entries,type){
 // A new tower selection always reopens the tracker; normal rerenders do not.
 export function recipeHudSelectionState(open,previousId,selectedId,phaseChanged=false){
  const changed=previousId!==selectedId;
- // A manual collapse survives unrelated UI updates and phase changes.
  const nextOpen=changed&&selectedId!=null?true:phaseChanged&&open!==false?null:open;
  return {open:nextOpen,changed};
 }

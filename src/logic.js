@@ -265,22 +265,22 @@ export function placeElement(game, x, z, handIndex) {
   game.used.push(handIndex);
   game.route=route;
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
-  if (game.placements.length===5) {
+  if (game.used.length===5) {
     game.phase="choose";
-    game.message="All five placed. Refine or bind compatible new elements, or choose one to keep.";
+    game.message="All five placed. Bind compatible pieces or choose one new defender to keep.";
   } else {
-    game.message=(5-game.placements.length)+" placements remaining.";
+    game.message=(5-game.used.length)+" placements remaining.";
   }
   return null;
 }
 export function keepElement(game, pieceId) {
   if (game.phase !== "choose") return "Place all five elements first.";
   const chosen=game.placements.find(p=>p.id===pieceId);
-  if (!chosen) return "Select one of the five newly placed elements.";
+  if (!chosen) return "Select a new piece or crafted keeper candidate.";
   for (const piece of game.placements) {
     if (piece.id===chosen.id) {
       const base=piece.crafted?piece:MATERIALS[piece.type];
-      game.towers.push({...base,...piece,name:base.name,cooldown:0});
+      const kept={...base,...piece,name:base.name,cooldown:0};delete kept.mixedKeeper;game.towers.push(kept);
     } else game.walls.add(keyOf(piece.x,piece.z));
   }
   game.placements=[];
@@ -312,19 +312,19 @@ export function demolishTile(game,x,z) {
   game.message=(oldTower?oldTower.name:"Paper barrier")+" removed.";
   return null;
 }
-export function bindingPool(game){return game.phase==="choose"?game.placements:["place","ready"].includes(game.phase)?game.towers:[];}
+export function bindingPool(game){return ["place","choose","ready"].includes(game.phase)?[...game.towers,...game.placements]:[];}
 function match(recipe,pool,required=[]){const remaining=[...recipe.ingredients],used=[];
  for(const t of required){const i=remaining.indexOf(t.type);if(i<0||used.some(x=>x.id===t.id))return null;remaining.splice(i,1);used.push(t);}
  for(const type of remaining){const t=pool.find(x=>x.type===type&&!used.some(y=>y.id===x.id));if(!t)return null;used.push(t);}return used;}
 export function findRecipe(...types){return ALL_BINDINGS.find(r=>r.ingredients.length===types.length&&r.ingredients.slice().sort().join("|")===types.slice().sort().join("|"))??null;}
 // A valid partial selection must be completable using distinct pieces in this phase.
 function selectedPieces(pool,ids){const pieces=ids.map(id=>pool.find(t=>t.id===id));return pieces.every(Boolean)&&new Set(ids).size===ids.length?pieces:null;}
-export function canSelectBinding(game,...ids){const pool=bindingPool(game),pieces=selectedPieces(pool,ids);return !!pieces&&pieces.length>0&&ALL_BINDINGS.some(r=>match(r,pool,pieces));}
+export function canSelectBinding(game,...ids){const pool=bindingPool(game),pieces=selectedPieces(pool,ids);return !!pieces&&pieces.length>0&&availableBindings(game).some(r=>match(r,pool,pieces));}
 export function bindingOptions(game,sourceId,requiredIds=[sourceId]){
  const pool=bindingPool(game),source=pool.find(t=>t.id===sourceId),required=selectedPieces(pool,[sourceId,...requiredIds.filter(id=>id!==sourceId)]);
  if(!source||!required)return [];
  const options=[];
- for(const recipe of ALL_BINDINGS){
+ for(const recipe of availableBindings(game)){
   if(!match(recipe,pool,required))continue;
   const remaining=[...recipe.ingredients];for(const p of required)remaining.splice(remaining.indexOf(p.type),1);
   const seen=new Set();
@@ -336,24 +336,41 @@ export function bindingOptions(game,sourceId,requiredIds=[sourceId]){
  }
  return options;
 }
-export function bindableTowerIds(game){const pool=bindingPool(game);return new Set(pool.filter(t=>ALL_BINDINGS.some(r=>r.ingredients.includes(t.type)&&match(r,pool,[t]))).map(t=>t.id));}
+export function bindableTowerIds(game){const pool=bindingPool(game);return new Set(pool.filter(t=>availableBindings(game).some(r=>r.ingredients.includes(t.type)&&match(r,pool,[t]))).map(t=>t.id));}
 export function bindingMarkerIds(game){
  const pool=bindingPool(game),ids=(game.selectedTowers??[]).filter(id=>pool.some(t=>t.id===id));if(!ids.length)return bindableTowerIds(game);
  const required=selectedPieces(pool,ids);if(!required)return new Set();
  const complete=findRecipe(...required.map(t=>t.type));if(complete)return new Set(ids);
- return new Set(pool.filter(t=>ALL_BINDINGS.some(r=>match(r,pool,ids.includes(t.id)?required:[...required,t]))).map(t=>t.id));
+ return new Set(pool.filter(t=>availableBindings(game).some(r=>match(r,pool,ids.includes(t.id)?required:[...required,t]))).map(t=>t.id));
 }
-export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained"){return availableBindings(game).filter(r=>r.ingredients.includes(type)).map(recipe=>{
- const counts=new Map(),ingredients=recipe.ingredients.map(type=>{const nth=(counts.get(type)??0)+1;counts.set(type,nth);const owned=Number(game.towers.filter(t=>t.type===type).length>=nth),placed=Number(game.placements.filter(t=>t.type===type).length>=nth);return {type,owned,placed,drawn:0,status:owned?"owned":placed?"candidate":"missing"};});
- const owned=ingredients.filter(i=>i.owned).length,available=owned===ingredients.length,temporaryAvailable=ingredients.every(i=>i.placed),canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
- return {recipe,ingredients,owned,available,temporaryAvailable,scope,canBind,crafted:game.towers.filter(t=>t.type===recipe.id).length};}).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.owned-a.owned);}
-export function combine(game,...ids){if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
- const pool=bindingPool(game),pieces=ids.map(id=>pool.find(t=>t.id===id));if(pieces.some(t=>!t)||new Set(ids).size!==ids.length||ids.length<2)return game.phase==="choose"?"Select distinct new temporary pieces only.":"Select distinct retained defenders only.";
+export function recipeGuide(game,type){
+ const pool=[...game.towers,...game.placements],newIds=new Set(game.placements.map(t=>t.id)),building=["place","choose","ready"].includes(game.phase);
+ return availableBindings(game).filter(r=>r.ingredients.includes(type)).map(recipe=>{
+  const used=new Set(),ingredients=recipe.ingredients.map(type=>{
+   const piece=pool.find(t=>t.type===type&&!used.has(t.id));if(piece)used.add(piece.id);
+   const placed=Number(!!piece&&newIds.has(piece.id)),owned=Number(!!piece&&!placed);
+   return {type,owned,placed,drawn:0,status:piece?"owned":"missing"};
+  });
+  const owned=ingredients.filter(i=>i.owned).length,progress=ingredients.filter(i=>i.owned||i.placed).length,available=progress===ingredients.length;
+  return {recipe,ingredients,owned,progress,available,temporaryAvailable:ingredients.every(i=>i.placed),scope:"board",canBind:available&&building,crafted:pool.filter(t=>t.type===recipe.id).length};
+ }).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.progress-a.progress);
+}
+export function combine(game,...ids){
+ if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
+ const pool=bindingPool(game),pieces=selectedPieces(pool,ids);
+ if(!pieces||pieces.length<2)return "Select distinct pieces already on the board.";
  const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available exact-grade recipe exists for these ingredients.";
  const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
- const field=game.phase==="choose"?"placements":"towers";game[field]=game[field].filter(t=>!ids.includes(t.id));game[field].push(result);
- for(const t of consumed)game.walls.add(keyOf(t.x,t.z));if(field==="towers")for(const t of pieces)game.olderTiles.delete(keyOf(t.x,t.z));
- game.selectedTowers=[result.id];if(field==="placements")game.selectedPlaced=result.id;game.route=calculateRoute(game);game.message=(recipe.refinement?"Refined ":"Crafted ")+recipe.name+"!";return null;}
+ // Any new ingredient uses this round's keeper slot, regardless of destination.
+ const temporary=game.placements.some(t=>ids.includes(t.id));
+ if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);
+ game.towers=game.towers.filter(t=>!ids.includes(t.id));game.placements=game.placements.filter(t=>!ids.includes(t.id));
+ (temporary?game.placements:game.towers).push(result);
+ for(const t of consumed)game.walls.add(keyOf(t.x,t.z));
+ for(const t of pieces)game.olderTiles.delete(keyOf(t.x,t.z));
+ game.selectedTowers=[result.id];game.selectedPlaced=temporary?result.id:null;
+ game.route=calculateRoute(game);game.message=(recipe.refinement?"Refined ":"Crafted ")+recipe.name+(temporary?"! Select it as your keeper at the end of placement.":"!");return null;
+}
 // Stronger waves reward repeated route coverage and staged crafting.
 export function normalWaveStats(wave) {
   // Increase by one per chapter; reach the cap before the chapter 10 boss.
@@ -403,7 +420,7 @@ export function bindingMarkerGroups(game){
  const pool=bindingPool(game),visible=bindingMarkerIds(game),selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean),palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff"],groups=new Map();
  const exact=selected.length>1?findRecipe(...selected.map(t=>t.type)):null;
  ALL_BINDINGS.forEach((r,i)=>{
-  if(exact&&exact.id!==r.id)return;
+  if(!availableBindings(game).includes(r)||exact&&exact.id!==r.id)return;
   for(const t of pool){
    if(!visible.has(t.id)||!r.ingredients.includes(t.type))continue;
    const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;

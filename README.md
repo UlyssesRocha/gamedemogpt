@@ -229,3 +229,10 @@ All 52 crafted tower recipes require exactly three distinct board pieces of the 
 ## Tower motion v2
 
 Material-specific local animation rigs, cooldown-driven anticipation, event-driven recoil, target-facing motion, grade-scaled details, trails, impact particles, short parchment marks and binding convergence effects. All effects are visual only. Reduced-motion mode suppresses choreography and particles. Attack objects are bounded and reused. Combat stats, targeting, damage timing and binding rules are unchanged.
+
+
+## Five-scroll recipe coverage rebalance
+
+The eight-scroll catalogue retains all 52 original crafted tower identities and adds 10 four-stage hybrid families (92 crafted towers, 48 base grades, 140 combat identities). Stage I / II / III / IV totals: 26 / 26 / 22 / 18. Existing Stage I recipes are unchanged. Higher-stage recipes preserve the three-scroll dependency of their parent family instead of accumulating inaccessible fourth-to-seventh roots. Each still requires three exact-grade pieces; Stage III uses Stage II + Stage I + grade IV, and Stage IV uses Stage III + grade VI + grade V. New variants use existing family art and abilities; combat stats derive from the existing formula.
+
+Exhaustive enumeration of all 56 five-scroll drafts: Stage I 3–7, Stage II 3–7, Stage III 2–6, Legendary 2–5; 10–23 hybrid towers total, 2–6 grade-I starter choices. Every selected scroll participates in at least one grade-I hybrid. Regression tests enforce minimums and verify every crafted tower's three required roots. This guarantees recipe access, not equal win rates; combat tuning and visual differentiation remain playtest work.

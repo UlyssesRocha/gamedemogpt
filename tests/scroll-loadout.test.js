@@ -23,3 +23,20 @@ test("selection is mandatory in setup and invalid choices are rejected",()=>{
  assert.throws(()=>createGame(()=>.5,Array(5).fill("paper")));
  assert.throws(()=>createGame(()=>.5,["paper","poison","wax","thread","unknown"]));
 });
+
+// Balance is a gameplay invariant, not just a filter invariant.
+test("every five-scroll draft has hybrid choices throughout all four stages",()=>{
+ const drafts=combinations(SCROLL_ROOTS,5);assert.equal(drafts.length,56);
+ for(const roots of drafts){
+  const recipes=availableBindings({scrollRoots:roots}).filter(r=>!r.refinement);
+  const label=roots.join(", ");
+  for(const [stage,min] of [[1,3],[2,3],[3,2],[4,2]])assert.ok(recipes.filter(r=>r.stage===stage).length>=min,label+" stage "+stage);
+  const starters=recipes.filter(r=>r.stage===1&&r.ingredients.every(t=>MATERIALS[t]?.grade===1));
+  assert.ok(starters.length>=2,label+" grade-I choices");
+  for(const root of roots)assert.ok(starters.some(r=>recipeRoots(r.id).includes(root)),label+" unused "+root);
+ }
+});
+test("each crafted tower is reachable with three scrolls and uses its visual root",()=>{
+ const recipes=availableBindings({scrollRoots:SCROLL_ROOTS}).filter(r=>!r.refinement);
+ for(const r of recipes){const roots=recipeRoots(r.id);assert.equal(roots.length,3,r.name);assert.ok(roots.includes(r.root),r.name);}
+});

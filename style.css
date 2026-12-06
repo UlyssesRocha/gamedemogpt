@@ -1,6 +1,6 @@
 :root {
   color-scheme:dark; --gold:#e3c182; --ivory:#fae8c2; --ink:#17232f;
-  --glass:rgba(24,31,40,.83); --border:rgba(218,183,116,.50);
+  --glass:rgba(24,31,40,.8); --border:rgba(218,183,116,.50);
   --left:max(10px,env(safe-area-inset-left)); --right:max(10px,env(safe-area-inset-right));
   --top:max(8px,env(safe-area-inset-top)); --bottom:max(8px,env(safe-area-inset-bottom));
   font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -64,7 +64,7 @@ button:active:not(:disabled){filter:brightness(1.15)}
 .secondary{padding:8px 12px;font-weight:650}
 #place,#keep,#seal,#retry{min-width:112px}#seal{background:linear-gradient(#ffe5a5,#d6a24b)}
 #app[data-phase="combat"] #codexOpen{display:none}
-.overlay-panel{position:fixed;margin:auto var(--right) var(--bottom) auto;width:min(420px,65vw);max-height:calc(100dvh - 20px);overflow:auto;padding:14px;background:#202c38;border:1px solid #c5a76e;border-radius:12px;color:#f0e4ca;box-shadow:0 10px 35px #0008;touch-action:pan-y}
+.overlay-panel{position:fixed;margin:auto var(--right) var(--bottom) auto;width:min(420px,65vw);max-height:calc(100dvh - 20px);overflow:auto;padding:14px;background:#202c38cc;border:1px solid #c5a76e;border-radius:12px;color:#f0e4ca;box-shadow:0 10px 35px #0008;touch-action:pan-y}
 .overlay-panel::backdrop{background:#11192566}
 .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-heading button{min-width:44px}
 .eyebrow{font-size:10px;letter-spacing:.14em;color:#d8bf92;font-weight:700}
@@ -185,7 +185,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 
 /* Material-coloured sigils in the contextual HUD, matching the board models. */
 .inspector-top #inspectIcon{display:inline-grid;place-items:center;min-width:24px;height:24px;border:1px solid #b8a07966;border-radius:6px;background:#152431;font-size:19px;line-height:1}
-.inspector.expandable{background:linear-gradient(140deg,#28323ad9,#18232bd9);border-color:#b99b67}
+.inspector.expandable{background:linear-gradient(140deg,#28323acc,#18232bcc);border-color:#b99b67}
 
 
 /* Consistent artwork and names across every tower reference. */
@@ -208,7 +208,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .recipe .tower-icon{width:27px;height:32px}
 .recipe .tower-name{font-size:10px}
 #codexDialog{width:min(650px,85vw)}
-.binding-legend{position:absolute;left:var(--left);top:131px;display:flex;flex-wrap:wrap;gap:6px;font-size:10px;background:#192632d9;border-radius:6px;padding:4px 6px;color:#e8e2d2;pointer-events:none}
+.binding-legend{position:absolute;left:var(--left);top:131px;display:flex;flex-wrap:wrap;gap:6px;font-size:10px;background:#192632cc;border-radius:6px;padding:4px 6px;color:#e8e2d2;pointer-events:none}
 .multi-key{color:#f47fe8;font-weight:700}
 @media(max-height:430px){.binding-legend{top:116px;font-size:9px}}
 
@@ -219,7 +219,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 #app[data-boss="true"] .stats{border-color:#efb958;box-shadow:0 0 9px #d99a493b}
 
 /* Small fixed north-up map, below player HUD and clear of camera controls. */
-.minimap{position:absolute;top:calc(var(--top) + 53px);right:var(--right);width:clamp(96px,26vh,178px);padding:4px;border:1px solid #b99962;border-radius:7px;background:#222b34d9;box-shadow:0 3px 12px #1116;pointer-events:none;user-select:none}
+.minimap{position:absolute;top:calc(var(--top) + 53px);right:var(--right);width:clamp(96px,26vh,178px);padding:4px;border:1px solid #b99962;border-radius:7px;background:#222b34cc;box-shadow:0 3px 12px #1116;pointer-events:none;user-select:none}
 .minimap-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10px;line-height:1.2;color:#efd7a4;margin:0 1px 4px;font-weight:700}
 .minimap canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:2px}
 #mapToggle[aria-pressed="false"]{border-color:#92877566}
@@ -298,7 +298,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 }
 
 /* The central combat HUD is an individual live roster and a bestiary dossier. */
-.inspector[data-combat-view]{pointer-events:auto;max-width:620px;padding:8px 10px;border-color:#c8a974aa;background:linear-gradient(145deg,#252933da,#151b24da);box-shadow:0 4px 20px #090d16a0}
+.inspector[data-combat-view]{pointer-events:auto;max-width:620px;padding:8px 10px;border-color:#c8a974aa;background:linear-gradient(145deg,#252933cc,#151b24cc);box-shadow:0 4px 20px #090d16a0}
 .inspector[data-combat-view]>.inspector-top,.inspector[data-combat-view]>#inspectDetail,.inspector[data-combat-view]>#inspectExtra,.inspector[data-combat-view]>#inspectGuide{display:none}
 .combat-hud{min-width:0;font-variant-numeric:tabular-nums}
 .combat-header{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:6px}
@@ -392,7 +392,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .combat-effects .stat-control .stat-number{font-size:10px}
 .stat-compact-inspector{pointer-events:auto}
 .stat-compact-inspector .tower-stat-strip{gap:1px 4px}
-.stat-info-popover{position:fixed;z-index:49;max-width:min(260px,calc(100vw - 16px));width:max-content;display:grid;gap:4px;padding:8px 10px;border:1px solid #c8a974;background:#151e29f7;border-radius:6px;box-shadow:0 5px 18px #0009;color:#d6dbe0;font-size:11px;line-height:1.35;pointer-events:auto}
+.stat-info-popover{position:fixed;z-index:49;max-width:min(260px,calc(100vw - 16px));width:max-content;display:grid;gap:4px;padding:8px 10px;border:1px solid #c8a974;background:#151e29cc;border-radius:6px;box-shadow:0 5px 18px #0009;color:#d6dbe0;font-size:11px;line-height:1.35;pointer-events:auto}
 .stat-info-popover strong{color:#f0d6a2;font:700 13px Georgia,serif}
 @media(max-height:450px) and (orientation:landscape){
   .inspector[data-combat-view="detail"]{max-width:400px;padding:4px 6px}
@@ -421,12 +421,12 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .combat-header .combat-summary:empty{visibility:hidden}
 @media(max-height:450px) and (orientation:landscape){.wave-remaining{width:30px;height:30px;padding:2px}.wave-remaining-value{font-size:9px}}
 
-/* Warm manuscript chrome. */
-:root{--glass:rgba(25,24,23,.94);--border:#b98c4f;--gold:#e8c47e;--ivory:#f6e5c2}
+/* Warm manuscript chrome: 80% opaque surfaces; foregrounds remain fully opaque. */
+:root{--glass:rgba(25,24,23,.8);--border:#b98c4f;--gold:#e8c47e;--ivory:#f6e5c2}
 html,body{background:#24150e}
 .stats,.integrity-headline,.next-wave,.inspector,.camera-controls button,.tool-button,.player,.hud-btn{border-color:#b98c4f;box-shadow:0 3px 12px #10090580,inset 0 0 0 1px #d7ac6818}
-.stats,.integrity-headline,.next-wave,.inspector,.tool-button,.player,.hud-btn{background:linear-gradient(155deg,#242321f5,#171716f5)}
-.camera-controls button{background:#1b1b19ed;color:#f0d29a}
+.stats,.integrity-headline,.next-wave,.inspector,.tool-button,.player,.hud-btn{background:linear-gradient(155deg,#242321cc,#171716cc)}
+.camera-controls button{background:#1b1b19cc;color:#f0d29a}
 .brand strong{color:#ffe5b1;text-shadow:0 2px 4px #1a0b06}
 .next-wave h2,.inspector h2{color:#f5d69a}
 

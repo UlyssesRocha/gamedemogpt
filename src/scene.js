@@ -2,7 +2,7 @@ import { WorldCorruption } from "./corruption-art.js?v=60";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
-import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
+import { makeFloatingAtlas } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=17";
@@ -47,13 +47,28 @@ function disposeChildren(g) {
   }
 }
 
+// Soft world-space contact shadow follows the atlas through pan, zoom and turns.
+function makeDeskContactShadow(size) {
+  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+  const ctx=canvas.getContext("2d");
+  ctx.shadowColor="rgba(28,14,8,.78)";ctx.shadowBlur=24;
+  ctx.fillStyle="rgba(28,14,8,.38)";ctx.fillRect(37,37,182,182);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size+6,size+6),
+    new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:.78,depthWrite:false,fog:false,toneMapped:false}));
+  mesh.rotation.x=-Math.PI/2;mesh.position.set(.12,-1.34,.18);
+  return mesh;
+}
+
 export class AtlasScene {
   constructor(canvas,onTile,onTick) {
     this.canvas=canvas;this.onTile=onTile;this.onTick=onTick;this.game=null;
     this.orbit=null;this.turnQueue=0;this.savedControlState=null;
-    this.scene=new THREE.Scene();this.scene.background=makeAtlasSky();
-    this.scene.fog=new THREE.Fog(0xa8b7c6,58,110);
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+    // The illustrated desk is a CSS backdrop behind the interactive world.
+    this.scene=new THREE.Scene();
+    this.scene.fog=new THREE.Fog(0x806044,58,110);
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+    this.renderer.setClearColor(0x000000,0);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.camera=new THREE.OrthographicCamera(-18,18,12,-12,.1,150);
@@ -67,7 +82,8 @@ export class AtlasScene {
     this.controls.update();
     this.scene.add(new THREE.HemisphereLight(0xfff5df,0x536078,2));
     const sun=new THREE.DirectionalLight(0xffe5b7,2.6);sun.position.set(-9,24,12);this.scene.add(sun);
-    const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
+    const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;
+    atlas.root.add(makeDeskContactShadow(SIZE));this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
     this.sealRoute=null;this.sealIndices=[];this.sealWave=null;
     STOPS.forEach((p,i)=>{

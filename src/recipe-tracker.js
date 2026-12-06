@@ -40,3 +40,23 @@ export function craftingLesson(phase,used,hasReady){
  if(phase==="ready")return "Bind retained ingredients of the exact grades shown.";
  return "";
 }
+
+// Crafted combinations are the focus; ordinary refinements remain available
+// through the board's Bind action but never occupy a recipe recommendation slot.
+export function craftingSuggestions(entries,pinned,context,limit=3){
+ const crafted=entries.filter(e=>!e.recipe.refinement);
+ const visible=visibleRecipes(crafted,pinned,context,limit);
+ const fallback=[...crafted].sort((a,b)=>a.recipe.stage-b.recipe.stage||a.recipe.ingredients.reduce((s,t)=>s+gradeCost(t),0)-b.recipe.ingredients.reduce((s,t)=>s+gradeCost(t),0)||a.recipe.name.localeCompare(b.recipe.name));
+ for(const e of fallback){if(visible.length>=limit)break;if(!visible.includes(e))visible.push(e);}
+ return visible;
+}
+function gradeCost(type){return Number(type.match(/-([2-6])$/)?.[1]??1);}
+export function upgradePath(recipes,target){
+ const byId=new Map(recipes.filter(r=>!r.refinement).map(r=>[r.id,r])),seen=new Set(),path=[];
+ function visit(id){
+  const r=byId.get(id);if(!r||seen.has(id))return;
+  seen.add(id);r.ingredients.forEach(visit);path.push(r);
+ }
+ visit(target);return path;
+}
+export function nextUpgrades(recipes,type){return recipes.filter(r=>!r.refinement&&r.ingredients.includes(type));}

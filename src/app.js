@@ -1,6 +1,6 @@
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas-trio";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AtlasScene } from "./scene.js?v=parchment-floor1";
+import { AtlasScene } from "./scene.js?v=parchment-floor2";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";

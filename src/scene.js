@@ -276,7 +276,7 @@ export class AtlasScene {
   }
   update(game) {
     this.game=game;this.syncBindMarkers(game);
-    this.atlas.grid.material.opacity=game.phase==="combat"?.24:.54;
+    // Floor seams are part of the parchment geometry; no separate grid material.
     this.tileHighlights.selection(game.inspectedTile);
     if(game.phase!=="place")this.tileHighlights.hover(null);
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});

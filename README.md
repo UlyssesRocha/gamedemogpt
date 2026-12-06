@@ -190,3 +190,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.26 — living route ink and unobtrusive portals
 
 - The heatmap is now a continuous, grain-textured brush mark with feathered edges, retaining all ten pass-count colours. Placement previews add a fine dashed teal guide. Numbered seals are always walkable but cannot be built on; required visits still occur in sequence, and early crossings do not advance a later seal. Portal labels are shown only during Chapter 1; all other portal art and animation remain. No changes to damage or enemy stats.
+
+
+## Prototype v0.27 — boss chapters
+
+- Every fifth chapter replaces normal enemies with Ink Sovereigns: one on chapter 5, two on chapter 10, three from chapter 15 onwards. Combined boss HP is approximately 115% of the equivalent normal wave’s weighted health budget, rounded up per boss. Bosses move at 85% of normal base speed and spawn 1.8 seconds apart. They retain normal vulnerability to all effects and cost one integrity per escape. Non-boss scaling, draw odds and building rules are unchanged. The HUD and Codex identify boss chapters before combat; bosses have crowned ink models and larger gold health bars. Balance values are provisional.

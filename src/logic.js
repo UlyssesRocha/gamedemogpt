@@ -242,7 +242,7 @@ function newHand(game, rng) {
   game.selectedPlaced = null;
   game.selectedTowers = [];
   game.phase = "place";
-  game.message = "Place all five elements, then keep one.";
+  game.message = isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
 export function createGame(rng = Math.random) {
   nextId=0;
@@ -405,13 +405,24 @@ export function combine(game,idA,idB) {
   return null;
 }
 // Stronger waves reward repeated route coverage and staged crafting.
-export function waveStats(wave) {
+export function normalWaveStats(wave) {
   return {
     count: Math.min(35,5+Math.floor((wave-1)*.65)),
     hp: 16+5*(wave-1)+Math.floor(.8*(wave-1)**2),
     speed: 5+Math.min((wave-1)*.1,1.8),
     spawnInterval: Math.max(.42,.60-(wave-1)*.012),
   };
+}
+export const isBossWave=wave=>Number.isInteger(wave)&&wave>0&&wave%5===0;
+export function waveStats(wave){
+  const normal=normalWaveStats(wave);
+  if(!isBossWave(wave))return {...normal,boss:false};
+  const count=Math.min(3,wave/5);
+  // Match the weighted normal wave's total health budget, with a 15% premium.
+  const weights=progressionWeights(wave,MOB_CURVE);
+  const average=MOB_TYPES.reduce((sum,type,i)=>sum+weights[i]*Math.round(normal.hp*type.hpFactor),0)/100;
+  return {count,hp:Math.ceil(normal.count*average*1.15/count),
+    speed:Math.round(normal.speed*.85*100)/100,spawnInterval:1.8,boss:true};
 }
 export function startCombat(game) {
   if (game.phase!=="ready") return "Complete placement and select a keeper first.";
@@ -422,7 +433,7 @@ export function startCombat(game) {
   game.spawnClock=waveStats(game.wave).spawnInterval;
   game.enemies=[];
   game.shots=[];
-  game.message="Ink creatures incoming — defend the five Chapter Seals.";
+  game.message=isBossWave(game.wave)?"Boss chapter — the Ink Sovereigns are incoming.":"Ink creatures incoming — defend the five Chapter Seals.";
   return null;
 }
 // UI confirmation is one atomic transition; keepElement remains usable by tests/tools.
@@ -460,7 +471,7 @@ export function beginNextWave(game,rng=Math.random) {
   game.wave++;
   newHand(game,rng);
 }
-// Cosmetic rotation across the entire match. No variant changes combat stats.
+// Normal enemy categories retain their existing weighted stat modifiers.
 export const MOB_TYPES=[
   {id:"blot",name:"Ink Blot",category:"Easy",hpFactor:1,speedFactor:.90,color:0x80cba2},
   {id:"crawler",name:"Blot Crawler",category:"Standard",hpFactor:1.15,speedFactor:1,color:0x93b9ec},
@@ -468,25 +479,28 @@ export const MOB_TYPES=[
   {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.65,speedFactor:.78,color:0xe4bc72},
   {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85}
 ];
+export const BOSS_TYPE=Object.freeze({id:"boss",name:"Ink Sovereign",category:"Boss",hpFactor:1,speedFactor:1,color:0xffc45e});
 const MOB_CURVE=[
   [1,70,25,5,0,0],[5,40,35,15,10,0],[10,20,30,25,20,5],
   [20,10,15,25,30,20],[30,5,10,20,35,30]
 ];
 export function mobOdds(wave){
+  if(isBossWave(wave))return [{...BOSS_TYPE,chance:100}];
   const weights=progressionWeights(wave,MOB_CURVE);
   return MOB_TYPES.map((type,i)=>({...type,chance:weights[i]}));
 }
 export function mobTypeFor(wave,rng=Math.random){
+  if(isBossWave(wave))return BOSS_TYPE;
   return MOB_TYPES[weightedIndex(progressionWeights(wave,MOB_CURVE),rng)];
 }
 export function mobStats(wave,type){
-  const base=waveStats(wave);
+  const base=type.id==="boss"?waveStats(wave):normalWaveStats(wave);
   return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100};
 }
 function spawnEnemy(game,rng) {
   const variant=mobTypeFor(game.wave,rng),{hp,speed}=mobStats(game.wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
-  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,
+  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.id==="boss",
     progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,slow:0,dot:0});
   game.spawned++;
 }
@@ -548,6 +562,6 @@ export function stepCombat(game,dt,rng=Math.random) {
   if(game.lives===0) {game.phase="gameover";game.message="The Atlas was overrun. Try a new maze.";return;}
   if(game.spawned===game.spawnTotal && game.enemies.length===0) {
     beginNextWave(game,rng);
-    game.message="Chapter defended! Build your next five Atlas elements.";
+    game.message=isBossWave(game.wave)?"Boss chapter ahead! Prepare your five Atlas elements.":"Chapter defended! Build your next five Atlas elements.";
   }
 }

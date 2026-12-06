@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -67,24 +67,24 @@ test("combat spawns and advances ink creatures",()=>{
   assert.ok(g.enemies.some(e=>e.progress>0));
 });
 
-test("stronger waves scale health and count while keeping speed bounded",()=>{
+test("normal wave baseline scales health and count while keeping speed bounded",()=>{
   const first=waveStats(1);
   assert.equal(first.count,5);
   assert.equal(first.hp,16);
   assert.equal(first.speed,5);
   assert.ok(first.hp>MATERIALS.paper.damage);
-  assert.equal(waveStats(5).count,7);
-  assert.equal(waveStats(5).hp,48);
-  assert.equal(waveStats(10).hp,125);
-  assert.equal(waveStats(10).count,10);
-  assert.equal(waveStats(20).hp,399);
-  assert.equal(waveStats(100).count,35);
-  assert.equal(waveStats(100).speed,6.8);
-  assert.equal(waveStats(100).spawnInterval,.42);
+  assert.equal(normalWaveStats(5).count,7);
+  assert.equal(normalWaveStats(5).hp,48);
+  assert.equal(normalWaveStats(10).hp,125);
+  assert.equal(normalWaveStats(10).count,10);
+  assert.equal(normalWaveStats(20).hp,399);
+  assert.equal(normalWaveStats(100).count,35);
+  assert.equal(normalWaveStats(100).speed,6.8);
+  assert.equal(normalWaveStats(100).spawnInterval,.42);
   for(let w=2;w<=100;w++){
-    assert.ok(waveStats(w).hp>waveStats(w-1).hp);
-    assert.ok(waveStats(w).count>=waveStats(w-1).count);
-    assert.ok(waveStats(w).spawnInterval<=waveStats(w-1).spawnInterval);
+    assert.ok(normalWaveStats(w).hp>normalWaveStats(w-1).hp);
+    assert.ok(normalWaveStats(w).count>=normalWaveStats(w-1).count);
+    assert.ok(normalWaveStats(w).spawnInterval<=normalWaveStats(w-1).spawnInterval);
   }
   const g=createGame(()=>0);
   g.phase="ready";
@@ -343,10 +343,11 @@ test("retained stage-three towers can bind into a legendary construct",()=>{
 test("mob categories use weighted odds and real stat modifiers",()=>{
   assert.equal(MOB_TYPES.length,5);
   assert.deepEqual(mobOdds(1).map(t=>t.chance),[70,25,5,0,0]);
-  assert.deepEqual(mobOdds(20).map(t=>t.chance),[10,15,25,30,20]);
+  assert.deepEqual(mobOdds(20).map(t=>t.chance),[100]);
+  assert.deepEqual(mobOdds(21).map(t=>t.id),MOB_TYPES.map(t=>t.id));
   assert.equal(mobTypeFor(1,()=>0).id,"blot");
   assert.equal(mobTypeFor(1,()=>.99).id,"wisp");
-  assert.equal(mobTypeFor(20,()=>.99).id,"serpent");
+  assert.equal(mobTypeFor(21,()=>.99).id,"serpent");
   for(const wave of [1,5,10,20,30,80]){
     assert.ok(Math.abs(mobOdds(wave).reduce((s,t)=>s+t.chance,0)-100)<1e-8);
     const g=createGame(()=>0);g.wave=wave;g.phase="ready";startCombat(g);
@@ -606,4 +607,37 @@ test("numbered seals are walkable before their turn but permanently protected fo
   g.waveFrontier=indices[3];assert.equal(checkpointStates(g)[3],"reached");
   const fresh=createGame(()=>0);
   for(const p of STOPS.slice(1,-1))assert.match(placeElement(fresh,p.x,p.z,0),/protected/);
+});
+
+test("every fifth wave contains one to three bosses and other waves keep normal stats",()=>{
+  for(let w=1;w<=100;w++){
+    const s=waveStats(w),normal=normalWaveStats(w);
+    assert.equal(isBossWave(w),w%5===0);
+    assert.equal(s.boss,w%5===0);
+    if(s.boss){
+      assert.equal(s.count,Math.min(3,w/5));
+      assert.ok(s.hp>normal.hp*2.1);
+      assert.ok(s.speed<normal.speed);
+      assert.ok(s.count*s.hp>=normal.count*normal.hp*1.15);
+      assert.equal(mobTypeFor(w,()=>.01),BOSS_TYPE);
+      assert.equal(mobOdds(w)[0].chance,100);
+    }else{
+      assert.equal(s.count,normal.count);assert.equal(s.hp,normal.hp);
+      assert.equal(s.speed,normal.speed);assert.equal(s.spawnInterval,normal.spawnInterval);
+    }
+  }
+});
+test("boss waves spawn only the configured number of bosses and resume normal waves",()=>{
+  for(const wave of [5,10,15,20,50]){
+    const g=createGame(()=>0);g.wave=wave;g.phase="ready";
+    assert.equal(startCombat(g),null);const s=waveStats(wave);
+    assert.equal(g.spawnTotal,s.count);
+    for(let i=0;i<100&&g.spawned<s.count;i++)stepCombat(g,.05,()=>.99);
+    assert.equal(g.spawned,s.count);assert.equal(g.enemies.length,s.count);
+    assert.ok(g.enemies.every(e=>e.boss&&e.variant==="boss"&&e.maxHp===s.hp&&e.speed===s.speed));
+    for(let i=0;i<3000&&g.phase==="combat";i++)stepCombat(g,.05,()=>0);
+    assert.equal(g.wave,wave+1);assert.equal(g.phase,"place");
+    assert.equal(g.lives,20-s.count);
+    assert.ok(!waveStats(g.wave).boss);
+  }
 });

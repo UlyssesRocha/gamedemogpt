@@ -18,6 +18,24 @@ function moving(g,geo,c,x,y,z,kind){
 export function makeMob(variant="blot",categoryColor=0x66d9a6){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   switch(variant){
+    case "boss":{
+      // Crowned ink construct: taller than ordinary mobs but narrow enough for a tile.
+      orb(body,.35,0x30233e,0,.38,0,1.05,1.02,1.05);
+      orb(body,.23,0x704464,0,.61,0,1,.92,1);
+      eyes(body,.53,-.30,.12);
+      orb(body,.105,0xffc45e,0,.36,-.32);
+      mesh(body,new THREE.CylinderGeometry(.26,.23,.10,8),0xc49648,0,.79,0);
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        const spike=mesh(body,new THREE.ConeGeometry(.085,.23,4),0xf1c16a,Math.cos(a)*.22,.94,Math.sin(a)*.22);
+        spike.rotation.z=-Math.cos(a)*.18;spike.rotation.x=Math.sin(a)*.18;
+      }
+      for(const side of [-1,1]){
+        const plate=moving(body,new THREE.BoxGeometry(.13,.23,.33),0xb78d50,side*.32,.40,0,"shell");plate.rotation.z=side*.19;
+      }
+      const halo=moving(body,new THREE.TorusGeometry(.36,.018,5,24),0xe9b65a,0,.13,0,"bossHalo");halo.rotation.x=Math.PI/2;
+      break;
+    }
     case "crawler":
       orb(body,.25,dark,0,.27,0,1.1,.75,1.3);orb(body,.19,edge,0,.27,-.21);
       eyes(body,.31,-.37,.075);
@@ -46,7 +64,8 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6){
       orb(body,.12,edge,.10,.53,.04);eyes(body,.35,-.25);
       break;
   }
-  const bar=mesh(root,new THREE.BoxGeometry(.64,.045,.055),categoryColor,0,.88,0);
+  const boss=variant==="boss";
+  const bar=mesh(root,new THREE.BoxGeometry(boss?.86:.64,boss?.065:.045,.055),categoryColor,0,boss?1.19:.88,0);
   root.userData.healthBar=bar;root.userData.body=body;root.userData.variant=variant;
   root.userData.parts=[];
   body.traverse(o=>{if(o.userData.motion)root.userData.parts.push({o,kind:o.userData.motion,x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z});});
@@ -67,5 +86,6 @@ export function animateMob(root,e,route,time,reduced=false){
     if(p.kind==="shell")p.o.rotation.z+=v*.045;
     if(p.kind==="tail")p.o.rotation.x+=v*.12;
     if(p.kind==="snake")p.o.position.x+=v*.075*(j/3);
+    if(p.kind==="bossHalo")p.o.rotation.z+=reduced?0:t*.65;
   }
 }

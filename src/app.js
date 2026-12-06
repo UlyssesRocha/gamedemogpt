@@ -1,6 +1,6 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=26";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=27";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=26";
+import { AtlasScene } from "./scene.js?v=27";
 import { HEAT_COLORS, heatLabel } from "./heat-palette.js?v=25";
 
 const $=id=>document.getElementById(id);
@@ -195,8 +195,8 @@ function renderInspector(){
         summary,"◕");
       if(mob.categoryColor)$("inspectTag").style.color="#"+mob.categoryColor.toString(16).padStart(6,"0");
     }else{
-      inspect("Wave "+game.wave,"Combat",
-        finished+"/"+game.spawnTotal+" resolved · Base HP "+stats.hp+" · Base speed "+stats.speed.toFixed(1),summary,"◕");
+      inspect((stats.boss?"Boss wave ":"Wave ")+game.wave,"Combat",
+        finished+"/"+game.spawnTotal+" resolved · "+(stats.boss?"HP per boss ":"Base HP ")+stats.hp+" · Speed "+stats.speed.toFixed(1),summary,stats.boss?"♛":"◕");
     }
     return;
   }
@@ -235,7 +235,10 @@ function renderInspector(){
       pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place");return;
   }
   if(drawInspected&&game.phase==="place"){inspectMaterial(game.hand[game.selectedHand],"Next element",effects[elementInfo(game.hand[game.selectedHand]).effect]+" · Tap an empty tile.");return;}
-  if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Tap an empty tile to preview the next element.","Older defenders can bind or be destroyed before the fifth placement.");
+  if(game.phase==="place"&&isBossWave(game.wave)){
+    const boss=waveStats(game.wave);
+    inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" Ink Sovereign"+(boss.count===1?"":"s")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile to place.","♛");
+  }else if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Tap an empty tile to preview the next element.","Older defenders can bind or be destroyed before the fifth placement.");
   else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked new pieces to bind, or choose one to keep.","Keep starts the wave immediately. Other new tiles become barriers.");
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
 }
@@ -249,7 +252,8 @@ function updateHud(){
 }
 function renderUI(){
   $("app").dataset.phase=game.phase;
-  $("phase").textContent=({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase;
+  $("app").dataset.boss=String(isBossWave(game.wave));
+  $("phase").textContent=(isBossWave(game.wave)?"Boss round · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase);
   $("draw").hidden=game.phase!=="place";
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length===2?findRecipe(select[0].type,select[1].type):null;
@@ -409,7 +413,7 @@ function renderProgression(){
   const fmt=n=>Number(n.toFixed(1))+"%";
   const materials=materialOdds(game.wave),mobs=mobOdds(game.wave);
   const panel=$("progressionOdds");
-  panel.replaceChildren(makeNode("h3","","Chapter "+game.wave+" · Draw and enemy chances"));
+  panel.replaceChildren(makeNode("h3","","Chapter "+game.wave+(isBossWave(game.wave)?" · Boss round":" · Draw and enemy chances")));
   const columns=makeNode("div","odds-columns");
   for(const [title,rows] of [["Material draws",materials],["Enemy spawns",mobs]]){
     const col=makeNode("section","odds-section");

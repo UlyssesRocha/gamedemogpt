@@ -1,6 +1,6 @@
 import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=41";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=42";
+import { AtlasScene } from "./scene.js?v=43";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
@@ -206,7 +206,7 @@ function renderInspector(){
     return;
   }
   combatHud.hide();
-  if(game.phase==="gameover"){inspect("Atlas overrun","Game over","The parchment is completely corrupted.","Play again to build a new maze.");return;}
+  if(game.phase==="gameover"){inspect("Atlas overrun","Game over","The Source Scroll is completely corrupted. The magic of the Atlas is lost.","Play again to build a new maze.");return;}
   const tile=game.inspectedTile;
   if(tile){
     const {x,z}=tile;
@@ -232,7 +232,7 @@ function renderInspector(){
     }
     if(protectedTile(x,z)){
       const area=portalArea(x,z);
-      if(area){inspect(area==="Start"?"Ink pool":"Pure parchment","Protected · 2×2",area==="Start"?"Creatures emerge from living ink.":"Purity "+(game.lives*5)+"% · Escaping creatures permanently stain the page.","Protected landmark. Cannot build or demolish.");return;}
+      if(area){inspect(area==="Start"?"Ink pool":"The Source Scroll","Sacred manuscript · 2×2",area==="Start"?"Creatures emerge from living ink.":"Purity "+(game.lives*5)+"% · The original manuscript that governs all Atlas magic. Ink creatures seek to erase its power.","Protected landmark. Cannot build or demolish.");return;}
       const stop=STOPS.find(p=>at(p,x,z));inspect("Chapter seal "+stop.name,"Protected","Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.");return;
     }
   }

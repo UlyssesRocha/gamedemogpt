@@ -177,7 +177,7 @@ export class MobLifecycle{
  update(now){
  for(let i=this.arrivals.length-1;i>=0;i--){
  const d=this.arrivals[i],p=clamp01((now-d.born)/d.duration),fly=smooth(p/.55),melt=smooth((p-.48)/.52),body=d.root.userData.body;
- d.root.position.set(d.start.x+(d.point.x-8-d.start.x)*fly,.15+(d.reduced?0:Math.sin(fly*Math.PI)*.46),d.start.z+(d.point.z-8-d.start.z)*fly);
+ d.root.position.set(d.start.x+(d.point.x-8-d.start.x)*fly,d.start.y+((d.point.y??.15)-d.start.y)*fly+(d.reduced?0:Math.sin(fly*Math.PI)*.46),d.start.z+(d.point.z-8-d.start.z)*fly);
  body.position.set(0,0,0);body.scale.set(d.scale.x*(1+.35*melt),d.scale.y*(1-.97*melt),d.scale.z*(1+.35*melt));d.s.uniform.value=melt;d.s.shadow.material.opacity=.3*(1-melt);
  if(!d.impacted&&p>=.55){d.impacted=true;d.onImpact();if(!d.reduced)this.burst({...d.e,x:d.point.x,z:d.point.z},now,"liquid",d.e.boss?25:12);}
  if(p>=1){dispose(d.root);this.arrivals.splice(i,1);}

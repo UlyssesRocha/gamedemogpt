@@ -1,14 +1,14 @@
-import { WorldCorruption } from "./corruption-art.js?v=41";
+import { WorldCorruption } from "./corruption-art.js?v=43";
 import { stainPoint } from "./corruption-rules.js?v=41";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=41";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=43";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=40";
-import { MobLifecycle } from "./mob-lifecycle.js?v=41";
+import { MobLifecycle } from "./mob-lifecycle.js?v=43";
 import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
@@ -310,7 +310,8 @@ export class AtlasScene {
       let obj=this.enemyMap.get(e.id);
       if(!obj){obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);this.mobLifecycle.prepare(obj,e,now);animateMob(obj,e,game.route,now,reduced);}
       obj.position.set(e.x-8,.10,e.z-8);this.enemyMap.delete(e.id);
-      this.mobLifecycle.arrive(obj,e,stainPoint(e.loss),now,reduced,()=>{
+      const endpoint=this.markers.children.at(-1).userData.endpoint;
+      this.mobLifecycle.arrive(obj,e,{...stainPoint(e.loss),y:endpoint.landingHeight??.15},now,reduced,()=>{
         this.impacts++;const f=Math.min(1,this.impacts/20);
         this.markers.children.at(-1).userData.endpoint.setCorruption(f);this.corruption.set(f);
       });

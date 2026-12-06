@@ -28,28 +28,89 @@ function pool(g){
 }
 function sheet(g){
  const n=256,c=canvas(n),p=c.getContext("2d"),t=tex(c),image=p.createImageData(n,n);
- const geo=new THREE.PlaneGeometry(1.94,1.94,24,24),pos=geo.attributes.position;
- const paper=flat(g,geo,new THREE.MeshStandardMaterial({map:t,roughness:.86,side:THREE.DoubleSide,emissive:0xffecd1,emissiveIntensity:.16}),-.5,.155,-.5);
- flat(g,new THREE.PlaneGeometry(1.98,1.98),new THREE.MeshStandardMaterial({color:0xb99c64,roughness:.8}),-.5,.094,-.5);
- const halo=flat(g,new THREE.RingGeometry(.82,.87,48),new THREE.MeshBasicMaterial({color:0xffe8a5,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}),-.5,.24,-.5);
- const badge=label(g,"PURE PAGE",-.5,-.5,"#e6c37c");let level=0,target=0,last=-Infinity;
+ // The Source Scroll: a layered manuscript, not a flat objective marker.
+ // All geometry fits the existing 2x2 protected objective.
+ const cx=-.5,cz=-.5,topY=.395,w=1.72,d=1.72;
+ const stained=[],dark=new THREE.Color(0x39283e);
+ function material(color,opts={}){const m=new THREE.MeshStandardMaterial({color,roughness:.72,...opts});stained.push({m,base:m.color.clone()});return m;}
+ function obj(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(cx+x,y,cz+z);g.add(m);return m;}
+ function leaf(width,depth,height,y,angle,offsetX,offsetZ,col){
+  const shape=new THREE.Shape(),corners=[[-width/2+.035,-depth/2], [width/2-.04,-depth/2+.018],[width/2,-depth/2+.065],[width/2-.022,depth/2-.04],[width/2-.07,depth/2],[-width/2+.045,depth/2-.012],[-width/2,depth/2-.065],[-width/2+.014,-depth/2+.035]];
+  corners.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();
+  const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+  const m=obj(geo,[material(col),material(0xd1b888)],offsetX,y,offsetZ);m.rotation.y=angle;
+  return m;
+ }
+ // Bound folio backing, individually offset parchment layers and gold corner fittings.
+ leaf(1.90,1.90,.065,.075,.012,0,0,0x755139);
+ leaf(1.84,1.83,.034,.145,-.035,-.018,.018,0xe5cfa2);
+ leaf(1.82,1.86,.035,.184,.033,.026,-.014,0xffebc4);
+ leaf(1.86,1.81,.035,.224,-.025,-.024,-.018,0xf2dcb0);
+ leaf(1.79,1.84,.035,.264,.045,.018,.027,0xfff2d4);
+ leaf(1.78,1.79,.045,.305,-.017,-.008,0,0xf9e9c6);
+ // Fine exposed page edges, offset to read at normal board zoom.
+ const lineMat=material(0xb79766);
+ for(let i=0;i<5;i++){const y=.16+i*.038;for(const side of [-1,1]){
+  obj(new THREE.BoxGeometry(1.68,.007,.012),lineMat,0,y,side*(.906-i*.009));
+  obj(new THREE.BoxGeometry(.012,.007,1.66),lineMat,side*(.905-i*.009),y,0);
+ }}
+ const gold=material(0xcfa958,{metalness:.58,roughness:.32}),paleGold=material(0xf0d695,{metalness:.38,roughness:.34}),wood=material(0x76513d,{roughness:.55});
+ for(const side of [-1,1])for(const axis of [-1,1]){
+  obj(new THREE.BoxGeometry(.17,.065,.17),gold,side*.84,.114,axis*.84);
+  obj(new THREE.OctahedronGeometry(.038),paleGold,side*.84,.166,axis*.84);
+ }
+ // Unfurled parchment held by ornamental rollers. Cylinder axes run along X.
+ for(const side of [-1,1]){
+  const z=side*.81,y=topY+.045;
+  const roll=obj(new THREE.CylinderGeometry(.105,.105,1.73,24),material(0xf7e6b9),0,y,z);roll.rotation.z=Math.PI/2;
+  for(const x of [-.875,.875]){
+   const ferrule=obj(new THREE.CylinderGeometry(.123,.123,.075,20),gold,x,y,z);ferrule.rotation.z=Math.PI/2;
+   const stem=obj(new THREE.CylinderGeometry(.06,.06,.07,12),wood,x*1.045,y,z);stem.rotation.z=Math.PI/2;
+   const tip=obj(new THREE.SphereGeometry(.07,12,8),paleGold,x*1.065,y,z);tip.scale.set(.85,1,1);
+  }
+ }
+ const geo=new THREE.PlaneGeometry(w,d,20,24),pos=geo.attributes.position;
+ const paper=flat(g,geo,new THREE.MeshStandardMaterial({map:t,roughness:.77,side:THREE.DoubleSide,emissive:0xffe9b5,emissiveIntensity:.15}),cx,topY,cz);
+ // Hand-drawn manuscript decoration is baked into the clean paper, so stains obscure it too.
+ const baseCanvas=canvas(n),b=baseCanvas.getContext("2d"),bg=b.createLinearGradient(0,0,n,n);
+ bg.addColorStop(0,"#fffdf4");bg.addColorStop(.52,"#fff8e4");bg.addColorStop(1,"#f2dfb4");b.fillStyle=bg;b.fillRect(0,0,n,n);
+ for(let i=0;i<1350;i++){b.fillStyle=i%2?"#b49a6720":"#ffffff75";b.fillRect(rand(i+5)*n,rand(i+271)*n,1+rand(i+11)*2,.5+rand(i+901));}
+ b.strokeStyle="#b79147";b.lineWidth=2;b.strokeRect(12,15,232,226);b.lineWidth=.8;b.strokeRect(18,21,220,214);
+ for(const x of [24,232])for(const y of [27,229]){b.beginPath();b.moveTo(x-6,y);b.lineTo(x,y-6);b.lineTo(x+6,y);b.lineTo(x,y+6);b.closePath();b.fillStyle="#c29b4c";b.fill();}
+ b.save();b.translate(128,112);b.strokeStyle="#b58d40";b.fillStyle="#b58d40";b.lineWidth=1.6;
+ for(const radius of [52,44,25]){b.beginPath();b.arc(0,0,radius,0,TAU);b.stroke();}
+ for(let i=0;i<12;i++){const a=i*TAU/12;b.save();b.rotate(a);b.beginPath();b.moveTo(0,-45);b.lineTo(3,-39);b.lineTo(0,-34);b.lineTo(-3,-39);b.closePath();b.fill();b.restore();}
+ b.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=i%2?10:37;i?b.lineTo(Math.cos(a)*r,Math.sin(a)*r):b.moveTo(Math.cos(a)*r,Math.sin(a)*r);}b.closePath();b.stroke();b.restore();
+ b.strokeStyle="#826f50";b.lineWidth=1.5;
+ for(let row=0;row<4;row++){const y=179+row*10;for(let j=0;j<12;j++){const x=45+j*14;b.beginPath();b.moveTo(x,y);b.lineTo(x+3,y-3-rand(j+row*13)*3);b.lineTo(x+7,y);b.lineTo(x+10,y-2);b.stroke();}}
+ const base=b.getImageData(0,0,n,n).data;
+ const halo=flat(g,new THREE.RingGeometry(.30,.32,48),new THREE.MeshBasicMaterial({color:0xffda86,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}),cx,topY+.07,cz);halo.renderOrder=3;
+ const sparkGeo=new THREE.OctahedronGeometry(.023),sparkMat=new THREE.MeshBasicMaterial({color:0xffe9ad,transparent:true,opacity:.72,depthWrite:false}),sparks=[];
+ for(let i=0;i<6;i++)sparks.push(obj(sparkGeo,sparkMat,0,topY+.10,0));
+ const badge=label(g,"SOURCE SCROLL",cx,cz,"#e6c37c");badge.position.y=1.46;
+ let level=0,target=0,last=-Infinity;
  const field=new Float32Array(n*n),points=Array.from({length:20},(_,i)=>stainPoint(i+1));
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/(n-1),v=y/(n-1),px=14.53+u*1.94,pz=14.53+v*1.94;let score=Infinity;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/(n-1),v=y/(n-1),px=15.5+(u-.5)*w,pz=15.5+(v-.5)*d;let score=Infinity;
  for(let i=0;i<20;i++){const q=points[i];score=Math.min(score,i/20+Math.hypot(px-q.x,pz-q.z)*.6);}
  field[y*n+x]=score+.035*Math.sin(u*66+Math.sin(v*29)*2)+.024*Math.sin(v*93+u*35);}
  const order=Array.from(field.keys()).sort((a,b)=>field[a]-field[b]);for(let i=0;i<order.length;i++)field[order[i]]=i/(order.length-1);
  function paint(f){
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,b=i*4,grain=rand(i)*5,edge=Math.min(x,y,n-1-x,n-1-y),gold=edge>4&&edge<7;
- const ink=f===0?0:f>=1?1:smooth((f-field[i]+.018)/.036);const dark=25+rand(i+7)*19;
- const base=gold?[190,154,88]:[255-grain,253-grain,246-grain];image.data[b]=base[0]*(1-ink)+dark*ink;image.data[b+1]=base[1]*(1-ink)+(dark-7)*ink;image.data[b+2]=base[2]*(1-ink)+(dark+15)*ink;image.data[b+3]=255;}
+ for(let i=0;i<field.length;i++){const k=i*4,ink=f===0?0:f>=1?1:smooth((f-field[i]+.018)/.036),v=25+rand(i+7)*19;
+ image.data[k]=base[k]*(1-ink)+v*ink;image.data[k+1]=base[k+1]*(1-ink)+(v-7)*ink;image.data[k+2]=base[k+2]*(1-ink)+(v+15)*ink;image.data[k+3]=255;}
  p.putImageData(image,0,0);t.needsUpdate=true;
+ // Ink seeps into the lower leaves, binding and gilt rollers as purity falls.
+ for(const {m,base} of stained)m.color.copy(base).lerp(dark,smooth((f-.12)/.88)*.92);
  }
  paint(0);
- return {isExit:true,setCorruption(f){target=clamp(f);},reset(){level=target=0;last=-Infinity;paint(0);},
+ return {isExit:true,landingHeight:topY+.025,setCorruption(f){target=clamp(f);},reset(){level=target=0;last=-Infinity;paint(0);},
  animate(now,reduced,show){badge.visible=show;
  if(now-last>55&&Math.abs(level-target)>.0001){level=reduced?target:Math.min(target,level+.014);if(target-level<.001)level=target;paint(level);last=now;}
- const phase=reduced?0:now*.002;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),edge=Math.pow(Math.abs(x)/.97,3);pos.setZ(i,.025*Math.sin(x*4+y*2)+.10*edge+(reduced?0:.023*Math.sin(phase+x*3+y*2)*edge));}
- pos.needsUpdate=true;geo.computeVertexNormals();paper.material.emissiveIntensity=(1-level)*(.14+.07*Math.sin(phase));halo.material.opacity=(1-level)*(.22+.14*Math.sin(phase));halo.scale.setScalar(1+.035*Math.sin(phase));}
+ const phase=reduced?0:now*.002,light=1-level;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),edge=Math.pow(Math.abs(x)/(.5*w),3);pos.setZ(i,.018*Math.sin(x*4+y*2)+.032*edge+(reduced?0:.015*Math.sin(phase+x*3+y*2)*edge));}
+ pos.needsUpdate=true;geo.computeVertexNormals();paper.material.emissiveIntensity=light*(.12+.05*Math.sin(phase));halo.material.opacity=light*(.22+.12*Math.sin(phase));halo.scale.setScalar(1+.06*Math.sin(phase));halo.visible=light>.01;
+ sparkMat.opacity=light*.7;
+ for(let i=0;i<sparks.length;i++){const a=i*TAU/sparks.length+phase*.28,h=.05+.10*(.5+.5*Math.sin(phase+i));sparks[i].position.set(cx+Math.cos(a)*.37,topY+h,cz+Math.sin(a)*.37);sparks[i].visible=!reduced&&light>.03;}
+ }
  };
 }
 export function makeInkEndpoint(isExit){const g=new THREE.Group();g.userData.endpoint=isExit?sheet(g):pool(g);return g;}

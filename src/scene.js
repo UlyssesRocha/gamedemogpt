@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
-import { makeParchmentWall } from "./wall-art.js?v=19";
+import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=23";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
@@ -264,16 +264,21 @@ export class AtlasScene {
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
       const inspected=game.inspectedTile;
-      const ringFor=obj=>{
+      // Use exactly the cells blocked by the pathfinder, including new draws.
+      const mazeCells=occupiedCells(game);
+      const ringFor=(obj,height=.075)=>{
         const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
-        ring.rotation.x=-Math.PI/2;ring.position.y=.075;obj.add(ring);
+        ring.rotation.x=-Math.PI/2;ring.position.y=height;obj.add(ring);
       };
-      for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeParchmentWall(game.walls,x,z);obj.position.set(x-8,.05,z-8);obj.userData.tile={x,z};
+      for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeParchmentWall(mazeCells,x,z,game.walls);obj.position.set(x-8,.05,z-8);obj.userData.tile={x,z};
         if(inspected?.x===x&&inspected?.z===z)ringFor(obj);this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
+        // The foundation is static and stays in this tower's logical tile.
+        const foundation=makeTowerFoundation(mazeCells,game.walls,t.x,t.z);
+        if(foundation.children.length)obj.add(foundation);
         obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);this.towerObjects.set(t.id,obj);
-        if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj);
+        if(game.selectedTowers.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj,foundation.children.length?.175:.075);
         this.objects.add(obj);
       }
     }

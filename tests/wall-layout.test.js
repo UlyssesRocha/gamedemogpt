@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {occupiedCells,createGame,calculateRoute,beginNextWave,demolishTile,placeElement} from "../src/logic.js";
 import {wallMask,wallOutline,wallStyle,WALL_DIRECTIONS,wallCornerMask,WALL_CORNERS} from "../src/wall-layout.js";
 test("all 16 wall shapes match cardinal neighbours and stay within their tile",()=>{
   for(let mask=0;mask<16;mask++){
@@ -44,4 +45,40 @@ test("diagonal corners preserve four-way movement around their sides",()=>{
   const walls=new Set(["8,8","9,9"]);
   assert.ok(!walls.has("8,9"));assert.ok(!walls.has("9,8"));
   assert.equal(wallMask(walls,8,8),0);
+});
+
+test("walls and tower bases connect on all edges and diagonal corners",()=>{
+  for(const [dx,dz] of WALL_DIRECTIONS){
+    const g=createGame(()=>0);g.walls.add("7,7");g.towers=[{id:100,x:7+dx,z:7+dz}];
+    const occupied=occupiedCells(g);
+    assert.ok(wallMask(occupied,7,7));assert.ok(wallMask(occupied,7+dx,7+dz));
+    assert.equal(wallCornerMask(occupied,7,7),0);
+  }
+  for(const [dx,dz] of WALL_CORNERS){
+    const g=createGame(()=>0);g.walls.add("7,7");g.towers=[{id:100,x:7+dx,z:7+dz}];
+    const occupied=occupiedCells(g);
+    assert.ok(wallCornerMask(occupied,7,7));assert.ok(wallCornerMask(occupied,7+dx,7+dz));
+    const outline=wallOutline(wallMask(occupied,7,7),.36,wallCornerMask(occupied,7,7));
+    assert.ok(outline.some(([x,z])=>x===dx*.5&&z===dz*.5));
+  }
+});
+test("newly placed pieces and adjacent towers join without adding occupied cells",()=>{
+  const g=createGame(()=>0);
+  g.towers=[{id:100,x:6,z:6},{id:101,x:7,z:6}];
+  assert.equal(placeElement(g,8,6,0),null);
+  const occupied=occupiedCells(g);
+  assert.equal(occupied.size,3);
+  assert.equal(wallMask(occupied,6,6),2);
+  assert.equal(wallMask(occupied,7,6),10);
+  assert.equal(wallMask(occupied,8,6),8);
+  assert.ok(calculateRoute(g));
+});
+test("destroying a tower breaks the visual connection and frees its original tile",()=>{
+  const g=createGame(()=>0);g.walls.add("6,6");g.towers=[{id:100,type:"paper",name:"Paper",x:7,z:7}];
+  beginNextWave(g,()=>0);
+  assert.ok(wallCornerMask(occupiedCells(g),6,6));
+  assert.equal(demolishTile(g,7,7),null);
+  assert.equal(wallCornerMask(occupiedCells(g),6,6),0);
+  assert.ok(!occupiedCells(g).has("7,7"));
+  assert.ok(calculateRoute(g));
 });

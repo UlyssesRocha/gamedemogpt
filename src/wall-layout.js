@@ -1,10 +1,12 @@
-// Four-way connectivity; no changes to the logical occupancy of a tile.
+// Four-way edge connectivity over walls, towers and placed elements.
+// Corner connectivity also reflects the four-directional movement rule;
+// none of this changes the logical occupancy of a tile.
 export const WALL_DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
 export function wallMask(walls,x,z){
   return WALL_DIRECTIONS.reduce((mask,[dx,dz],i)=>mask|(walls.has((x+dx)+","+(z+dz))?1<<i:0),0);
 }
 // A diagonal pair needs a corner joint only when neither shared cardinal
-// neighbour is a wall. Otherwise the existing edge connection joins them.
+// neighbour is occupied. Otherwise an existing edge connection joins them.
 export const WALL_CORNERS=[[-1,-1],[1,-1],[1,1],[-1,1]];
 export function wallCornerMask(walls,x,z){
   return WALL_CORNERS.reduce((mask,[dx,dz],i)=>{

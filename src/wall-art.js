@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { WALL_DIRECTIONS, WALL_CORNERS, wallMask, wallCornerMask, wallOutline, wallStyle } from "./wall-layout.js?v=19";
+import { WALL_DIRECTIONS, WALL_CORNERS, wallMask, wallCornerMask, wallOutline, wallStyle } from "./wall-layout.js?v=24";
 
 // Paper fragments share textures; per-wall geometries/materials are disposed
 // by AtlasScene when the maze changes. Textures remain cached for the session.
@@ -37,36 +37,52 @@ function paperBody(outline,depth,mat,y){
   const m=new THREE.Mesh(geo,mat);m.position.y=y;return m;
 }
 function mat(color,extra={}){return new THREE.MeshStandardMaterial({color,roughness:.94,...extra});}
-export function makeParchmentWall(walls,x,z){
-  const g=new THREE.Group(),mask=wallMask(walls,x,z),corners=wallCornerMask(walls,x,z),style=wallStyle(x,z),outline=wallOutline(mask,.36,corners);
+// Every occupied cell participates in the same visible maze network. Tower
+// foundations are much lower than walls so tower identity stays readable.
+const WALL_HEIGHT=.36,FOUNDATION_HEIGHT=.11;
+export function makeParchmentWall(occupied,x,z,wallCells=occupied,foundation=false){
+  const g=new THREE.Group(),mask=wallMask(occupied,x,z),corners=wallCornerMask(occupied,x,z),style=wallStyle(x,z),outline=wallOutline(mask,.36,corners);
+  if(foundation&&!mask&&!corners)return g;
+  const height=foundation?FOUNDATION_HEIGHT:WALL_HEIGHT;
+  const foot=foundation?.025:.045,cap=foundation?.015:.025;
   const tex=texture(style),paper=mat(0xffffff,{map:tex}),edge=mat(0xf0dbb4,{map:tex}),glue=mat(0xf1dbab);
-  // Broad folded-paper barricade, with a dark laminated foot and a lighter cap.
-  g.add(paperBody(outline,.045,mat(0xa68a60),0));
-  g.add(paperBody(outline,.29,[paper,edge],.045));
-  g.add(paperBody(outline,.025,mat(0xf2dfb8,{map:tex}),.335));
+  // Low laminated footing on a tower cell, full paper barricade on wall cells.
+  g.add(paperBody(outline,foot,mat(0xa68a60),0));
+  g.add(paperBody(outline,height-foot-cap,[paper,edge],foot));
+  g.add(paperBody(outline,cap,mat(0xf2dfb8,{map:tex}),height-cap));
   // Pasted strips mark the shared edges of cardinal neighbours.
   WALL_DIRECTIONS.forEach(([dx,dz],i)=>{
     if(!(mask&(1<<i)))return;
     const patch=new THREE.Mesh(new THREE.BoxGeometry(dx?.09:.52,.013,dz?.09:.52),glue);
-    patch.position.set(dx*.44,.369,dz*.44);g.add(patch);
+    patch.position.set(dx*.44,height+.009,dz*.44);g.add(patch);
   });
   // Each isolated diagonal pair gets one thin shared paper strap. Its tiny
   // cosmetic overhang is not a solid obstacle or a selection target.
   WALL_CORNERS.forEach(([dx,dz],i)=>{
     if(dx<0||!(corners&(1<<i)))return;
-    const seam=new THREE.Mesh(new THREE.BoxGeometry(.30,.018,.13),mat(0xead5a4));
-    seam.rotation.y=-Math.atan2(dz,dx);seam.position.set(dx*.5,.373,dz*.5);
+    const neighborHeight=wallCells.has((x+dx)+","+(z+dz))?WALL_HEIGHT:FOUNDATION_HEIGHT;
+    // A pasted strap follows the step down to a tower foundation instead of
+    // hovering above it. Only the positive-x owner draws the shared strap.
+    const delta=new THREE.Vector3(dx*.30/Math.SQRT2,neighborHeight-height,dz*.30/Math.SQRT2);
+    const seam=new THREE.Mesh(new THREE.BoxGeometry(delta.length(),.018,.13),mat(0xead5a4));
+    seam.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),delta.normalize());
+    seam.position.set(dx*.5,(height+neighborHeight)/2+.013,dz*.5);
     seam.raycast=()=>{};g.add(seam);
-    const fold=new THREE.Mesh(new THREE.BoxGeometry(.24,.007,.016),mat(0xa88657));
-    fold.position.copy(seam.position);fold.position.y+=.012;fold.rotation.y=seam.rotation.y;
+    const fold=new THREE.Mesh(new THREE.BoxGeometry(.8*Math.hypot(.30,neighborHeight-height),.007,.016),mat(0xa88657));
+    fold.position.copy(seam.position);fold.position.y+=.012;fold.quaternion.copy(seam.quaternion);
     fold.raycast=()=>{};g.add(fold);
   });
   // Folded ridge and a small paper repair, within the logical tile footprint.
   const ridge=new THREE.Mesh(new THREE.BoxGeometry(.48,.017,.055),mat(0xd2b486));
-  ridge.position.set(0,.369,0);ridge.rotation.y=style%2?Math.PI/2:0;g.add(ridge);
+  ridge.position.set(0,height+.009,0);ridge.rotation.y=style%2?Math.PI/2:0;g.add(ridge);
   if(style===7||style===11){
     const patch=new THREE.Mesh(new THREE.BoxGeometry(.20,.018,.23),mat(style===7?0xb98c78:0x9aa1a7));
-    patch.position.set(.12,.374,-.10);patch.rotation.y=.12;g.add(patch);
+    patch.position.set(.12,height+.014,-.10);patch.rotation.y=.12;g.add(patch);
   }
   g.userData.wallMask=mask;g.userData.wallCornerMask=corners;return g;
+}
+export function makeTowerFoundation(occupied,wallCells,x,z){
+  const g=makeParchmentWall(occupied,x,z,wallCells,true);
+  g.position.y=.05;
+  return g;
 }

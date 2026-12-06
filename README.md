@@ -175,3 +175,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.23 — area-based portal routing
 
 - The entire 2×2 entrance and exit plazas are protected and walkable. The first and last route legs choose the shortest legal path across all four possible portal cells; closing the last accessible perimeter connection is rejected. The gateways move to the selected route endpoints, while the plazas stay fixed. The heatmap and actual creature movement use the same route. Intermediate seals, board dimensions and combat stats are unchanged. The empty route now has 52 movement steps.
+
+
+## Prototype v0.24 — continuous tower and wall foundations
+
+- Walls connect to adjacent retained towers and temporary placed elements, including diagonal corner joins. Connected towers have low laminated parchment foundations, and mixed-height corner straps slope between walls and foundations. Adjacent towers also connect. Isolated towers retain their original pedestal. Connections update automatically when building, binding, keeping or demolishing. The logical maze and tower statistics are unchanged.

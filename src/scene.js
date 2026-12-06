@@ -1,17 +1,19 @@
+import { WorldCorruption } from "./corruption-art.js?v=41";
+import { stainPoint } from "./corruption-rules.js?v=41";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=26";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=41";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=40";
-import { MobLifecycle } from "./mob-lifecycle.js?v=40";
+import { MobLifecycle } from "./mob-lifecycle.js?v=41";
 import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=40";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=41";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -65,7 +67,7 @@ export class AtlasScene {
     this.controls.update();
     this.scene.add(new THREE.HemisphereLight(0xfff5df,0x536078,2));
     const sun=new THREE.DirectionalLight(0xffe5b7,2.6);sun.position.set(-9,24,12);this.scene.add(sun);
-    const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;this.scene.add(atlas.root);
+    const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
     this.sealRoute=null;this.sealIndices=[];this.sealWave=null;
     STOPS.forEach((p,i)=>{
@@ -255,7 +257,7 @@ export class AtlasScene {
     }
   }
   attach(game) {
-    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();this.mobLifecycle.clear();
+    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();this.mobLifecycle.clear();this.corruption.reset();this.impacts=0;for(const m of this.markers.children)m.userData.endpoint?.reset();
     this.sealRoute=null;this.sealWave=null;for(const seal of this.markers.children)resetChapterSeal(seal);
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
     for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();}
@@ -291,7 +293,7 @@ export class AtlasScene {
     for(const e of game.enemies) {
       if(!this.enemyMap.has(e.id)){
         const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;
-        this.mobLifecycle.prepare(obj,e,now);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
+        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
       }
       const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
       visual.userData.healthBar.scale.x=Math.max(0,e.hp/e.maxHp);
@@ -304,7 +306,16 @@ export class AtlasScene {
       this.enemyMap.delete(e.id);
       this.mobLifecycle.retire(obj,e,now,reduced);
     }
-    // Escaped mobs retain the original immediate removal behavior.
+    for(const e of (game.mobEscapes??[]).splice(0)){
+      let obj=this.enemyMap.get(e.id);
+      if(!obj){obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);this.mobLifecycle.prepare(obj,e,now);animateMob(obj,e,game.route,now,reduced);}
+      obj.position.set(e.x-8,.10,e.z-8);this.enemyMap.delete(e.id);
+      this.mobLifecycle.arrive(obj,e,stainPoint(e.loss),now,reduced,()=>{
+        this.impacts++;const f=Math.min(1,this.impacts/20);
+        this.markers.children.at(-1).userData.endpoint.setCorruption(f);this.corruption.set(f);
+      });
+    }
+    // Remove any other stale combat visuals.
     const liveIds=new Set(game.enemies.map(e=>e.id));
     for(const [id,obj] of [...this.enemyMap])if(!liveIds.has(id)){
       this.enemyObjects.remove(obj);this.enemyMap.delete(id);
@@ -379,19 +390,7 @@ export class AtlasScene {
     }
     if(this.sealRoute!==game.route){
       this.sealRoute=game.route;this.sealIndices=checkpointIndices(game.route);
-      // Face each portal along the actual legal route, including after a maze edit.
-      const route=game.route;
-      if(route?.length>1){
-        const face=(marker,a,b,cell)=>{
-          const portal=marker.userData.endpoint;
-          if(!portal)return;
-          // Only the gateway and its label move; the 2x2 floor remains fixed.
-          portal.gateway.position.set(cell.x-8-marker.position.x,0,cell.z-8-marker.position.z);
-          portal.gateway.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);
-        };
-        face(this.markers.children[0],route[0],route[1],route[0]);
-        face(this.markers.children.at(-1),route.at(-2),route.at(-1),route.at(-1));
-      }
+
     }
     const states=checkpointStates(game,this.sealIndices);
     this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced,game.wave===1));
@@ -408,6 +407,7 @@ export class AtlasScene {
       const visual=this.enemyMap.get(e.id);if(visual){animateMob(visual,e,this.game.route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);}
     }
     this.mobLifecycle.update(t);
+    this.corruption.animate(t,reduced,this.objects,this.markers);
     this.mobInk.update(this.game,t,reduced);
     this.attacks.animate(t,this.enemyMap,reduced);
     this.renderer.render(this.scene,this.camera);

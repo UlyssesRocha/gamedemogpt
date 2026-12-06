@@ -35,13 +35,13 @@ function dissolveMaterial(material,uniform){
 function profileColor(e){return new THREE.Color(e.categoryColor??0xa995e5);}
 export class MobLifecycle{
   constructor(parent,ink){
-    this.parent=parent;this.ink=ink;this.shadowMap=shadowTexture();this.dead=[];this.particles=[];
+    this.parent=parent;this.ink=ink;this.shadowMap=shadowTexture();this.dead=[];this.arrivals=[];this.particles=[];
     this.remains=new THREE.Group();parent.add(this.remains);
     this.batch=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:0xffffff}),CAP);
     this.batch.count=0;this.batch.frustumCulled=false;this.batch.raycast=()=>{};this.batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);parent.add(this.batch);
     this.dummy=new THREE.Object3D();this.color=new THREE.Color();
   }
-  clear(){for(const d of this.dead)dispose(d.root);this.dead=[];this.particles=[];this.batch.count=0;}
+  clear(){for(const d of [...this.dead,...this.arrivals])dispose(d.root);this.dead=[];this.arrivals=[];this.particles=[];this.batch.count=0;}
   prepare(root,e,now){
     const state={born:now,last:now,progress:e.progress,yaw:null,lean:0,hitAt:-Infinity,hp:e.maxHp,dx:0,dz:0,uniform:{value:0},materials:[],accent:profileColor(e)};
     root.userData.lifecycle=state;
@@ -136,7 +136,7 @@ export class MobLifecycle{
     const swell=reduced?0:Math.sin(Math.PI*appear)*.09;
     const hit=clamp01(1-(now-s.hitAt)/170),impact=reduced?0:Math.sin(hit*Math.PI/2)*.085;
     body.scale.set(size*x*(.65+.35*appear+swell),size*y*(.16+.84*appear),size*z*(.65+.35*appear+swell));
-    body.position.x+=s.dx*impact;body.position.z+=s.dz*impact;body.position.y*=appear;
+    body.position.x+=s.dx*impact;body.position.z+=s.dz*impact;body.position.y=body.position.y*appear-(1-appear)*.35;
     s.uniform.value=reduced?0:.88*(1-appear);
     root.userData.healthBar.visible=appear>.6;
     const hp=clamp01(e.hp/e.maxHp),low=hp<.25?.65+.35*hp/.25:1;
@@ -168,7 +168,20 @@ export class MobLifecycle{
     this.ink.depositDeath(e,now,style);
     if(!reduced)this.burst(e,now,style,e.boss?26:isShatterDeath(style)?15:11);
   }
-  update(now){
+  arrive(root,e,point,now,reduced,onImpact){
+ const s=root.userData.lifecycle;if(!s){dispose(root);onImpact();return;}
+ root.userData.healthBar.visible=false;for(const g of Object.values(root.userData.statusVisuals))g.visible=false;
+ this.remains.add(root);delete root.userData.mobId;
+ const body=root.userData.body;this.arrivals.push({root,e,s,point,born:now,duration:reduced?220:e.boss?1500:1050,start:root.position.clone(),scale:body.scale.clone(),onImpact,impacted:false,reduced});
+ }
+ update(now){
+ for(let i=this.arrivals.length-1;i>=0;i--){
+ const d=this.arrivals[i],p=clamp01((now-d.born)/d.duration),fly=smooth(p/.55),melt=smooth((p-.48)/.52),body=d.root.userData.body;
+ d.root.position.set(d.start.x+(d.point.x-8-d.start.x)*fly,.15+(d.reduced?0:Math.sin(fly*Math.PI)*.46),d.start.z+(d.point.z-8-d.start.z)*fly);
+ body.position.set(0,0,0);body.scale.set(d.scale.x*(1+.35*melt),d.scale.y*(1-.97*melt),d.scale.z*(1+.35*melt));d.s.uniform.value=melt;d.s.shadow.material.opacity=.3*(1-melt);
+ if(!d.impacted&&p>=.55){d.impacted=true;d.onImpact();if(!d.reduced)this.burst({...d.e,x:d.point.x,z:d.point.z},now,"liquid",d.e.boss?25:12);}
+ if(p>=1){dispose(d.root);this.arrivals.splice(i,1);}
+ }
     for(let i=this.dead.length-1;i>=0;i--){
       const d=this.dead[i],p=clamp01((now-d.born)/d.duration),q=smooth(p),body=d.root.userData.body;
       if(p>=1){dispose(d.root);this.dead.splice(i,1);continue;}

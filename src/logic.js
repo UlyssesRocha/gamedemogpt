@@ -1,3 +1,4 @@
+import { MAX_PURITY } from "./corruption-rules.js?v=41";
 import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=40";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
@@ -248,8 +249,8 @@ function newHand(game, rng) {
 }
 export function createGame(rng = Math.random) {
   nextId=0;
-  const game = { wave:1, lives:20, kills:0, phase:"place", walls:new Set(), towers:[], placements:[],
-    enemies:[], shots:[], mobDeaths:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
+  const game = { wave:1, lives:MAX_PURITY, kills:0, phase:"place", walls:new Set(), towers:[], placements:[],
+    enemies:[], shots:[], mobDeaths:[], mobEscapes:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
     spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
   game.route = calculateRoute(game);
   newHand(game,rng);
@@ -257,7 +258,7 @@ export function createGame(rng = Math.random) {
 }
 export function placeElement(game, x, z, handIndex) {
   if (game.phase !== "place") return "Finish the current phase first.";
-  if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected checkpoint or portal.";
+  if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected seal, ink pool or parchment.";
   if (game.used.includes(handIndex) || !game.hand[handIndex]) return "Select an unused Atlas element.";
   if (occupiedCells(game).has(keyOf(x,z))) return "This tile is occupied.";
   const route=calculateRoute(game,keyOf(x,z));
@@ -436,7 +437,7 @@ export function startCombat(game,rng=Math.random) {
   game.spawnClock=waveStats(game.wave).spawnInterval;
   game.enemies=[];
   game.shots=[];
-  game.mobDeaths=[];
+  game.mobDeaths=[];game.mobEscapes=[];
   game.message=isBossWave(game.wave)?"Boss chapter — "+game.wavePlans[0].roster[0].name+" incoming.":"Ink creatures incoming — defend the five Chapter Seals.";
   return null;
 }
@@ -553,7 +554,7 @@ function spawnEnemy(game) {
 export function stepCombat(game,dt,rng=Math.random) {
   if(game.phase!=="combat") return;
   // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
-  game.mobDeaths=[];
+  game.mobDeaths=[];game.mobEscapes=[];
   dt=Math.min(Math.max(dt,0),.1);
   game.time+=dt;
   game.spawnClock+=dt;
@@ -569,7 +570,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     // Remember the furthest live creature even if it dies or exits later this tick.
     if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,game.route.length-1));
     const index=Math.floor(enemy.progress), t=enemy.progress-index;
-    if(index>=game.route.length-1) {enemy.escaped=true;continue;}
+    if(index>=game.route.length-1) {const end=game.route.at(-1);enemy.x=end.x;enemy.z=end.z;enemy.progress=game.route.length-1;enemy.escaped=true;continue;}
     const a=game.route[index],b=game.route[index+1];
     enemy.x=a.x+(b.x-a.x)*t;enemy.z=a.z+(b.z-a.z)*t;
   }
@@ -599,12 +600,12 @@ export function stepCombat(game,dt,rng=Math.random) {
   game.shots=game.shots.filter(s=>s.ttl>0);
   const survived=[];
   for(const e of game.enemies){
-    if(e.escaped) {game.lives=Math.max(0,game.lives-1);continue;}
+    if(e.escaped) {const before=game.lives;game.lives=Math.max(0,before-1);if(before>0)game.mobEscapes.push({...e,loss:MAX_PURITY-game.lives});continue;}
     if(e.hp<=0) {game.kills++;game.mobDeaths.push({id:e.id,variant:e.variant,categoryColor:e.categoryColor,tier:e.tier,boss:e.boss,x:e.x,z:e.z,progress:e.progress,statuses:{...e.statuses},hp:e.hp,maxHp:e.maxHp});continue;}
     survived.push(e);
   }
   game.enemies=survived;
-  if(game.lives===0) {game.phase="gameover";game.message="The Atlas was overrun. Try a new maze.";return;}
+  if(game.lives===0) {game.phase="gameover";game.message="The final parchment is completely stained. The Atlas is lost.";return;}
   if(game.spawned===game.spawnTotal && game.enemies.length===0) {
     beginNextWave(game,rng);
     game.message=isBossWave(game.wave)?"Boss chapter ahead! Prepare your five Atlas elements.":"Chapter defended! Build your next five Atlas elements.";

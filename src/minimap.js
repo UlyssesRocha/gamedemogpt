@@ -1,4 +1,5 @@
-import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=31";
+import {corruptionFraction,corruptionAt} from "./corruption-rules.js?v=41";
+import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=41";
 import { INK_COLOR, inkOpacity } from "./heat-palette.js?v=30";
 import { towerIdentity } from "./tower-identity.js?v=17";
 
@@ -21,7 +22,7 @@ export function minimapState(game,preview=null){
     walls:[...game.walls].map(k=>{const [x,z]=k.split(",").map(Number);return {x,z};}),
     towers:game.towers.map(t=>({...t,temporary:false})),
     placements:game.placements.map(t=>({...t,temporary:true})),
-    states:checkpointStates(game),enemies:game.enemies??[]
+    corruption:corruptionFraction(game.lives),states:checkpointStates(game),enemies:game.enemies??[]
   };
 }
 export class AtlasMinimap{
@@ -34,7 +35,7 @@ export class AtlasMinimap{
   draw(game,preview=null,pending=null){
     if(!game||!this.ctx||!this.background)return;
     const route=preview??game.route;
-    const signature=JSON.stringify([[...game.walls].sort(),game.towers.map(t=>[t.id,t.x,t.z,t.type,t.stage]),game.placements.map(t=>[t.id,t.x,t.z,t.type,t.stage]),checkpointStates(game)]);
+    const signature=JSON.stringify([[...game.walls].sort(),game.towers.map(t=>[t.id,t.x,t.z,t.type,t.stage]),game.placements.map(t=>[t.id,t.x,t.z,t.type,t.stage]),checkpointStates(game),game.lives]);
     if(this.game!==game||this.route!==route||this.signature!==signature){
       this.game=game;this.route=route;this.signature=signature;
       this.drawBase(minimapState(game,preview));
@@ -75,13 +76,14 @@ export class AtlasMinimap{
       state.route.forEach((p,i)=>i?ctx.lineTo(centre(p.x),centre(p.z)):ctx.moveTo(centre(p.x),centre(p.z)));
       ctx.lineJoin="round";ctx.lineCap="round";ctx.lineWidth=1.6;ctx.strokeStyle=INK_COLOR;ctx.globalAlpha=.12;ctx.stroke();ctx.globalAlpha=1;
     }
+    for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){const f=corruptionAt(x,z,state.corruption);if(f>0){ctx.globalAlpha=f*.65;square(ctx,x,z,.5,"#392347");}}ctx.globalAlpha=1;
     for(const p of state.walls)square(ctx,p.x,p.z,.65,"#765d42");
     for(const p of [...state.towers,...state.placements]){
       square(ctx,p.x,p.z,1,"#3c3442");
       circle(ctx,p.x,p.z,5.1,towerIdentity(p.type,p).color,p.temporary?"#66f2e1":"#fff0bf");
     }
     for(const name of ["Start","Exit"]){
-      const area=portalCells(name),fill=name==="Start"?"#7961aa":"#a87932";
+      const area=portalCells(name),fill=name==="Start"?"#30203e":`rgb(${Math.round(255-215*state.corruption)},${Math.round(252-227*state.corruption)},${Math.round(240-190*state.corruption)})`;
       for(const p of area)square(ctx,p.x,p.z,.7,fill);
       const first=name==="Start"?state.route[0]:state.route.at(-1);
       if(first)circle(ctx,first.x,first.z,4.8,name==="Start"?"#dcc5ff":"#ffe7a2","#3e2d42");

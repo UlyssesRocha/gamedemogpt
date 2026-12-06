@@ -1,8 +1,8 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=40";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=41";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=40";
+import { AtlasScene } from "./scene.js?v=41";
 import { mobIconSvg } from "./mob-icons.js?v=33";
-import { AtlasMinimap } from "./minimap.js?v=31";
+import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=40";
 
 const $=id=>document.getElementById(id);
@@ -20,7 +20,7 @@ function toast(message,type=null){
 }
 function chosenTowers(){return game.selectedTowers.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean);}
 function placementError(x,z){
-  if(protectedTile(x,z))return portalArea(x,z)?"That tile is a protected portal area.":"That tile is a protected seal.";
+  if(protectedTile(x,z))return portalArea(x,z)?"That tile is a protected ink pool or parchment area.":"That tile is a protected seal.";
   if(occupiedCells(game).has(keyOf(x,z)))return "That tile is occupied.";
   if(!calculateRoute(game,keyOf(x,z)))return "That placement blocks a required route.";
   return null;
@@ -213,7 +213,7 @@ function renderInspector(){
     }
     return;
   }
-  if(game.phase==="gameover"){inspect("Atlas overrun","Game over","Your page integrity has been depleted.","Play again to build a new maze.");return;}
+  if(game.phase==="gameover"){inspect("Atlas overrun","Game over","The parchment is completely corrupted.","Play again to build a new maze.");return;}
   const tile=game.inspectedTile;
   if(tile){
     const {x,z}=tile;
@@ -239,7 +239,7 @@ function renderInspector(){
     }
     if(protectedTile(x,z)){
       const area=portalArea(x,z);
-      if(area){inspect(area==="Start"?"Ink entrance":"Atlas exit","Protected · 2×2",area==="Start"?"Creatures emerge here.":"Creatures leave the atlas here.","Reserved for the portal and its animation. Cannot build or demolish.");return;}
+      if(area){inspect(area==="Start"?"Ink pool":"Pure parchment","Protected · 2×2",area==="Start"?"Creatures emerge from living ink.":"Purity "+(game.lives*5)+"% · Escaping creatures permanently stain the page.","Protected landmark. Cannot build or demolish.");return;}
       const stop=STOPS.find(p=>at(p,x,z));inspect("Chapter seal "+stop.name,"Protected","Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.");return;
     }
   }
@@ -292,7 +292,7 @@ function renderWavePreview(){
 }
 function updateHud(){
   $("wave").textContent=String(game.wave).padStart(2,"0");
-  $("lives").textContent=game.lives;$("kills").textContent=game.kills;
+  $("lives").textContent=(game.lives*5)+"%";$("kills").textContent=game.kills;
   $("towerCount").textContent=game.towers.length;
   $("mazeLength").textContent=game.route?game.route.length-1:"—";
   $("enemies").textContent=game.enemies.length;

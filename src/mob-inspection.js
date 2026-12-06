@@ -38,7 +38,7 @@ export function mobTraits(mob){
   return [
     {icon:roleIcon,label:roles[mob.category]??"Ink creature",detail:"Category: "+(mob.category??"Standard")},
     {icon:"speed",label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."},
-    {icon:"corruption",label:"Ancient Scrolls stain",detail:"Purity loss scales with remaining health and creature category. Maximum: "+escapeDamage({...mob,hp:mob.maxHp})+"%."},
+    {icon:"corruption",label:"Ancient Scrolls stain",detail:"Scroll Integrity damage scales with remaining health and creature category. Maximum: "+escapeDamage({...mob,hp:mob.maxHp})+"%."},
     ...(mob.boss?[{icon:"resistance",label:"Control resistance",detail:"Half duration of freeze, stun and slow; slowing reduces speed by only 25%."}]:[])
   ];
 }

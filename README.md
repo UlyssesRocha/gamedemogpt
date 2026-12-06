@@ -25,7 +25,7 @@ To run the logic tests: `npm test`.
 2. **Keep 1** by selecting any of the five new elements on the board, then choosing **Keep selected**.
 3. The **other 4** are converted to inert folded-paper maze barriers.
 4. Across subsequent rounds, keep different basic elements. Select two existing defenders and **Bind** them if the Atlas Codex has a valid recipe. One tile becomes the crafted tower; the second remains blocked by a paper barrier.
-5. Choose **Seal the Page** to trigger a monster wave. Ink creatures must travel **Start → seals 1, 2, 3, 4, 5 → Exit**. Towers attack automatically. Keep your Page Integrity above zero.
+5. Choose **Seal the Page** to trigger a monster wave. Ink creatures must travel **Start → seals 1, 2, 3, 4, 5 → Exit**. Towers attack automatically. Keep your Scroll Integrity (your remaining life) above zero.
 
 Controls:
 - **Tap/click:** Preview an element on an empty cell, or select a defender. Tap the same valid preview again (or press Place element) to commit.
@@ -194,7 +194,7 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 
 ## Prototype v0.27 — boss chapters
 
-- Every fifth chapter replaces normal enemies with Ink Sovereigns: one on chapter 5, two on chapter 10, three from chapter 15 onwards. Combined boss HP is approximately 115% of the equivalent normal wave’s weighted health budget, rounded up per boss. Bosses move at 85% of normal base speed and spawn 1.8 seconds apart. They retain normal vulnerability to all effects and cost one integrity per escape. Non-boss scaling, draw odds and building rules are unchanged. The HUD and Codex identify boss chapters before combat; bosses have crowned ink models and larger gold health bars. Balance values are provisional.
+- Every fifth chapter replaces normal enemies with Ink Sovereigns: one on chapter 5, two on chapter 10, three from chapter 15 onwards. Combined boss HP is approximately 115% of the equivalent normal wave’s weighted health budget, rounded up per boss. Bosses move at 85% of normal base speed and spawn 1.8 seconds apart. They retain normal vulnerability to all effects and deal 2–12 percentage points of Scroll Integrity damage per escape depending on remaining health. Non-boss scaling, draw odds and building rules are unchanged. The HUD and Codex identify boss chapters before combat; bosses have crowned ink models and larger gold health bars. Balance values are provisional.
 
 
 ## Prototype v0.28 — live atlas minimap

@@ -4,11 +4,12 @@ import { AtlasScene } from "./scene.js?v=60";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { AtlasMinimap } from "./minimap.js?v=41";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=40";
-import { CombatHud } from "./combat-hud.js?v=51";
-import { previewMob } from "./mob-inspection.js?v=51";
-import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=46";
+import { CombatHud } from "./combat-hud.js?v=53";
+import { previewMob } from "./mob-inspection.js?v=53";
+import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=53";
 
 const $=id=>document.getElementById(id);
+$("integrityIcon").append(statIcon("hp"));
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
 const effects={dart:"Direct attack",ink:"Ink damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
 let game=createGame(),pending=null,toastTimer=0,hudClock=0;
@@ -259,7 +260,7 @@ function renderInspector(){
     }
     if(protectedTile(x,z)){
       const area=portalArea(x,z);
-      if(area){inspect(area==="Start"?"Ink pool":"Ancient Scrolls","Sacred · 2×2",area==="Start"?"Creatures emerge from living ink.":"Purity "+game.lives+"% · Sacred manuscripts that govern Atlas magic. Ink creatures seek to erase their power.","Protected landmark. Cannot build or demolish.");return;}
+      if(area){inspect(area==="Start"?"Ink pool":"Ancient Scrolls","Sacred · 2×2",area==="Start"?"Creatures emerge from living ink.":"Scroll Integrity "+game.lives+"% · Your remaining life. If it reaches 0%, the Atlas is lost.","Protected landmark. Cannot build or demolish.");return;}
       const stop=STOPS.find(p=>at(p,x,z));inspect("Chapter seal "+stop.name,"Protected","Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.");return;
     }
   }
@@ -328,7 +329,12 @@ function renderWavePreview(){
 }
 function updateHud(){
   $("wave").textContent=String(game.wave).padStart(2,"0");
-  $("lives").textContent=game.lives+"%";$("kills").textContent=game.kills;
+  const integrity=game.lives;
+  $("lives").textContent=integrity+"%";$("kills").textContent=game.kills;
+  $("scrollIntegrity").dataset.health=integrity<=25?"critical":integrity<=60?"damaged":"healthy";
+  $("integrityFill").style.width=integrity+"%";
+  $("integrityBar").setAttribute("aria-valuenow",String(integrity));
+  $("integrityBar").setAttribute("aria-valuetext",integrity+"% player health remaining");
   $("towerCount").textContent=game.towers.length;
   $("mazeLength").textContent=game.route?game.route.length-1:"—";
   $("enemies").textContent=game.enemies.length;

@@ -409,7 +409,8 @@ export function combine(game,idA,idB) {
 }
 // Stronger waves reward repeated route coverage and staged crafting.
 export function normalWaveStats(wave) {
-  const count=Math.min(16,8+Math.floor((wave-1)*.6));
+  // Increase by one per chapter; reach the cap before the chapter 10 boss.
+  const count=Math.min(16,7+wave);
   const oldCount=Math.min(35,5+Math.floor((wave-1)*.65));
   const baseHp=16+5*(wave-1)+Math.floor(.8*(wave-1)**2);
   // Once the old curve would exceed the new cap, retain its total HP budget.

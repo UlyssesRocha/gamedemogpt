@@ -73,10 +73,15 @@ test("normal wave baseline scales health and count while keeping speed bounded",
   assert.equal(first.hp,16);
   assert.equal(first.speed,5);
   assert.ok(first.hp>MATERIALS.paper.damage);
-  assert.equal(normalWaveStats(5).count,10);
+  assert.equal(normalWaveStats(5).count,12);
   assert.equal(normalWaveStats(5).hp,48);
   assert.equal(normalWaveStats(10).hp,125);
-  assert.equal(normalWaveStats(10).count,13);
+  assert.equal(normalWaveStats(9).count,16);
+  assert.equal(normalWaveStats(10).count,16);
+  assert.deepEqual(Array.from({length:10},(_,i)=>normalWaveStats(i+1).count),[8,9,10,11,12,13,14,15,16,16]);
+  assert.equal(waveStats(5).count,1);
+  assert.equal(waveStats(10).count,2);
+  assert.equal(waveStats(11).count,16);
   assert.equal(normalWaveStats(16).count,16);
   assert.equal(normalWaveStats(20).hp,424);
   assert.equal(normalWaveStats(100).count,16);
@@ -694,7 +699,7 @@ test("opening rosters teach a single family with at most three scouts",()=>{
     assert.deepEqual(p.roster,planWave(w,()=>0).roster);
     for(const row of rows)assert.ok(Math.abs(mobOdds(w).find(m=>m.id===row.id).chance-row.count*100/p.roster.length)<1e-8);
   }
-  assert.deepEqual(summarizeWave(planWave(2)).map(m=>[m.id,m.count]),[["blot",7],["crawler",1]]);
+  assert.deepEqual(summarizeWave(planWave(2)).map(m=>[m.id,m.count]),[["blot",8],["crawler",1]]);
 });
 test("midgame rosters retain a majority before fully mixed later chapters",()=>{
   for(const w of [16,17,18,19,21,22,23,24]){

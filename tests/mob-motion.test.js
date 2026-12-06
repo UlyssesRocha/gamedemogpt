@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createGame,startCombat,stepCombat} from "../src/logic.js";
-import {angleDelta,smoothHeading,crawlerGait,deathStyle,deathDuration,isPilotMob,smooth} from "../src/mob-motion.js";
+import {angleDelta,smoothHeading,crawlerGait,deathStyle,deathDuration,MOB_ANIMATION_PROFILES,smooth} from "../src/mob-motion.js";
 
 test("heading eases along shortest arc across the wrap boundary",()=>{
   const a=Math.PI-.05,b=-Math.PI+.05;
@@ -18,7 +18,11 @@ test("crawler tripods alternate; reduced motion and statuses select distinct dea
   assert.equal(deathStyle({variant:"blot",statuses:{freeze:1}}),"frozen");
   assert.equal(deathStyle({variant:"crawler",statuses:{burn:1}}),"burning");
   assert.ok(deathDuration("crawler","shatter",true)<deathDuration("crawler","shatter"));
-  assert.ok(isPilotMob("blot")&&!isPilotMob("scarab"));
+  assert.equal(Object.keys(MOB_ANIMATION_PROFILES).length,15);
+  assert.equal(deathDuration("blot","liquid"),1700);
+  assert.equal(deathDuration("crawler","shatter"),2100);
+  assert.equal(deathDuration("wisp","spectral"),1800);
+  assert.equal(deathDuration("boss","bossShatter"),5000);
 });
 test("final kill emits a visual snapshot without delaying chapter progression",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g,()=>0);

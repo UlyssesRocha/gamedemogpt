@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { statusTime } from "./mob-status.js?v=29";
-import { isPilotMob,clamp01,smooth,easeOut,angleDelta,smoothHeading,spawnDuration,deathDuration,deathStyle,crawlerGait } from "./mob-motion.js?v=39";
+import { statusTime } from "./mob-status.js?v=40";
+import { mobAnimationProfile,isSpectralDeath,isShatterDeath,clamp01,smooth,easeOut,angleDelta,smoothHeading,spawnDuration,deathDuration,deathStyle,crawlerGait } from "./mob-motion.js?v=40";
 
 const INK=0x211a34, HIT=new THREE.Color(0xe0ecff);
-const CAP=192, DEATH_CAP=28;
+const CAP=384, DEATH_CAP=72;
 function dispose(root){root.removeFromParent();root.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
 function shadowTexture(){
   const canvas=document.createElement("canvas");canvas.width=canvas.height=64;const ctx=canvas.getContext("2d");
@@ -43,7 +43,6 @@ export class MobLifecycle{
   }
   clear(){for(const d of this.dead)dispose(d.root);this.dead=[];this.particles=[];this.batch.count=0;}
   prepare(root,e,now){
-    if(!isPilotMob(e.variant))return;
     const state={born:now,last:now,progress:e.progress,yaw:null,lean:0,hitAt:-Infinity,hp:e.maxHp,dx:0,dz:0,uniform:{value:0},materials:[],accent:profileColor(e)};
     root.userData.lifecycle=state;
     root.userData.body.traverse(o=>{
@@ -81,13 +80,14 @@ export class MobLifecycle{
     s.lean+=(turn*.13-s.lean)*(1-Math.exp(-dt*12));
     body.rotation.y=s.yaw;body.rotation.z=-s.lean;body.rotation.x=0;body.position.x=0;body.position.z=0;
     const phase=e.progress*Math.PI*2/.72, idle=now*.003+e.id*.63;
-    let x=1,y=1,z=1;
+    const profile=mobAnimationProfile(kind);
+    let x=body.scale.x/size,y=body.scale.y/size,z=body.scale.z/size;
     if(kind==="blot"){
       const stride=moving?Math.sin(phase):0;
       y=1+.13*stride;x=1-.065*stride;z=1+.09*(moving?Math.cos(phase):0);
       body.position.y=.012+Math.max(0,stride)*.025;body.rotation.x=moving?.09*Math.cos(phase):0;
     }else if(kind==="crawler"){
-      const gait=moving?Math.sin(phase*2):0;body.position.y=.018+Math.abs(gait)*.027;
+      const gait=moving?Math.sin(phase*2):0;x=y=z=1;body.position.y=.018+Math.abs(gait)*.027;
       body.rotation.x=.045*gait;body.rotation.z+=gait*.045;
       let legIndex=0;
       for(const p of root.userData.parts)if(p.kind==="leg"){
@@ -95,7 +95,8 @@ export class MobLifecycle{
         p.o.rotation.y=p.ry+(moving?g.sweep*side:0);p.o.rotation.z=p.rz+(moving?g.lift*side*2.4:0);
         p.o.position.y=p.y+(moving?g.lift:0);
       }
-    }else{
+    }else if(kind==="wisp"){
+      x=z=1;
       const hover=!reduced&&!stopped?Math.sin(idle):0;body.position.y=.09+hover*.065;
       body.rotation.x=moving?-.14:0;body.rotation.z+=hover*.045;
       for(const [i,p] of root.userData.parts.entries())if(p.kind==="tail"){
@@ -104,6 +105,32 @@ export class MobLifecycle{
         p.o.position.y=p.y+wave*.018;
       }
       y=1+hover*.035;
+    }else if(profile.motion==="walker"){
+      const stride=moving?Math.sin(phase):0;
+      body.position.y=.012+Math.abs(stride)*.025;body.rotation.x=stride*.055;
+      let leg=0;for(const p of root.userData.parts)if(p.kind==="leg"){
+        const side=Math.sign(p.x)||1,g=crawlerGait(e.progress,leg++%(kind==="quill"?2:3),side);
+        p.o.rotation.y=p.ry+(moving?g.sweep*side:0);
+        p.o.rotation.z=p.rz+(moving?g.lift*side*2:0);p.o.position.y=p.y+(moving?g.lift:0);
+      }
+    }else if(profile.motion==="hover"){
+      const hover=reduced||stopped?0:Math.sin(idle);
+      body.position.y=.08+hover*.055;body.rotation.x=moving?-.08:0;body.rotation.z+=hover*.04;
+      for(const [i,p] of root.userData.parts.entries()){
+        const wave=reduced||stopped?0:Math.sin(idle*1.8-i*.7);
+        if(p.kind==="tail"){p.o.rotation.x=p.rx+wave*.18-(moving?.14:0);p.o.rotation.z=p.rz+wave*.10;}
+        if(p.kind==="orbitShard"){p.o.position.y=p.y+wave*.055;p.o.rotation.z=p.rz+wave*.15;}
+      }
+    }else if(profile.motion==="slither"){
+      body.rotation.x=moving?Math.sin(phase)*.035:0;
+    }else if(profile.motion==="heavy"){
+      const stride=moving?Math.sin(e.progress*Math.PI*2/.95):0;
+      body.position.y=.008+Math.abs(stride)*.025;body.rotation.x=stride*.055;
+      body.rotation.z+=stride*.075;y=1-.035*Math.abs(stride);x=1+.022*Math.abs(stride);
+      for(const p of root.userData.parts)if(p.kind==="heavyArm")p.o.rotation.x=p.rx+(p.o.userData.side??1)*stride*.29;
+    }else{
+      body.rotation.x=moving?Math.sin(phase)*.055:0;
+      for(const [i,p] of root.userData.parts.entries())if(p.kind==="petal")p.o.rotation.z=p.rz+(moving?Math.sin(phase-i*.65)*.19:0);
     }
     const elapsed=now-s.born,appear=reduced?1:smooth(elapsed/spawnDuration(kind));
     const swell=reduced?0:Math.sin(Math.PI*appear)*.09;
@@ -117,16 +144,16 @@ export class MobLifecycle{
       m.m.emissive.copy(m.base).lerp(HIT,hit*.52);
       m.m.emissiveIntensity=m.intensity*low+hit*.62;
     }
-    s.shadow.material.opacity=.43*(.5+.5*appear)*(kind==="wisp"?.65:1);
-    s.shadow.scale.setScalar(size*(kind==="wisp"?1+body.position.y*.45:1));
+    s.shadow.material.opacity=.43*(.5+.5*appear)*(profile.motion==="hover"?.65:1);
+    s.shadow.scale.setScalar(size*(profile.motion==="hover"?1+body.position.y*.45:1));
   }
   burst(e,now,style,count){
     const accent=profileColor(e),size=1+((e.tier??1)-1)*.12;
     const color=style==="frozen"?new THREE.Color(0xa6e9ff):style==="burning"?new THREE.Color(0xffac58):accent;
     for(let i=0;i<count&&this.particles.length<CAP;i++){
       const seed=e.id*31+i*17+Math.floor(now),r=n=>{const v=Math.sin(seed*12.9898+n*78.233)*43758.5453;return v-Math.floor(v);};
-      const a=r(1)*Math.PI*2,speed=(.35+r(2)*.9)*size,shard=style==="shatter"||style==="frozen",spectral=style==="spectral"||style==="burning";
-      this.particles.push({born:now,life:style==="hit"?210+r(3)*100:480+r(3)*330,x:e.x-8,z:e.z-8,y:style==="hit"?.29:.25+r(4)*.2,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:spectral?.65+r(5)*.65:.55+r(5)*.9,gravity:spectral?.35:3.5,r:(shard?.045:.026)+r(6)*.027,color:shard||spectral||i%4===0?color:new THREE.Color(INK),shard,spectral,spin:r(7)*9-4.5});
+      const a=r(1)*Math.PI*2,speed=(.35+r(2)*.9)*size,shard=isShatterDeath(style),spectral=isSpectralDeath(style);
+      this.particles.push({born:now,life:style==="hit"?210+r(3)*100:960+r(3)*660,x:e.x-8,z:e.z-8,y:style==="hit"?.29:.25+r(4)*.2,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:spectral?.65+r(5)*.65:.55+r(5)*.9,gravity:spectral?.35:3.5,r:(shard?.045:.026)+r(6)*.027,color:shard||spectral||i%4===0?color:new THREE.Color(INK),shard,spectral,spin:r(7)*9-4.5});
     }
   }
   retire(root,e,now,reduced){
@@ -139,26 +166,32 @@ export class MobLifecycle{
     this.dead.push({root,e,s,style,duration,born:now,bodyScale:body.scale.clone(),bodyPos:body.position.clone(),parts,burst:false,reduced});
     if(this.dead.length>DEATH_CAP)dispose(this.dead.shift().root);
     this.ink.depositDeath(e,now,style);
-    if(!reduced)this.burst(e,now,style,style==="shatter"||style==="frozen"?15:11);
+    if(!reduced)this.burst(e,now,style,e.boss?26:isShatterDeath(style)?15:11);
   }
   update(now){
     for(let i=this.dead.length-1;i>=0;i--){
       const d=this.dead[i],p=clamp01((now-d.born)/d.duration),q=smooth(p),body=d.root.userData.body;
       if(p>=1){dispose(d.root);this.dead.splice(i,1);continue;}
-      const spectral=d.style==="spectral"||d.style==="burning",shard=d.style==="shatter"||d.style==="frozen";
-      const settle=smooth(p/.68),breakup=easeOut((p-.12)/.88);
+      const spectral=isSpectralDeath(d.style),shard=isShatterDeath(d.style),boss=!!d.e.boss;
+      const settle=smooth((p-(boss?.16:0))/(boss?.72:.78)),breakup=easeOut((p-(boss?.28:.18))/(boss?.72:.82));
       body.position.copy(d.bodyPos);body.scale.copy(d.bodyScale);
       if(!d.reduced){
-        if(spectral){body.position.y+=q*.34;body.scale.multiply(new THREE.Vector3(1-.5*q,1+.22*q,1-.5*q));}
+        if(spectral){body.position.y+=settle*(boss?.62:.34);body.scale.set(body.scale.x*(1-.5*settle),body.scale.y*(1+.22*settle),body.scale.z*(1-.5*settle));}
         else if(shard){
           body.scale.y*=1-.48*settle;
           for(const part of d.parts){part.o.position.copy(part.p);part.o.rotation.copy(part.r);part.o.position.x+=Math.cos(part.angle)*breakup*.19;part.o.position.z+=Math.sin(part.angle)*breakup*.19;part.o.position.y+=Math.sin(p*Math.PI)*.12;part.o.rotation.z+=breakup*Math.sin(part.angle)*.85;}
-        }else{body.scale.x*=1+.38*settle;body.scale.z*=1+.38*settle;body.scale.y*=1-.94*settle;body.position.y*=1-settle;}
+        }else{
+          const melt=d.style==="melt",wilt=d.style==="wilt";
+          body.scale.x*=1+(melt?.55:.38)*settle;body.scale.z*=1+(melt?.55:.38)*settle;
+          body.scale.y*=1-.94*settle;body.position.y*=1-settle;
+          if(wilt)for(const part of d.parts){part.o.rotation.copy(part.r);part.o.rotation.z+=Math.sin(part.angle)*settle*.9;}
+        }
+        if(boss&&p<.28){const pulse=Math.sin(p*Math.PI/.28);body.scale.multiplyScalar(1+.06*pulse);}
       }
-      d.s.uniform.value=smooth((p-.20)/.80);
+      d.s.uniform.value=smooth((p-(boss?.42:.35))/(boss?.58:.65));
       d.s.shadow.material.opacity=.40*(1-q);
-      for(const m of d.s.materials){m.m.emissive.copy(m.base);m.m.emissiveIntensity=m.intensity*(1-q);}
-      if(!d.burst&&p>.30&&!d.reduced){d.burst=true;this.burst(d.e,now,d.style,6);}
+      for(const m of d.s.materials){m.m.emissive.copy(m.base);m.m.emissiveIntensity=m.intensity*(1-q)+(boss&&!d.reduced?Math.sin(Math.PI*clamp01(p/.42))*.85:0);}
+      if(!d.burst&&p>(boss?.42:.35)&&!d.reduced){d.burst=true;this.burst(d.e,now,d.style,boss?24:8);}
     }
     let n=0;
     for(let i=this.particles.length-1;i>=0;i--){

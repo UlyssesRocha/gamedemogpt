@@ -1,4 +1,4 @@
-import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=29";
+import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=40";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
 // Crossing layout inspired by the classic Gem TD waypoint geography.
@@ -547,7 +547,7 @@ function spawnEnemy(game) {
   const variant=game.wavePlans[0].roster[game.spawned],{hp,speed}=mobStats(game.wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
   game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
-    progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0});
+    age:0,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0});
   game.spawned++;
 }
 export function stepCombat(game,dt,rng=Math.random) {

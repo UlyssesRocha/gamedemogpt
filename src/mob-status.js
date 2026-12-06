@@ -34,16 +34,33 @@ export function applyTowerStatuses(enemy,tower){
   for(const id of towerStatusIds(tower))applyMobStatus(enemy,id);
 }
 function slowFactor(enemy){return enemy.boss?.75:.55;}
+export const MOB_ACCEL_SECONDS=3;
+export const MOB_START_SPEED=.30;
+export function mobAcceleration(age){
+  const t=Math.max(0,Math.min(1,(age??MOB_ACCEL_SECONDS)/MOB_ACCEL_SECONDS));
+  return MOB_START_SPEED+(1-MOB_START_SPEED)*t*t*(3-2*t);
+}
+function accelerationIntegral(age){
+  const a=Math.max(0,age),u=Math.min(1,a/MOB_ACCEL_SECONDS);
+  return MOB_ACCEL_SECONDS*(MOB_START_SPEED*u+(1-MOB_START_SPEED)*(u**3-.5*u**4))+Math.max(0,a-MOB_ACCEL_SECONDS);
+}
+export function acceleratedDistance(age,start,end){
+  if(end<=start)return 0;
+  const a=age??MOB_ACCEL_SECONDS;
+  return accelerationIntegral(a+end)-accelerationIntegral(a+start);
+}
 export function effectiveMobSpeed(enemy){
   if(statusTime(enemy,"freeze")>0||statusTime(enemy,"stun")>0)return 0;
-  return enemy.speed*(statusTime(enemy,"slow")>0?slowFactor(enemy):1);
+  return enemy.speed*mobAcceleration(enemy.age)*(statusTime(enemy,"slow")>0?slowFactor(enemy):1);
 }
 // Return movement distance in the tick, integrating partial expiry exactly.
 export function advanceMobStatuses(enemy,dt){
   const frozen=Math.min(dt,Math.max(statusTime(enemy,"freeze"),statusTime(enemy,"stun")));
   const moving=dt-frozen;
   const slowed=Math.min(moving,Math.max(0,statusTime(enemy,"slow")-frozen));
-  const distance=enemy.speed*(moving-slowed+slowed*slowFactor(enemy));
+  const age=enemy.age??MOB_ACCEL_SECONDS;
+  const distance=enemy.speed*(acceleratedDistance(age,frozen,frozen+slowed)*slowFactor(enemy)+acceleratedDistance(age,frozen+slowed,dt));
+  if(enemy.age!=null)enemy.age=Math.min(MOB_ACCEL_SECONDS,age+dt);
   for(const [id,spec] of Object.entries(MOB_STATUS)){
     const remaining=statusTime(enemy,id);
     if(!remaining)continue;

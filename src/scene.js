@@ -5,14 +5,13 @@ import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=26";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
-import { makeMob, animateMob } from "./mob-art.js?v=36";
-import { MobLifecycle } from "./mob-lifecycle.js?v=39";
-import { isPilotMob } from "./mob-motion.js?v=39";
-import { MobInkTrails } from "./mob-ink-trails.js?v=39";
+import { makeMob, animateMob } from "./mob-art.js?v=40";
+import { MobLifecycle } from "./mob-lifecycle.js?v=40";
+import { MobInkTrails } from "./mob-ink-trails.js?v=40";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=39";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=40";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -300,13 +299,12 @@ export class AtlasScene {
     }
     // Consume deaths once, including creatures killed on their first simulation tick.
     for(const e of (game.mobDeaths??[]).splice(0)){
-      if(!isPilotMob(e.variant))continue;
       let obj=this.enemyMap.get(e.id);
       if(!obj){obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);this.mobLifecycle.prepare(obj,e,now);animateMob(obj,e,game.route,now,reduced);}
       this.enemyMap.delete(e.id);
       this.mobLifecycle.retire(obj,e,now,reduced);
     }
-    // Escaped mobs and non-pilot deaths keep the original immediate removal behavior.
+    // Escaped mobs retain the original immediate removal behavior.
     const liveIds=new Set(game.enemies.map(e=>e.id));
     for(const [id,obj] of [...this.enemyMap])if(!liveIds.has(id)){
       this.enemyObjects.remove(obj);this.enemyMap.delete(id);

@@ -1,17 +1,38 @@
 // Pure timing and motion helpers. All lifecycle effects are renderer-only.
-export const PILOT_MOBS=Object.freeze(["blot","crawler","wisp"]);
-export const isPilotMob=id=>PILOT_MOBS.includes(id);
+export const MOB_ANIMATION_PROFILES=Object.freeze({
+  blot:{spawn:530,death:850,style:"liquid",motion:"liquid"},
+  crawler:{spawn:570,death:1050,style:"shatter",motion:"walker"},
+  wisp:{spawn:470,death:900,style:"spectral",motion:"hover"},
+  scarab:{spawn:650,death:1200,style:"shatter",motion:"walker"},
+  serpent:{spawn:620,death:1050,style:"liquid",motion:"slither"},
+  quill:{spawn:550,death:1050,style:"shatter",motion:"walker"},
+  moth:{spawn:520,death:950,style:"spectral",motion:"hover"},
+  wax:{spawn:760,death:1400,style:"melt",motion:"heavy"},
+  scribe:{spawn:850,death:2500,style:"bossSpectral",motion:"hover"},
+  burrower:{spawn:630,death:1100,style:"liquid",motion:"slither"},
+  revenant:{spawn:650,death:1300,style:"shatter",motion:"hover"},
+  mirror:{spawn:520,death:1000,style:"spectral",motion:"hover"},
+  bloom:{spawn:700,death:1350,style:"wilt",motion:"organic"},
+  boss:{spawn:900,death:2500,style:"bossShatter",motion:"heavy"},
+  unwritten:{spawn:1000,death:2500,style:"bossSpectral",motion:"hover"}
+});
+export const mobAnimationProfile=id=>MOB_ANIMATION_PROFILES[id]??MOB_ANIMATION_PROFILES.blot;
 export const clamp01=x=>Math.min(1,Math.max(0,x));
 export const smooth=x=>{const q=clamp01(x);return q*q*(3-2*q);};
 export const easeOut=x=>1-(1-clamp01(x))**3;
 export const angleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 export function smoothHeading(from,to,dt){return from+angleDelta(from,to)*(1-Math.exp(-Math.max(0,dt)*17));}
-export const spawnDuration=id=>({blot:530,crawler:570,wisp:470})[id]??0;
-export const deathDuration=(id,style,reduced=false)=>reduced?240:style==="frozen"?620:style==="burning"?850:({blot:850,crawler:1050,wisp:900})[id]??850;
+export const spawnDuration=id=>mobAnimationProfile(id).spawn;
+export const deathDuration=(id,style,reduced=false)=>{
+  const profile=mobAnimationProfile(id),boss=profile.style.startsWith("boss");
+  return 2*(reduced?240:boss?profile.death:style==="frozen"?620:style==="burning"?850:profile.death);
+};
+export const isSpectralDeath=style=>["spectral","burning","bossSpectral"].includes(style);
+export const isShatterDeath=style=>["shatter","frozen","bossShatter"].includes(style);
 export function deathStyle(enemy){
   if((enemy.statuses?.freeze??0)>0)return "frozen";
   if((enemy.statuses?.burn??0)>0)return "burning";
-  return enemy.variant==="crawler"?"shatter":enemy.variant==="wisp"?"spectral":"liquid";
+  return mobAnimationProfile(enemy.variant).style;
 }
 // The left/right alternating tripods are 180 degrees apart; progress is in tiles.
 export function crawlerGait(progress,index,side){

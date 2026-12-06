@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=36";
-import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=29";
+import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=40";
 
 // Five gameplay categories use distinct silhouettes and health-bar colours.
 const dark=0x292640,edge=0x4c436c,eye=0xf3c7f4;

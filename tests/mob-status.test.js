@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createGame,startCombat,stepCombat,MATERIALS,elementInfo} from "../src/logic.js";
-import {MOB_STATUS,applyMobStatus,advanceMobStatuses,effectiveMobSpeed,towerStatusIds,activeMobStatuses,statusTime} from "../src/mob-status.js";
+import {MOB_STATUS,applyMobStatus,advanceMobStatuses,effectiveMobSpeed,towerStatusIds,activeMobStatuses,statusTime,mobAcceleration,acceleratedDistance} from "../src/mob-status.js";
 const creature=(boss=false)=>({hp:100,maxHp:100,speed:4,boss,statuses:{},controlLock:0});
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,"expected "+b+", got "+a);
 test("burn and corrosion stack independently and refresh instead of multiplying",()=>{
@@ -55,4 +55,28 @@ test("damage-over-time kills before movement and does not lose lives",()=>{
   const p=g.route.at(-1),e={...creature(),...p,id:502,hp:.1,progress:g.route.length-1-.01};
   applyMobStatus(e,"burn");g.enemies=[e];const lives=g.lives;
   stepCombat(g,.05,()=>0);assert.equal(g.kills,1);assert.equal(g.lives,lives);
+});
+
+test("spawn acceleration ramps smoothly to configured top speed at three seconds",()=>{
+  const e={...creature(),age:0};
+  approx(effectiveMobSpeed(e),1.2);
+  approx(mobAcceleration(1.5),.65);
+  approx(advanceMobStatuses(e,1.5),acceleratedDistance(0,0,1.5)*4);
+  approx(effectiveMobSpeed(e),2.6);
+  advanceMobStatuses(e,1.5);approx(effectiveMobSpeed(e),4);
+  approx(advanceMobStatuses(e,1),4);
+});
+test("acceleration is time step independent and composes with status expiry",()=>{
+  const a={...creature(),age:0},b={...creature(),age:0};
+  const d=advanceMobStatuses(a,3);let sum=0;
+  for(let i=0;i<30;i++)sum+=advanceMobStatuses(b,.1);
+  approx(d,sum);approx(d,7.8);
+  const e={...creature(),age:0};applyMobStatus(e,"freeze");applyMobStatus(e,"slow");
+  approx(advanceMobStatuses(e,1),4*.55*acceleratedDistance(0,.8,1));
+  approx(effectiveMobSpeed(e),4*.55*mobAcceleration(1));
+});
+test("spawned game enemies start below their stored normal speed",()=>{
+  const g=createGame(()=>0);g.phase="ready";startCombat(g,()=>0);stepCombat(g,.05,()=>0);
+  const e=g.enemies[0];assert.ok(e.age>0&&e.age<.1);
+  assert.ok(effectiveMobSpeed(e)<e.speed);
 });

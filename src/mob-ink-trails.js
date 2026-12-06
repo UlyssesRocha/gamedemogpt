@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-const STEP=.24, REACH=1.65, LIFE=1050;
+const STEP=.24, REACH=1.65, LIFE=1050, DEATH_INK_LIFE=6000;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
 function canvas(size){const c=document.createElement("canvas");c.width=c.height=size;return c;}
@@ -31,9 +31,9 @@ export class MobInkTrails {
   }
   clear(){this.tracks.clear();this.residuals=[];this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.texture.needsUpdate=true;this.mesh.visible=false;this.wave=null;this.last=-Infinity;}
   depositDeath(e,now,style){
-    if(this.residuals.length>=48)this.residuals.shift();
+    if(this.residuals.length>=96)this.residuals.shift();
     const size=1+((e.tier??1)-1)*.12;
-    this.residuals.push({x:e.x,z:e.z,seed:e.id,born:now,scale:(style==="spectral"?.65:style==="burning"?.75:1.05)*size});
+    this.residuals.push({x:e.x,z:e.z,seed:e.id,born:now,scale:(e.boss?1.5:style==="spectral"?.65:style==="burning"?.75:1.05)*size});
   }
   draw(p,scale,alpha,seed,aspect=.75){
     if(alpha<=.01)return;
@@ -67,8 +67,8 @@ export class MobInkTrails {
       if(live&&tr.current){const pulse=reduced?0:Math.sin(now*.009+id)*.045;this.draw(tr.current,tr.scale*(1+pulse),.82,id,["serpent","burrower"].includes(tr.variant)?.45:.75);}
       if(!live&&!tr.points.length)this.tracks.delete(id);
     }
-    this.residuals=this.residuals.filter(p=>now-p.born<3000);
-    for(const p of this.residuals){const age=clamp((now-p.born)/3000,0,1),spread=clamp(age*7,0,1);this.draw(p,p.scale*(.7+.55*spread)*(1-.28*age*age),.85*(1-age)**1.7,p.seed,.84);}
+    this.residuals=this.residuals.filter(p=>now-p.born<DEATH_INK_LIFE);
+    for(const p of this.residuals){const age=clamp((now-p.born)/DEATH_INK_LIFE,0,1),spread=clamp(age*7,0,1);this.draw(p,p.scale*(.7+.55*spread)*(1-.28*age*age),.85*(1-age)**1.7,p.seed,.84);}
     const was=this.mesh.visible;this.mesh.visible=this.tracks.size>0||this.residuals.length>0;
     if(was||this.mesh.visible)this.texture.needsUpdate=true;
   }

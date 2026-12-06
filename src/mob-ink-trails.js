@@ -27,9 +27,14 @@ export class MobInkTrails {
     this.texture=new THREE.CanvasTexture(this.canvas);this.texture.colorSpace=THREE.SRGBColorSpace;this.texture.generateMipmaps=false;this.texture.minFilter=THREE.LinearFilter;
     this.mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,toneMapped:false}));
     this.mesh.rotation.x=-Math.PI/2;this.mesh.position.y=.087;this.mesh.renderOrder=3;this.mesh.raycast=()=>{};this.mesh.visible=false;
-    this.stamps=Array.from({length:6},(_,i)=>stamp(830+i*197));this.tracks=new Map();this.last=-Infinity;this.wave=null;
+    this.stamps=Array.from({length:6},(_,i)=>stamp(830+i*197));this.tracks=new Map();this.residuals=[];this.last=-Infinity;this.wave=null;
   }
-  clear(){this.tracks.clear();this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.texture.needsUpdate=true;this.mesh.visible=false;this.wave=null;this.last=-Infinity;}
+  clear(){this.tracks.clear();this.residuals=[];this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.texture.needsUpdate=true;this.mesh.visible=false;this.wave=null;this.last=-Infinity;}
+  depositDeath(e,now,style){
+    if(this.residuals.length>=48)this.residuals.shift();
+    const size=1+((e.tier??1)-1)*.12;
+    this.residuals.push({x:e.x,z:e.z,seed:e.id,born:now,scale:(style==="spectral"?.65:style==="burning"?.75:1.05)*size});
+  }
   draw(p,scale,alpha,seed,aspect=.75){
     if(alpha<=.01)return;
     const ctx=this.ctx,px=this.canvas.width/this.size;
@@ -38,7 +43,7 @@ export class MobInkTrails {
   }
   update(game,now,reduced=false){
     if(!game)return;
-    if(this.wave!==game.wave){this.clear();this.wave=game.wave;}
+    if(this.wave!==game.wave){this.tracks.clear();this.wave=game.wave;this.last=-Infinity;}
     if(now-this.last<(reduced?80:33))return;this.last=now;
     const route=game.route??[],active=new Set();
     if(game.phase==="combat"&&route.length>=2)for(const e of game.enemies){
@@ -62,7 +67,9 @@ export class MobInkTrails {
       if(live&&tr.current){const pulse=reduced?0:Math.sin(now*.009+id)*.045;this.draw(tr.current,tr.scale*(1+pulse),.82,id,["serpent","burrower"].includes(tr.variant)?.45:.75);}
       if(!live&&!tr.points.length)this.tracks.delete(id);
     }
-    const was=this.mesh.visible;this.mesh.visible=this.tracks.size>0;
+    this.residuals=this.residuals.filter(p=>now-p.born<3000);
+    for(const p of this.residuals){const age=clamp((now-p.born)/3000,0,1),spread=clamp(age*7,0,1);this.draw(p,p.scale*(.7+.55*spread)*(1-.28*age*age),.85*(1-age)**1.7,p.seed,.84);}
+    const was=this.mesh.visible;this.mesh.visible=this.tracks.size>0||this.residuals.length>0;
     if(was||this.mesh.visible)this.texture.needsUpdate=true;
   }
 }

@@ -249,7 +249,7 @@ function newHand(game, rng) {
 export function createGame(rng = Math.random) {
   nextId=0;
   const game = { wave:1, lives:20, kills:0, phase:"place", walls:new Set(), towers:[], placements:[],
-    enemies:[], shots:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
+    enemies:[], shots:[], mobDeaths:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
     spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
   game.route = calculateRoute(game);
   newHand(game,rng);
@@ -436,6 +436,7 @@ export function startCombat(game,rng=Math.random) {
   game.spawnClock=waveStats(game.wave).spawnInterval;
   game.enemies=[];
   game.shots=[];
+  game.mobDeaths=[];
   game.message=isBossWave(game.wave)?"Boss chapter — "+game.wavePlans[0].roster[0].name+" incoming.":"Ink creatures incoming — defend the five Chapter Seals.";
   return null;
 }
@@ -551,6 +552,8 @@ function spawnEnemy(game) {
 }
 export function stepCombat(game,dt,rng=Math.random) {
   if(game.phase!=="combat") return;
+  // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
+  game.mobDeaths=[];
   dt=Math.min(Math.max(dt,0),.1);
   game.time+=dt;
   game.spawnClock+=dt;
@@ -597,7 +600,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   const survived=[];
   for(const e of game.enemies){
     if(e.escaped) {game.lives=Math.max(0,game.lives-1);continue;}
-    if(e.hp<=0) {game.kills++;continue;}
+    if(e.hp<=0) {game.kills++;game.mobDeaths.push({id:e.id,variant:e.variant,categoryColor:e.categoryColor,tier:e.tier,boss:e.boss,x:e.x,z:e.z,progress:e.progress,statuses:{...e.statuses},hp:e.hp,maxHp:e.maxHp});continue;}
     survived.push(e);
   }
   game.enemies=survived;

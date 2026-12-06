@@ -6,11 +6,13 @@ import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-ar
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=36";
-import { MobInkTrails } from "./mob-ink-trails.js?v=36";
+import { MobLifecycle } from "./mob-lifecycle.js?v=39";
+import { isPilotMob } from "./mob-motion.js?v=39";
+import { MobInkTrails } from "./mob-ink-trails.js?v=39";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=36";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, checkpointIndices, checkpointStates } from "./logic.js?v=39";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -77,6 +79,7 @@ export class AtlasScene {
     this.reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
     this.enemyObjects=group();this.scene.add(this.enemyObjects);this.enemyMap=new Map();
     this.mobInk=new MobInkTrails(SIZE);this.scene.add(this.mobInk.mesh);
+    this.mobLifecycle=new MobLifecycle(this.scene,this.mobInk);
     this.mobRing=new THREE.Mesh(new THREE.RingGeometry(.35,.46,24),new THREE.MeshBasicMaterial({color:0xffdb87,side:THREE.DoubleSide}));
     this.mobRing.rotation.x=-Math.PI/2;this.mobRing.visible=false;this.scene.add(this.mobRing);
     this.fx=group();this.scene.add(this.fx);this.attacks=new AttackEffects(this.fx);
@@ -253,7 +256,7 @@ export class AtlasScene {
     }
   }
   attach(game) {
-    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();
+    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();this.mobLifecycle.clear();
     this.sealRoute=null;this.sealWave=null;for(const seal of this.markers.children)resetChapterSeal(seal);
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
     for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();}
@@ -285,12 +288,27 @@ export class AtlasScene {
         this.objects.add(obj);
       }
     }
+    const now=performance.now(),reduced=this.reducedMotion.matches;
     for(const e of game.enemies) {
-      if(!this.enemyMap.has(e.id)){const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);}
+      if(!this.enemyMap.has(e.id)){
+        const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;
+        this.mobLifecycle.prepare(obj,e,now);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
+      }
       const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
       visual.userData.healthBar.scale.x=Math.max(0,e.hp/e.maxHp);
+      this.mobLifecycle.observe(visual,e,game.shots,now,reduced);
     }
-    for(const [id,obj] of [...this.enemyMap])if(!game.enemies.some(e=>e.id===id)){
+    // Consume deaths once, including creatures killed on their first simulation tick.
+    for(const e of (game.mobDeaths??[]).splice(0)){
+      if(!isPilotMob(e.variant))continue;
+      let obj=this.enemyMap.get(e.id);
+      if(!obj){obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);this.mobLifecycle.prepare(obj,e,now);animateMob(obj,e,game.route,now,reduced);}
+      this.enemyMap.delete(e.id);
+      this.mobLifecycle.retire(obj,e,now,reduced);
+    }
+    // Escaped mobs and non-pilot deaths keep the original immediate removal behavior.
+    const liveIds=new Set(game.enemies.map(e=>e.id));
+    for(const [id,obj] of [...this.enemyMap])if(!liveIds.has(id)){
       this.enemyObjects.remove(obj);this.enemyMap.delete(id);
       obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
     }
@@ -389,8 +407,9 @@ export class AtlasScene {
     this.animateSeals(t,reduced);
     for(const tower of this.towerObjects.values())animateTower(tower,t,reduced);
     for(const e of this.game?.enemies??[]){
-      const visual=this.enemyMap.get(e.id);if(visual)animateMob(visual,e,this.game.route,t,reduced);
+      const visual=this.enemyMap.get(e.id);if(visual){animateMob(visual,e,this.game.route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);}
     }
+    this.mobLifecycle.update(t);
     this.mobInk.update(this.game,t,reduced);
     this.attacks.animate(t,this.enemyMap,reduced);
     this.renderer.render(this.scene,this.camera);

@@ -212,3 +212,6 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.31 — next wave HUD
 - A compact read-only panel below the top-left chapter stats lists the exact upcoming roster by enemy name, category, count and individual HP. Boss waves use a gold border. During construction it shows the wave being prepared; during combat it previews the following chapter. It hides on game over and resets with a new game.
 - Enemy rosters are rolled once in advance using the existing weighted category odds, and retained when advancing chapters. The spawn sequence consumes the announced roster, without changing enemy stats, counts, spawn intervals or boss rules. Random-number consumption order changes compared with the previous spawn-time rolling system.
+
+## Prototype v0.32 — calligraphy and ink deposits
+- The route is drawn as narrower continuous calligraphic strokes with directional width variation, tangent-aligned droplets and fine dry-brush scratches. Wet deposits collect at turns and endpoints; repeated traversals still accumulate the same charcoal pigment. Details are seeded by cell and direction, so they stay stable across previews. The minimap keeps its simplified opacity scale for legibility. No changes to movement, route generation, combat or placement.

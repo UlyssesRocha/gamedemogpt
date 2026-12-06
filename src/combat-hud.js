@@ -1,5 +1,5 @@
-import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats } from "./mob-inspection.js?v=44";
-import { statIcon } from "./stat-icons.js?v=44";
+import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats } from "./mob-inspection.js?v=46";
+import { statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=46";
 
 function node(tag,cls,text){
   const el=document.createElement(tag);
@@ -21,15 +21,15 @@ function setBar(b,fraction){
   b.track.dataset.critical=String(fraction<=.25);
 }
 function metric(id,label){
-  const item=node("div","combat-metric"),value=node("b"),heading=node("small","stat-heading");
-  heading.append(statIcon(id),node("span","",label));item.append(heading,value);return {item,value};
+  const item=node("div","combat-metric"),control=statControl(id,{label});
+  item.append(control.button);return {item,control};
 }
 
 export class CombatHud{
   constructor(root,portrait,select){
     this.root=root;this.portrait=portrait;this.select=select;this.cards=new Map();
     this.title=node("b","combat-title");this.summary=node("span","combat-summary");
-    this.back=node("button","combat-back","← All mobs");this.back.type="button";
+    this.back=node("button","combat-back","←");this.back.type="button";this.back.setAttribute("aria-label","Back to all mobs");this.back.title="All mobs";
     this.back.addEventListener("click",()=>this.select(null));
     const head=node("div","combat-header");head.append(this.title,this.summary,this.back);
     this.roster=node("div","combat-roster");this.roster.setAttribute("aria-label","Living creatures on the map");
@@ -39,6 +39,7 @@ export class CombatHud{
     this.root.append(head,this.overview,this.detail);this.detailId=null;
   }
   hide(){
+    if(!this.root.hidden)closeStatInfo();
     this.root.hidden=true;
     this.root.parentElement.removeAttribute("data-combat-view");
     this.cards.clear();this.roster.replaceChildren();this.detail.replaceChildren();this.detailId=null;
@@ -67,51 +68,62 @@ export class CombatHud{
     this.empty.hidden=mobs.length>0;this.roster.hidden=mobs.length===0;
   }
   buildDetail(mob){
-    this.detailId=mob.id;
-    const identity=node("div","combat-identity"),copy=node("div","combat-identity-copy");
-    const name=node("b","combat-mob-name",mob.name);name.style.color=colour(mob);
-    const form=node("small","combat-form",mob.category+" · "+(FORM_LABELS[mob.tier??1]??"Base"));
-    const lore=node("p","combat-lore",MOB_LORE[mob.variant]??"A forgotten stroke of living ink.");
-    copy.append(name,form,lore);identity.append(this.portrait(mob.variant,mob.tier),copy);
-    this.hp=metric("hp","Health");this.speed=metric("speed","Speed (tiles/s)");this.route=metric("route","Route travelled");this.purity=metric("corruption","Purity on escape");this.purity.value.textContent="−5%";
+    closeStatInfo();this.detailId=mob.id;
+    const identity=node("div","combat-identity"),portrait=this.portrait(mob.variant,mob.tier);
+    const form=mob.category+" · "+(FORM_LABELS[mob.tier??1]??"Base");
+    const lore=MOB_LORE[mob.variant]??"A forgotten stroke of living ink.";
+    const portraitControl=statControl("hp",{label:mob.name,description:form+" — "+lore,iconOnly:true,content:portrait});
+    portraitControl.button.classList.add("combat-portrait-button");identity.append(portraitControl.button);
+    this.hp=metric("hp","Health");this.speed=metric("speed","Movement speed");
+    this.route=metric("route","Route progress");this.purity=metric("corruption","Purity lost on escape");
+    this.purity.control.update("−5%");
     this.hpBar=bar("combat-detail-health","Creature health");this.hp.item.append(this.hpBar.track);
-    this.routeBar=bar("combat-route-progress","Route travelled");this.route.item.append(this.routeBar.track);
     const stats=node("div","combat-metrics");stats.append(this.hp.item,this.speed.item,this.route.item,this.purity.item);
-    const traits=node("div","combat-traits");
+    const traits=node("div","combat-traits");traits.setAttribute("aria-label","Innate traits and abilities");
     for(const trait of mobTraits(mob)){
-      const label=node("span","combat-trait");label.title=trait.detail;
-      const heading=node("span","stat-heading");heading.append(statIcon(trait.icon),node("span","",trait.label));label.append(heading);
-      const description=node("small","combat-trait-description",trait.detail);label.append(description);traits.append(label);
+      const control=statControl(trait.icon,{label:trait.label,description:trait.detail,iconOnly:true});
+      traits.append(control.button);
     }
-    this.effects=node("div","combat-effects");
-    const section=node("div","combat-section");section.append(node("b","combat-section-title","Traits & abilities"),traits,node("b","combat-section-title","Active effects"),this.effects);
-    this.detail.replaceChildren(identity,stats,section);
-    this.detail.scrollTop=0;
+    this.effects=node("div","combat-effects");this.effects.setAttribute("aria-label","Active effects");
+    this.effectControls=new Map();
+    const abilities=node("div","combat-abilities");abilities.append(traits,this.effects);
+    const right=node("div","combat-compact-main");right.append(stats,abilities);
+    this.detail.replaceChildren(identity,right);
   }
   updateDetail(mob,game){
     if(this.detailId!==mob.id)this.buildDetail(mob);
     const s=inspectionStats(mob,game.route);
-    this.hp.value.textContent=s.hp.toLocaleString()+" / "+s.maxHp.toLocaleString();
-    this.speed.value.textContent=s.speed.toFixed(2)+" / "+s.baseSpeed.toFixed(2);
-    this.route.value.textContent=Math.floor(s.route*100)+"%";
-    setBar(this.hpBar,s.health);setBar(this.routeBar,s.route);
-    const labels=s.effects.map(effect=>{
-      const el=node("span","combat-effect stat-heading");el.append(statIcon(effect.id),node("span","",effect.label+" "+effect.time.toFixed(1)+"s"));
-      el.style.color="#"+effect.color.toString(16).padStart(6,"0");return el;
-    });
-    if(s.recovery>0){const lock=node("span","combat-effect stat-heading");lock.append(statIcon("resistance"),node("span","","Control lock "+s.recovery.toFixed(1)+"s"));labels.push(lock);}
-    if(!labels.length)labels.push(node("span","combat-no-effects","No active effects"));
-    this.effects.replaceChildren(...labels);
+    this.hp.control.update(s.hp.toLocaleString()+"/"+s.maxHp.toLocaleString());
+    this.speed.control.update(s.speed.toFixed(2),"Base speed: "+s.baseSpeed.toFixed(2)+" tiles/s.");
+    this.route.control.update(Math.floor(s.route*100)+"%");
+    setBar(this.hpBar,s.health);
+    const effects=s.effects.map(effect=>({id:effect.id,icon:effect.id,label:effect.label,description:statusDescription(effect.id),time:effect.time}));
+    if(s.recovery>0)effects.push({id:"control-lock",icon:"resistance",label:"Control lock",description:"Freeze and stun cannot be reapplied until this timer expires.",time:s.recovery});
+    const ids=new Set(effects.map(e=>e.id));
+    for(const [id,control] of this.effectControls)if(!ids.has(id)){
+      if(control.button.getAttribute("aria-expanded")==="true")closeStatInfo();
+      control.button.remove();this.effectControls.delete(id);
+    }
+    for(const effect of effects){
+      let control=this.effectControls.get(effect.id);
+      if(!control){
+        control=statControl(effect.icon,{label:effect.label,description:effect.description});
+        this.effectControls.set(effect.id,control);this.effects.append(control.button);
+      }
+      control.update(effect.time.toFixed(1)+"s");
+    }
+    this.effects.hidden=effects.length===0;
   }
   render(game){
     this.root.hidden=false;
     const mobs=liveMobs(game),mob=selectedMob(game);
     if(!mob)game.inspectedMob=null;
     this.root.parentElement.dataset.combatView=mob?"detail":"roster";
-    this.title.textContent=mob?"Creature dossier":"Wave "+String(game.wave).padStart(2,"0")+" · Live mobs";
-    this.summary.textContent=mobs.length+" active · "+(game.spawned-mobs.length)+"/"+game.spawnTotal+" resolved";
+    this.title.textContent=mob?mob.name:"Wave "+String(game.wave).padStart(2,"0")+" · Live mobs";
+    this.title.style.color=mob?colour(mob):"";
+    this.summary.textContent=mob?mob.category+" · "+(FORM_LABELS[mob.tier??1]??"Base"):mobs.length+" active · "+(game.spawned-mobs.length)+"/"+game.spawnTotal+" resolved";
     this.back.hidden=!mob;this.overview.hidden=!!mob;this.detail.hidden=!mob;
     this.updateRoster(mobs);
-    if(mob)this.updateDetail(mob,game);else this.detailId=null;
+    if(mob)this.updateDetail(mob,game);else {if(this.detailId!=null)closeStatInfo();this.detailId=null;}
   }
 }

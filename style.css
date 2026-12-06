@@ -343,3 +343,41 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 
 /* Keep the sacred objective name readable on narrow landscape screens. */
 #inspectTitle{min-width:0}#inspectTag{white-space:normal;overflow-wrap:anywhere}
+
+/* Compact, icon-first inspection; no scrollable dossier or labelled stat cards. */
+.inspector[data-combat-view="detail"]{max-width:440px;min-height:0;padding:5px 7px}
+.inspector[data-combat-view="detail"] .combat-header{margin-bottom:4px;gap:5px}
+.inspector[data-combat-view="detail"] .combat-title{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.inspector[data-combat-view="detail"] .combat-summary{white-space:nowrap;font-size:9px}
+.inspector[data-combat-view="detail"] .combat-back{min-width:32px;min-height:30px;padding:0 6px;font-size:19px;line-height:1}
+.combat-detail{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;max-height:none;overflow:visible;touch-action:manipulation}
+.combat-identity{display:flex;align-items:center;gap:0}
+.combat-portrait-button.stat-control{padding:0;border:0;background:transparent;border-radius:6px}
+.combat-portrait-button>.mob-icon{width:61px;height:61px}
+.combat-compact-main{min-width:0;display:grid;gap:3px}
+.combat-metrics{display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center}
+.combat-metric{display:grid;gap:0;background:none;border:0;padding:0;min-width:0}
+.combat-metric .combat-bar{height:3px;margin-top:-2px;pointer-events:none}
+.stat-control{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:2px 4px;border:1px solid transparent;border-radius:4px;background:none;min-height:30px;min-width:30px;line-height:1.1;font-size:12px;white-space:nowrap;touch-action:manipulation;cursor:pointer}
+.stat-control .stat-icon{width:18px;height:18px}
+.stat-control .stat-number{font-size:12px}
+.stat-control:hover,.stat-control[aria-expanded="true"]{border-color:#bda36a;background:#2d3541}
+.stat-control:focus-visible{outline-offset:0}
+.stat-control-icon{padding:3px;min-width:28px;min-height:28px}
+.combat-abilities{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border-top:1px solid #b5a17435;padding-top:2px}
+.combat-traits,.combat-effects{display:flex;gap:1px;flex-wrap:wrap;align-items:center}
+.combat-effects{border-left:1px solid #ac98764d;padding-left:3px}
+.combat-effects .stat-control{font-size:10px;min-height:28px;padding:1px 3px}
+.combat-effects .stat-control .stat-number{font-size:10px}
+.stat-compact-inspector{pointer-events:auto}
+.stat-compact-inspector .tower-stat-strip{gap:1px 4px}
+.stat-info-popover{position:fixed;z-index:49;max-width:min(260px,calc(100vw - 16px));width:max-content;display:grid;gap:4px;padding:8px 10px;border:1px solid #c8a974;background:#151e29f7;border-radius:6px;box-shadow:0 5px 18px #0009;color:#d6dbe0;font-size:11px;line-height:1.35;pointer-events:auto}
+.stat-info-popover strong{color:#f0d6a2;font:700 13px Georgia,serif}
+@media(max-height:450px) and (orientation:landscape){
+  .inspector[data-combat-view="detail"]{max-width:400px;padding:4px 6px}
+  .combat-detail{gap:5px;max-height:none}
+  .combat-portrait-button>.mob-icon{width:51px;height:51px}
+  .stat-control{min-height:27px;min-width:27px;padding:1px 3px}
+  .stat-control .stat-icon{width:16px;height:16px}
+  .stat-control .stat-number{font-size:11px}
+}

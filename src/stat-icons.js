@@ -45,3 +45,84 @@ export function towerStatValues(t){
     ["attackSpeed",t.interval.toFixed(2),"s","Attack interval"],
     ["dps",Number((t.damage/t.interval).toFixed(1)),"","Base direct damage per second"]];
 }
+
+// Shared compact icon buttons. One non-modal, tap-dismissable explanation
+// floats above the HUD without changing its layout or stopping combat.
+const DESCRIPTIONS=Object.freeze({
+  attack:"Direct damage dealt by a single hit.",
+  range:"Maximum attack distance, measured in tiles.",
+  attackSpeed:"Seconds between attacks; a lower number means faster attacks.",
+  dps:"Nominal direct damage per second, excluding status effects and secondary hits.",
+  hp:"Current and maximum hit points.",
+  speed:"Current movement speed in tiles per second. The base speed is the full, unmodified speed.",
+  route:"Percentage of the route already travelled.",
+  corruption:"Purity lost when this creature reaches the Ancient Scrolls.",
+  slow:"Reduces movement speed while active.",
+  freeze:"Prevents movement while active.",
+  stun:"Prevents movement while active.",
+  burn:"Deals damage over time while active.",
+  corrosion:"Deals damage over time while active.",
+  chain:"Hits a second eligible target for 58% of the primary hit's damage.",
+  resistance:"Protection against movement-control effects.",
+  emergence:"Accelerates from 30% to full movement speed over 3 seconds."
+});
+let activeInfo=null,infoPanel=null;
+function ensureInfoPanel(){
+  if(infoPanel)return infoPanel;
+  infoPanel=document.createElement("div");infoPanel.className="stat-info-popover";
+  infoPanel.id="statInfoPopover";infoPanel.hidden=true;infoPanel.setAttribute("role","status");
+  document.body.append(infoPanel);
+  document.addEventListener("pointerdown",e=>{
+    if(activeInfo&&!activeInfo.button.contains(e.target)&&!infoPanel.contains(e.target))closeStatInfo();
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&activeInfo){e.preventDefault();e.stopImmediatePropagation();closeStatInfo();}
+  },true);
+  window.addEventListener("resize",closeStatInfo);
+  return infoPanel;
+}
+export function closeStatInfo(){
+  if(activeInfo)activeInfo.button.setAttribute("aria-expanded","false");
+  activeInfo=null;if(infoPanel)infoPanel.hidden=true;
+}
+function placeInfo(){
+  const panel=infoPanel,anchor=activeInfo?.button;
+  if(!anchor?.isConnected){closeStatInfo();return;}
+  const r=anchor.getBoundingClientRect(),gap=8;
+  panel.style.left="0px";panel.style.top="0px";
+  const p=panel.getBoundingClientRect();
+  const left=Math.max(gap,Math.min(window.innerWidth-p.width-gap,r.left+r.width/2-p.width/2));
+  const top=r.top-p.height-gap>=gap?r.top-p.height-gap:Math.min(window.innerHeight-p.height-gap,r.bottom+gap);
+  panel.style.left=left+"px";panel.style.top=Math.max(gap,top)+"px";
+}
+export function statControl(id,{label=STAT_ICONS[id]?.label,description=DESCRIPTIONS[id]??label,value="",iconOnly=false,content=null}={}){
+  const button=document.createElement("button");button.type="button";
+  button.className="stat-control"+(iconOnly?" stat-control-icon":"");button.setAttribute("aria-expanded","false");
+  button.setAttribute("aria-controls","statInfoPopover");
+  button.append(content??statIcon(id));
+  const text=document.createElement("span");text.className="stat-number";text.hidden=iconOnly;button.append(text);
+  const info={button,label,description,value:"",extra:""};
+  function update(next="",extra=""){
+    info.value=String(next);info.extra=extra;
+    text.textContent=info.value;text.hidden=iconOnly||!info.value;
+    button.setAttribute("aria-label",label+(info.value?": "+info.value:""));
+    if(activeInfo===info)paint();
+  }
+  function paint(){
+    const panel=ensureInfoPanel(),title=document.createElement("strong"),body=document.createElement("span");
+    title.textContent=label+(info.value?" · "+info.value:"");
+    body.textContent=description+(info.extra?" "+info.extra:"");
+    panel.replaceChildren(title,body);panel.hidden=false;placeInfo();
+  }
+  button.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(activeInfo===info){closeStatInfo();return;}
+    closeStatInfo();activeInfo=info;button.setAttribute("aria-expanded","true");paint();
+  });
+  button.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")e.stopPropagation();});
+  update(value);
+  return {button,update};
+}
+export function statusDescription(id){
+  return DESCRIPTIONS[id]??STAT_ICONS[id]?.label??"Combat effect";
+}

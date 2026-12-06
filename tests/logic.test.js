@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats, upcomingWave, summarizeWave,
+  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats, upcomingWave, summarizeWave, planWave,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -69,16 +69,17 @@ test("combat spawns and advances ink creatures",()=>{
 
 test("normal wave baseline scales health and count while keeping speed bounded",()=>{
   const first=waveStats(1);
-  assert.equal(first.count,5);
+  assert.equal(first.count,8);
   assert.equal(first.hp,16);
   assert.equal(first.speed,5);
   assert.ok(first.hp>MATERIALS.paper.damage);
-  assert.equal(normalWaveStats(5).count,7);
+  assert.equal(normalWaveStats(5).count,10);
   assert.equal(normalWaveStats(5).hp,48);
   assert.equal(normalWaveStats(10).hp,125);
-  assert.equal(normalWaveStats(10).count,10);
-  assert.equal(normalWaveStats(20).hp,399);
-  assert.equal(normalWaveStats(100).count,35);
+  assert.equal(normalWaveStats(10).count,13);
+  assert.equal(normalWaveStats(16).count,16);
+  assert.equal(normalWaveStats(20).hp,424);
+  assert.equal(normalWaveStats(100).count,16);
   assert.equal(normalWaveStats(100).speed,6.8);
   assert.equal(normalWaveStats(100).spawnInterval,.42);
   for(let w=2;w<=100;w++){
@@ -346,11 +347,12 @@ test("retained stage-three towers can bind into a legendary construct",()=>{
 
 test("mob categories use weighted odds and real stat modifiers",()=>{
   assert.equal(MOB_TYPES.length,12);
-  assert.deepEqual(mobOdds(1).map(t=>t.chance),[70,25,5,0,0,0,0,0,0,0,0,0]);
+  assert.deepEqual(mobOdds(1).map(t=>t.chance),[100,0,0,0,0,0,0,0,0,0,0,0]);
   assert.deepEqual(mobOdds(20).map(t=>t.chance),[100]);
   assert.deepEqual(mobOdds(21).map(t=>t.id),MOB_TYPES.map(t=>t.id));
   assert.equal(mobTypeFor(1,()=>0).id,"blot");
-  assert.equal(mobTypeFor(1,()=>.99).id,"wisp");
+  assert.equal(mobTypeFor(1,()=>.99).id,"blot");
+  assert.equal(mobTypeFor(2,()=>.99).id,"crawler");
   assert.equal(mobTypeFor(21,()=>.99).id,"bloom");
   assert.equal(mobTypeFor(21,()=>.99).tier,2);
   assert.equal(mobTypeFor(36,()=>.99).tier,3);
@@ -359,7 +361,7 @@ test("mob categories use weighted odds and real stat modifiers",()=>{
     assert.ok(Math.abs(mobOdds(wave).reduce((s,t)=>s+t.chance,0)-100)<1e-8);
     const g=createGame(()=>.99);g.wave=wave;g.phase="ready";startCombat(g,()=>.99);
     stepCombat(g,.05,()=>0);
-    const type=mobTypeFor(wave,()=>.99),stats=mobStats(wave,type);
+    const type=g.wavePlans[0].roster[0],stats=mobStats(wave,type);
     assert.equal(g.enemies[0].variant,type.id);
     assert.equal(g.enemies[0].maxHp,stats.hp);
     assert.equal(g.enemies[0].speed,stats.speed);
@@ -654,7 +656,7 @@ test("next wave preview is exact, grouped, and stable through combat",()=>{
   const g=createGame(()=>{const i=rolls++;return i<10?0:[0,.75,.99,0,.75][(i-10)%5];});
   const first=upcomingWave(g),second=g.wavePlans[1];
   assert.equal(first.wave,1);
-  assert.deepEqual(summarizeWave(first).map(m=>[m.id,m.count]),[["blot",2],["crawler",2],["wisp",1]]);
+  assert.deepEqual(summarizeWave(first).map(m=>[m.id,m.count]),[["blot",8]]);
   assert.equal(summarizeWave(first).reduce((n,m)=>n+m.count,0),waveStats(1).count);
   g.phase="ready";assert.equal(startCombat(g),null);
   assert.equal(upcomingWave(g),second);
@@ -679,4 +681,36 @@ test("boss preview shows the actual boss count and per-mob stats",()=>{
   stepCombat(g,.05,()=>.99);
   assert.equal(g.enemies[0].variant,"boss");
   assert.equal(g.enemies[0].maxHp,rows[0].hp);
+});
+
+test("opening rosters teach a single family with at most three scouts",()=>{
+  for(const w of [1,2,3,4,6,7,8,9,11,12,13,14]){
+    const p=planWave(w,()=>.99),rows=summarizeWave(p);
+    assert.equal(p.roster.length,normalWaveStats(w).count);
+    assert.ok(rows.length<=2);
+    assert.ok(rows[0].count>p.roster.length/2);
+    assert.ok(p.roster.length-rows[0].count<=3);
+    assert.ok(p.roster.every(m=>!m.unlock||m.unlock<=w));
+    assert.deepEqual(p.roster,planWave(w,()=>0).roster);
+    for(const row of rows)assert.ok(Math.abs(mobOdds(w).find(m=>m.id===row.id).chance-row.count*100/p.roster.length)<1e-8);
+  }
+  assert.deepEqual(summarizeWave(planWave(2)).map(m=>[m.id,m.count]),[["blot",7],["crawler",1]]);
+});
+test("midgame rosters retain a majority before fully mixed later chapters",()=>{
+  for(const w of [16,17,18,19,21,22,23,24]){
+    let i=0;
+    const p=planWave(w,()=>((i++*37)%100)/100);
+    assert.equal(p.roster.length,16);
+    assert.ok(summarizeWave(p)[0].count>8);
+  }
+  let i=0;
+  const p=planWave(26,()=>((i++*37)%100)/100);
+  assert.ok(summarizeWave(p).length>2);
+});
+test("next wave summary sorts by descending volume with deterministic ties",()=>{
+  const [blot,crawler,wisp]=MOB_TYPES;
+  const p={wave:26,roster:[wisp,crawler,blot,wisp,crawler,wisp]};
+  assert.deepEqual(summarizeWave(p).map(m=>[m.id,m.count]),[["wisp",3],["crawler",2],["blot",1]]);
+  assert.deepEqual(summarizeWave({wave:26,roster:[wisp,blot]}).map(m=>m.id),["blot","wisp"]);
+  assert.equal(p.roster[0],wisp);
 });

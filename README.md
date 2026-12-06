@@ -215,3 +215,9 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 
 ## Prototype v0.32 — calligraphy and ink deposits
 - The route is drawn as narrower continuous calligraphic strokes with directional width variation, tangent-aligned droplets and fine dry-brush scratches. Wet deposits collect at turns and endpoints; repeated traversals still accumulate the same charcoal pigment. Details are seeded by cell and direction, so they stay stable across previews. The minimap keeps its simplified opacity scale for legibility. No changes to movement, route generation, combat or placement.
+
+
+## Wave composition and population pacing
+- The Next Wave HUD lists the most numerous creature first, with creature roster order breaking equal-count ties. The exact cached roster is still used for combat.
+- Normal chapters start with eight mobs and increase by roughly one every two chapters to a cap of sixteen. Opening chapters 1–14 (excluding bosses) focus on a single creature family; one to three scouts introduce the following family. Chapters 16–24 retain a weighted dominant family, and chapter 26 onward uses fully mixed weighted spawns (every fifth chapter remains a boss chapter).
+- Existing speed, spawn timing, creature modifiers and boss rules remain; when the previous population curve would exceed sixteen, base HP compensates for the lower count to preserve its approximate health budget. Opening roster shares and later expected shares are shown in the Codex. These values require gameplay tuning.

@@ -1,4 +1,4 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=48";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=50";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AtlasScene } from "./scene.js?v=49";
 import { mobIconSvg } from "./mob-icons.js?v=33";
@@ -498,7 +498,7 @@ function renderProgression(){
   const panel=$("progressionOdds");
   panel.replaceChildren(makeNode("h3","","Chapter "+game.wave+(isBossWave(game.wave)?" · Boss round":" · Draw and enemy chances")));
   const columns=makeNode("div","odds-columns");
-  for(const [title,rows] of [["Material draws",materials],["Enemy spawns",mobs]]){
+  for(const [title,rows] of [["Material draws",materials],["Enemy mix",mobs]]){
     const col=makeNode("section","odds-section");
     col.append(makeNode("h4","",title));
     for(const row of rows){
@@ -514,7 +514,7 @@ function renderProgression(){
     }
     columns.append(col);
   }
-  panel.append(columns,makeNode("p","","Odds are per draw/spawn. Stage 3 and Legendary towers still require binding."));
+  panel.append(columns,makeNode("p","","Material odds are per draw. Enemy percentages show the opening roster share or expected share in later chapters. Stage 3 and Legendary towers still require binding."));
 }
 $("codexOpen").onclick=()=>{renderProgression();$("codexDialog").showModal();};
 $("menuOpen").onclick=()=>$("menuDialog").showModal();

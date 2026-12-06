@@ -409,9 +409,13 @@ export function combine(game,idA,idB) {
 }
 // Stronger waves reward repeated route coverage and staged crafting.
 export function normalWaveStats(wave) {
+  const count=Math.min(16,8+Math.floor((wave-1)*.6));
+  const oldCount=Math.min(35,5+Math.floor((wave-1)*.65));
+  const baseHp=16+5*(wave-1)+Math.floor(.8*(wave-1)**2);
+  // Once the old curve would exceed the new cap, retain its total HP budget.
   return {
-    count: Math.min(35,5+Math.floor((wave-1)*.65)),
-    hp: 16+5*(wave-1)+Math.floor(.8*(wave-1)**2),
+    count,
+    hp: Math.round(baseHp*Math.max(1,oldCount/count)),
     speed: 5+Math.min((wave-1)*.1,1.8),
     spawnInterval: Math.max(.42,.60-(wave-1)*.012),
   };
@@ -509,14 +513,34 @@ function mobWeights(wave){
   const total=extra.reduce((a,b)=>a+b,0),share=Math.min(65,total*11);
   return [...legacy.map(w=>w*(100-share)/100),...extra.map(w=>total?share*w/total:0)];
 }
+// Opening chapters teach one family at a time. Small scouting groups introduce
+// the next family near the end of the roster; bosses retain their own chapters.
+const OPENING_MIX={
+  1:[0,0,0],2:[0,1,1],3:[1,2,2],4:[2,3,2],
+  6:[3,4,2],7:[4,5,1],8:[5,6,2],9:[6,7,2],
+  11:[7,8,2],12:[8,9,2],13:[9,10,3],14:[10,11,3]
+};
+function openingMix(wave){
+  const entry=OPENING_MIX[wave];
+  if(!entry)return null;
+  const [primary,secondary,support]=entry;
+  return [[primary,normalWaveStats(wave).count-support],[secondary,support]];
+}
+function rosterWeights(wave){
+  const mix=openingMix(wave);
+  if(!mix)return mobWeights(wave);
+  const total=normalWaveStats(wave).count,weights=MOB_TYPES.map(()=>0);
+  for(const [index,count] of mix)weights[index]+=100*count/total;
+  return weights;
+}
 export function mobOdds(wave){
   if(isBossWave(wave))return [{...mobForm(wave,bossFor(wave)),chance:100}];
-  const weights=mobWeights(wave);
+  const weights=rosterWeights(wave);
   return MOB_TYPES.map((type,i)=>({...mobForm(wave,type),chance:weights[i]}));
 }
 export function mobTypeFor(wave,rng=Math.random){
   if(isBossWave(wave))return mobForm(wave,bossFor(wave));
-  return mobForm(wave,MOB_TYPES[weightedIndex(mobWeights(wave),rng)]);
+  return mobForm(wave,MOB_TYPES[weightedIndex(rosterWeights(wave),rng)]);
 }
 export function mobStats(wave,type){
   const base=type.category==="Boss"?waveStats(wave):normalWaveStats(wave);
@@ -525,8 +549,23 @@ export function mobStats(wave,type){
 // Roll each roster once, before it becomes visible. Retain the announced
 // next roster when the chapter advances; combat consumes it in spawn order.
 export function planWave(wave,rng=Math.random){
-  const roster=Array.from({length:waveStats(wave).count},()=>mobTypeFor(wave,rng));
-  return {wave,roster};
+  const count=waveStats(wave).count;
+  if(isBossWave(wave))return {wave,roster:Array.from({length:count},()=>mobTypeFor(wave,rng))};
+  const mix=openingMix(wave);
+  if(mix){
+    const roster=mix.flatMap(([index,n])=>Array.from({length:n},()=>mobForm(wave,MOB_TYPES[index])));
+    return {wave,roster};
+  }
+  // Chapters 16–24 gradually relax the dominant family before fully mixed
+  // weighted waves take over. The random primary uses the same unlocked pool.
+  if(wave<25){
+    const primary=mobTypeFor(wave,rng);
+    const fraction=.70-.20*Math.max(0,Math.min(1,(wave-16)/8));
+    const dominant=Math.floor(count*fraction)+1;
+    const roster=Array.from({length:count},(_,i)=>i<dominant?{...primary}:mobTypeFor(wave,rng));
+    return {wave,roster};
+  }
+  return {wave,roster:Array.from({length:count},()=>mobTypeFor(wave,rng))};
 }
 function prepareWavePlans(game,rng){
   const previous=game.wavePlans??[];
@@ -542,7 +581,7 @@ export function summarizeWave(plan){
     if(row)row.count++;
     else counts.set(type.id,{...type,...mobStats(plan.wave,type),count:1});
   }
-  return [...counts.values()].sort((a,b)=>a.category==="Boss"?-1:b.category==="Boss"?1:MOB_TYPES.findIndex(t=>t.id===a.id)-MOB_TYPES.findIndex(t=>t.id===b.id));
+  return [...counts.values()].sort((a,b)=>b.count-a.count||BASE_MOB_ROSTER.findIndex(t=>t.id===a.id)-BASE_MOB_ROSTER.findIndex(t=>t.id===b.id));
 }
 function spawnEnemy(game) {
   const variant=game.wavePlans[0].roster[game.spawned],{hp,speed}=mobStats(game.wave,variant);

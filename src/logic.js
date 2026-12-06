@@ -25,7 +25,7 @@ const ROOTS={
 };
 export const GRADES=["I","II","III","IV","V","VI"];
 export const gradeType=(root,g)=>g===1?root:root+"-"+g;
-export const MATERIALS=Object.fromEntries(Object.entries(ROOTS).flatMap(([root,[name,code,color,damage,range,interval,effect,ability]])=>GRADES.map((roman,i)=>[gradeType(root,i+1),{root,grade:i+1,stage:0,code:code+(i+1),name:name+" "+roman,color,damage:Math.round(damage*[1,1.8,3.1,5.1,8,13][i]),range:range+(root==="feather"?i*.14:0),interval,effect,abilities:ability.split(",").filter(Boolean)}]))));
+export const MATERIALS=Object.fromEntries(Object.entries(ROOTS).flatMap(([root,[name,code,color,damage,range,interval,effect,ability]])=>GRADES.map((roman,i)=>[gradeType(root,i+1),{root,grade:i+1,stage:0,code:code+(i+1),name:name+" "+roman,color,damage:Math.round(damage*[1,1.8,3.1,5.1,8,13][i]),range:range+(root==="feather"?i*.14:0),interval,effect,abilities:ability.split(",").filter(Boolean)}])));
 const slug=n=>n.toLowerCase().replaceAll("'","").replaceAll(" ","-");
 const decode=s=>/^[PVXTCWSF][1-6]$/.test(s)?gradeType(Object.keys(ROOTS).find(k=>ROOTS[k][1]===s[0]),Number(s[1])):slug(s);
 const rows=[
@@ -46,7 +46,7 @@ const known={...MATERIALS};
 export const RECIPES=rows.map(([name,input,root,ability,family],i)=>{
  const ingredients=input.split(",").map(decode),parents=ingredients.map(t=>known[t]),stage=i<16?1:i<32?2:i<44?3:4,abilities=ability.split(",").filter(Boolean);
  if(parents.some(p=>!p))throw Error("Unknown ingredient "+name);
- const interval=ROOTS[root][4]*(stage===4?.85:1),utility=abilities.filter(a=>["slow","freeze","stun","link","aura","erosion"].includes(a)).length;
+ const interval=ROOTS[root][5]*(stage===4?.85:1),utility=abilities.filter(a=>["slow","freeze","stun","link","aura","erosion"].includes(a)).length;
  const damage=Math.max(1,Math.round(parents.reduce((s,p)=>s+p.damage/p.interval,0)*interval*Math.max(.55,.92-.08*utility)));
  const effect=abilities.includes("chain")?"chain":abilities.includes("burn")?"ember":abilities.includes("corrosion")?"ink":abilities.includes("slow")?"slow":"dart";
  const r={id:slug(name),name,ingredients,a:ingredients[0],b:ingredients[1],root,stage,family,abilities,interval,damage,range:Math.min(5.4,Math.max(...parents.map(p=>p.range))+.15),effect,color:ROOTS[root][2],crafted:true,accent:parents[1].color};known[r.id]=r;return r;
@@ -254,7 +254,7 @@ export function keepElement(game, pieceId) {
   game.selectedPlaced=null;
   game.selectedTowers=[];
   game.route=calculateRoute(game);
-  game.message="Element kept. Combine two compatible defenders or Seal the Page.";
+  game.message="Element kept. Bind compatible defenders or Seal the Page.";
   return null;
 }
 export function canDemolish(game,x,z) {

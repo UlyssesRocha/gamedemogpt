@@ -7,7 +7,7 @@ function tex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorS
 function rand(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);}
 function flat(g,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);g.add(m);return m;}
 function label(g,text,x,z,color){
- const c=canvas(256),p=c.getContext("2d");p.beginPath();p.roundRect(5,87,246,82,16);p.fillStyle="#24212e";p.fill();p.strokeStyle=color;p.lineWidth=4;p.stroke();p.font="bold 32px Georgia";p.fillStyle="#fff9ec";p.textAlign="center";p.textBaseline="middle";p.fillText(text,128,128);
+ const c=canvas(256),p=c.getContext("2d");p.beginPath();p.roundRect(5,87,246,82,16);p.fillStyle="#24212e";p.fill();p.strokeStyle=color;p.lineWidth=4;p.stroke();p.font="bold 32px Georgia";for(let size=32;size>16&&p.measureText(text).width>222;){p.font="bold "+(--size)+"px Georgia";}p.fillStyle="#fff9ec";p.textAlign="center";p.textBaseline="middle";p.fillText(text,128,128);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),transparent:true,depthTest:false,depthWrite:false}));s.position.set(x,1.22,z);s.scale.set(1.8,1.8,1);s.renderOrder=5;g.add(s);return s;
 }
 function pool(g){
@@ -28,7 +28,7 @@ function pool(g){
 }
 function sheet(g){
  const n=256,c=canvas(n),p=c.getContext("2d"),t=tex(c),image=p.createImageData(n,n);
- // The Source Scroll: a layered manuscript, not a flat objective marker.
+ // The Ancient Scrolls: a layered manuscript, not a flat objective marker.
  // All geometry fits the existing 2x2 protected objective.
  const cx=-.5,cz=-.5,topY=.395,w=1.72,d=1.72;
  const stained=[],dark=new THREE.Color(0x39283e);
@@ -87,7 +87,7 @@ function sheet(g){
  const halo=flat(g,new THREE.RingGeometry(.30,.32,48),new THREE.MeshBasicMaterial({color:0xffda86,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}),cx,topY+.07,cz);halo.renderOrder=3;
  const sparkGeo=new THREE.OctahedronGeometry(.023),sparkMat=new THREE.MeshBasicMaterial({color:0xffe9ad,transparent:true,opacity:.72,depthWrite:false}),sparks=[];
  for(let i=0;i<6;i++)sparks.push(obj(sparkGeo,sparkMat,0,topY+.10,0));
- const badge=label(g,"SOURCE SCROLL",cx,cz,"#e6c37c");badge.position.y=1.46;
+ const badge=label(g,"ANCIENT SCROLLS",cx,cz,"#e6c37c");badge.position.y=1.46;
  let level=0,target=0,last=-Infinity;
  const field=new Float32Array(n*n),points=Array.from({length:20},(_,i)=>stainPoint(i+1));
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/(n-1),v=y/(n-1),px=15.5+(u-.5)*w,pz=15.5+(v-.5)*d;let score=Infinity;

@@ -1,6 +1,6 @@
 :root {
   color-scheme:dark; --gold:#e3c182; --ivory:#fae8c2; --ink:#17232f;
-  --glass:rgba(24,31,40,.90); --border:rgba(218,183,116,.50);
+  --glass:rgba(24,31,40,.83); --border:rgba(218,183,116,.50);
   --left:max(10px,env(safe-area-inset-left)); --right:max(10px,env(safe-area-inset-right));
   --top:max(8px,env(safe-area-inset-top)); --bottom:max(8px,env(safe-area-inset-bottom));
   font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -29,7 +29,7 @@ button:active:not(:disabled){filter:brightness(1.15)}
 .player b{font-size:12px}.player small{font-size:9px;color:#acb4b5}.player.active{border-color:#e0c18b;color:#ffe8b9}.player.active small{color:#a5e2bd}
 .hud-btn{width:44px;font-size:20px}
 .camera-controls{position:absolute;right:var(--right);top:47%;transform:translateY(-50%);display:grid;gap:6px}
-.camera-controls button{display:grid;place-content:center;justify-items:center;width:44px;height:44px;min-height:44px;border-radius:50%;font-size:25px;line-height:1;background:rgba(24,30,37,.91);box-shadow:0 3px 9px #1118}
+.camera-controls button{display:grid;place-content:center;justify-items:center;width:44px;height:44px;min-height:44px;border-radius:50%;font-size:25px;line-height:1;background:rgba(24,30,37,.84);box-shadow:0 3px 9px #1118}
 .camera-controls small{font-size:9px;font-weight:700;line-height:1}
 .action-dock{position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);display:flex;align-items:flex-end;justify-content:space-between;gap:9px;pointer-events:none}
 .action-dock>*{pointer-events:auto}
@@ -84,7 +84,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .action-dock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:8px}
 .inspector{
   justify-self:center;align-self:end;width:100%;max-width:420px;min-width:0;
-  padding:7px 10px 8px;background:rgba(25,29,34,.91);
+  padding:7px 10px 8px;background:rgba(25,29,34,.84);
   border:1px solid var(--border);border-radius:9px;box-shadow:0 3px 12px #0005;
   color:#eee0c4;pointer-events:none;min-height:64px;
 }
@@ -164,7 +164,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 
 /* Material-coloured sigils in the contextual HUD, matching the board models. */
 .inspector-top #inspectIcon{display:inline-grid;place-items:center;min-width:24px;height:24px;border:1px solid #b8a07966;border-radius:6px;background:#152431;font-size:19px;line-height:1}
-.inspector.expandable{background:linear-gradient(140deg,#28323aef,#18232bef);border-color:#b99b67}
+.inspector.expandable{background:linear-gradient(140deg,#28323ad9,#18232bd9);border-color:#b99b67}
 
 
 /* Consistent artwork and names across every tower reference. */
@@ -187,7 +187,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .recipe .tower-icon{width:27px;height:32px}
 .recipe .tower-name{font-size:10px}
 #codexDialog{width:min(650px,85vw)}
-.binding-legend{position:absolute;left:var(--left);top:131px;display:flex;flex-wrap:wrap;gap:6px;font-size:10px;background:#192632e8;border-radius:6px;padding:4px 6px;color:#e8e2d2;pointer-events:none}
+.binding-legend{position:absolute;left:var(--left);top:131px;display:flex;flex-wrap:wrap;gap:6px;font-size:10px;background:#192632d9;border-radius:6px;padding:4px 6px;color:#e8e2d2;pointer-events:none}
 .multi-key{color:#f47fe8;font-weight:700}
 @media(max-height:430px){.binding-legend{top:116px;font-size:9px}}
 
@@ -198,7 +198,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 #app[data-boss="true"] .stats{border-color:#efb958;box-shadow:0 0 9px #d99a493b}
 
 /* Small fixed north-up map, below player HUD and clear of camera controls. */
-.minimap{position:absolute;top:calc(var(--top) + 53px);right:var(--right);width:clamp(96px,26vh,178px);padding:4px;border:1px solid #b99962;border-radius:7px;background:#222b34eb;box-shadow:0 3px 12px #1116;pointer-events:none;user-select:none}
+.minimap{position:absolute;top:calc(var(--top) + 53px);right:var(--right);width:clamp(96px,26vh,178px);padding:4px;border:1px solid #b99962;border-radius:7px;background:#222b34d9;box-shadow:0 3px 12px #1116;pointer-events:none;user-select:none}
 .minimap-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10px;line-height:1.2;color:#efd7a4;margin:0 1px 4px;font-weight:700}
 .minimap canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:2px}
 #mapToggle[aria-pressed="false"]{border-color:#92877566}
@@ -277,7 +277,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 }
 
 /* The central combat HUD is an individual live roster and a bestiary dossier. */
-.inspector[data-combat-view]{pointer-events:auto;max-width:620px;padding:8px 10px;border-color:#c8a974aa;background:linear-gradient(145deg,#252933f5,#151b24f5);box-shadow:0 4px 20px #090d16a0}
+.inspector[data-combat-view]{pointer-events:auto;max-width:620px;padding:8px 10px;border-color:#c8a974aa;background:linear-gradient(145deg,#252933da,#151b24da);box-shadow:0 4px 20px #090d16a0}
 .inspector[data-combat-view]>.inspector-top,.inspector[data-combat-view]>#inspectDetail,.inspector[data-combat-view]>#inspectExtra,.inspector[data-combat-view]>#inspectGuide{display:none}
 .combat-hud{min-width:0;font-variant-numeric:tabular-nums}
 .combat-header{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:6px}
@@ -285,7 +285,7 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .combat-summary{font-size:10px;color:#c1c8cc;margin-left:auto;text-align:right}
 .combat-back{min-height:30px;padding:3px 7px;font-size:10px;white-space:nowrap;color:#edce91}
 .combat-roster{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 5px;scrollbar-width:thin;scrollbar-color:#b09160 #252b36;touch-action:pan-x;overscroll-behavior:contain}
-.combat-mob-card{display:flex;flex:0 0 46px;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:46px;min-height:54px;padding:3px;background:#0e1420;border:1px solid #a58d654f;border-radius:6px}
+.combat-mob-card{display:flex;flex:0 0 46px;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:46px;min-height:54px;padding:3px;background:#0e1420e8;border:1px solid #a58d654f;border-radius:6px}
 .combat-mob-card:hover,.combat-mob-card:focus-visible{border-color:var(--mob-accent);background:#2a3040}
 .combat-mob-card .mob-icon{width:38px;height:38px}
 .combat-bar{width:100%;height:5px;background:#080b12;border:1px solid #b3b7ac40;border-radius:3px;overflow:hidden}
@@ -301,13 +301,13 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .combat-form{font-size:10px;color:#c5b995;letter-spacing:.04em}
 .combat-lore{font:italic 12px/1.25 Georgia,serif;color:#dfd0b5}
 .combat-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.combat-metric{display:grid;align-content:start;gap:3px;background:#101824;border:1px solid #8f79503d;border-radius:5px;padding:5px;min-width:0}
+.combat-metric{display:grid;align-content:start;gap:3px;background:#101824e8;border:1px solid #8f79503d;border-radius:5px;padding:5px;min-width:0}
 .combat-metric small{color:#b8c4c9;font-size:9px}
 .combat-metric b{font-size:11px;overflow-wrap:anywhere}
 .combat-section{display:grid;gap:4px}
 .combat-section-title{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#dbbf8c}
 .combat-traits,.combat-effects{display:flex;flex-wrap:wrap;gap:4px}
-.combat-trait{display:grid;gap:2px;flex:1 1 115px;border:1px solid #9c8a604f;background:#1e2934;padding:4px 6px;border-radius:4px;color:#f0d6a8;font-size:10px;font-weight:650}
+.combat-trait{display:grid;gap:2px;flex:1 1 115px;border:1px solid #9c8a604f;background:#1e2934e8;padding:4px 6px;border-radius:4px;color:#f0d6a8;font-size:10px;font-weight:650}
 .combat-trait-description{color:#bac7c8;font-weight:400;font-size:9px;line-height:1.25}
 .combat-effect{border:1px solid currentColor;border-radius:4px;padding:3px 5px;font-size:10px}
 .combat-no-effects{color:#abb8be;font-size:10px}
@@ -340,3 +340,6 @@ h1,h2,p{margin:0}h2{font:600 23px Georgia,serif;margin-top:3px;color:#ffe3b1}
 .next-wave-stat .stat-value{gap:2px}
 .odds-section>small .stat-value+.stat-value{margin-left:9px}
 @media(max-height:450px) and (orientation:landscape){.stat-strip{gap:3px 6px}.tower-stat-strip{font-size:10px}}
+
+/* Keep the sacred objective name readable on narrow landscape screens. */
+#inspectTitle{min-width:0}#inspectTag{white-space:normal;overflow-wrap:anywhere}

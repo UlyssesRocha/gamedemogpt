@@ -1,4 +1,4 @@
-import { makeInkEndpoint } from "./corruption-art.js?v=43";
+import { makeInkEndpoint } from "./corruption-art.js?v=45";
 import * as THREE from "three";
 // Ground-level brass and wax landmarks: the number never disappears, even when dormant.
 const colors=[0x76bca0,0x82bca0,0x73b7cf,0xd4ae64,0xa38cc9,0xc67170,0xe0b66c];

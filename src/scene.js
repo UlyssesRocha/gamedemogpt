@@ -5,7 +5,8 @@ import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=26";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
-import { makeMob, animateMob } from "./mob-art.js?v=33";
+import { makeMob, animateMob } from "./mob-art.js?v=34";
+import { MobInkTrails } from "./mob-ink-trails.js?v=34";
 import { makeAtlasTower } from "./tower-art.js?v=17";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -75,6 +76,7 @@ export class AtlasScene {
 
     this.reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
     this.enemyObjects=group();this.scene.add(this.enemyObjects);this.enemyMap=new Map();
+    this.mobInk=new MobInkTrails(SIZE);this.scene.add(this.mobInk.mesh);
     this.mobRing=new THREE.Mesh(new THREE.RingGeometry(.35,.46,24),new THREE.MeshBasicMaterial({color:0xffdb87,side:THREE.DoubleSide}));
     this.mobRing.rotation.x=-Math.PI/2;this.mobRing.visible=false;this.scene.add(this.mobRing);
     this.fx=group();this.scene.add(this.fx);this.attacks=new AttackEffects(this.fx);
@@ -251,7 +253,7 @@ export class AtlasScene {
     }
   }
   attach(game) {
-    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();
+    this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();
     this.sealRoute=null;this.sealWave=null;for(const seal of this.markers.children)resetChapterSeal(seal);
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
     for(const marker of this.bindMarkerMap.values()){this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();}
@@ -389,6 +391,7 @@ export class AtlasScene {
     for(const e of this.game?.enemies??[]){
       const visual=this.enemyMap.get(e.id);if(visual)animateMob(visual,e,this.game.route,t,reduced);
     }
+    this.mobInk.update(this.game,t,reduced);
     this.attacks.animate(t,this.enemyMap,reduced);
     this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));

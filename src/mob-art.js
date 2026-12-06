@@ -102,7 +102,9 @@ export function animateMob(root,e,route,time,reduced=false){
   const t=time*.001+(e.id??0)*.71, s=still?0:Math.sin(t*(kind==="crawler"?14:kind==="wisp"?4:10));
   animateStatuses(root,e,time,reduced);
   body.position.y=kind==="wisp"?.09+s*.07:kind==="blot"?Math.abs(s)*.06:Math.abs(s)*.025;
-  body.scale.set(kind==="blot"?1-s*.07:1,kind==="blot"?1+s*.10:1,kind==="blot"?1-s*.07:1);
+  // Every ink creature has a soft, liquid pulse underneath its normal locomotion.
+  const squash=kind==="blot"?.085:kind==="boss"?.027:kind==="wisp"?.04:.032;
+  body.scale.set(1-s*squash,1+s*squash*1.3,1-s*squash);
   for(let j=0;j<root.userData.parts.length;j++){
     const p=root.userData.parts[j],v=still?0:Math.sin(t*12+j*1.5);
     p.o.position.set(p.x,p.y,p.z);p.o.rotation.set(p.rx,p.ry,p.rz);

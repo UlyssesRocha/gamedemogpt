@@ -2,17 +2,17 @@
 export const INK_DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]];
 export function inkCells(route){
   const cells=new Map();
-  for(const p of route??[]){
-    const k=p.x+","+p.z;
-    if(!cells.has(k))cells.set(k,{x:p.x,z:p.z,count:0,mask:0});
-    cells.get(k).count++;
-  }
-  for(let i=1;i<(route?.length??0);i++){
-    const a=route[i-1],b=route[i];
-    const d=INK_DIRECTIONS.findIndex(([dx,dz])=>a.x+dx===b.x&&a.z+dz===b.z);
-    if(d<0)continue;
-    cells.get(a.x+","+a.z).mask|=1<<d;
-    cells.get(b.x+","+b.z).mask|=1<<((d+2)%4);
+  for(let i=0;i<(route?.length??0);i++){
+    const p=route[i],k=p.x+","+p.z;
+    if(!cells.has(k))cells.set(k,{x:p.x,z:p.z,count:0,mask:0,visits:[]});
+    let mask=0;
+    for(const neighbor of [route[i-1],route[i+1]]){
+      if(!neighbor)continue;
+      const d=INK_DIRECTIONS.findIndex(([dx,dz])=>p.x+dx===neighbor.x&&p.z+dz===neighbor.z);
+      if(d>=0)mask|=1<<d;
+    }
+    const cell=cells.get(k);
+    cell.count++;cell.mask|=mask;cell.visits.push(mask);
   }
   return cells;
 }

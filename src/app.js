@@ -1,8 +1,7 @@
 import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=29";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=29";
-import { HEAT_COLORS, heatLabel } from "./heat-palette.js?v=25";
-import { AtlasMinimap } from "./minimap.js?v=29";
+import { AtlasScene } from "./scene.js?v=30";
+import { AtlasMinimap } from "./minimap.js?v=30";
 import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=29";
 
 const $=id=>document.getElementById(id);
@@ -337,17 +336,6 @@ const scene=new AtlasScene($("world"),handleTile,dt=>{
   minimapClock+=dt;if(minimapClock>=.08&&!$("minimap").hidden){minimapClock=0;updateMinimap();}
 });
 scene.attach(game);updateMinimap();
-$("heatLegend").replaceChildren(
-  makeNode("span","heat-title","Route"),
-  ...HEAT_COLORS.map((color,index)=>{
-    const chip=makeNode("span","heat-chip");
-    const swatch=makeNode("i","");
-    swatch.style.backgroundColor=color;swatch.setAttribute("aria-hidden","true");
-    chip.append(swatch,document.createTextNode(heatLabel(index)));
-    chip.setAttribute("aria-label",index===HEAT_COLORS.length-1?"10 or more passages":(index+1)+" passages");
-    return chip;
-  })
-);
 $("recipes").replaceChildren(...RECIPES.map(r=>{
   const div=document.createElement("div");div.className="recipe";
   div.append(equation(r.a,r.b,r.id,r.stage===4?"Legendary":"Stage "+r.stage),makeNode("small","",effects[r.effect]+" · "+towerDetail(r)));
@@ -429,8 +417,8 @@ $("mapToggle").onclick=()=>{
   if(visible)updateMinimap();
 };
 $("path").onclick=()=>{
-  scene.showPath=!scene.showPath;scene.updateRoute();$("heatLegend").hidden=!scene.showPath;
-  $("path").querySelector("small").textContent="Heat "+(scene.showPath?"on":"off");
+  scene.showPath=!scene.showPath;scene.updateRoute();
+  $("path").querySelector("small").textContent="Ink "+(scene.showPath?"on":"off");
   $("path").setAttribute("aria-pressed",String(scene.showPath));
 };
 function renderProgression(){

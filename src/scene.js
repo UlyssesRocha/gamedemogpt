@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { makeInkRoute } from "./ink-art.js?v=26";
+import { makeInkRoute } from "./ink-art.js?v=30";
 import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=26";

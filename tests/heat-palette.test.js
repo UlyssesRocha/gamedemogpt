@@ -1,16 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {HEAT_COLORS,heatColor,heatLabel} from "../src/heat-palette.js";
-test("each heat count from one to ten has a unique fixed color",()=>{
-  assert.equal(HEAT_COLORS.length,10);
-  assert.equal(new Set(HEAT_COLORS).size,10);
-  for(let i=1;i<=10;i++){
-    assert.equal(heatColor(i),HEAT_COLORS[i-1]);
-    assert.match(heatColor(i),/^#[0-9a-f]{6}$/i);
-    assert.equal(heatLabel(i-1),i===10?"10+":String(i));
+import {INK_COLOR,INK_LAYERS,INK_PASS_ALPHA,inkOpacity} from "../src/heat-palette.js";
+test("one charcoal pigment builds opacity by source-over compositing",()=>{
+  assert.match(INK_COLOR,/^#[0-9a-f]{6}$/i);
+  assert.ok(INK_PASS_ALPHA>.18&&INK_PASS_ALPHA<.25);
+  assert.equal(inkOpacity(1),INK_PASS_ALPHA);
+  let expected=0;
+  for(let n=1;n<=20;n++){
+    for(const [,alpha] of INK_LAYERS)expected=alpha+expected*(1-alpha);
+    assert.ok(Math.abs(inkOpacity(n)-expected)<1e-12);
+    assert.ok(inkOpacity(n)>inkOpacity(n-1));
+    assert.ok(inkOpacity(n)<1);
   }
 });
-test("no heat for zero and all counts beyond ten use the final color",()=>{
-  for(const n of [0,-1,NaN,Infinity])assert.equal(heatColor(n),null);
-  for(const n of [10,11,15,100])assert.equal(heatColor(n),HEAT_COLORS[9]);
+test("invalid and unvisited counts have no pigment",()=>{
+  for(const n of [0,-1,NaN,Infinity])assert.equal(inkOpacity(n),0);
 });

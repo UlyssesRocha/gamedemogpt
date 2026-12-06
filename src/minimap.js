@@ -1,5 +1,5 @@
 import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=29";
-import { heatColor } from "./heat-palette.js?v=25";
+import { INK_COLOR, inkOpacity } from "./heat-palette.js?v=30";
 import { towerIdentity } from "./tower-identity.js?v=17";
 
 const CELL=16, PIXELS=SIZE*CELL;
@@ -62,15 +62,18 @@ export class AtlasMinimap{
     ctx.fillStyle="#d8c198";ctx.fillRect(0,0,PIXELS,PIXELS);
     for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++)
       square(ctx,x,z,.5,(x+z)%2?"#f0dfb7":"#e5d0a5");
+    ctx.save();
     for(const [key,count] of state.counts){
       const [x,z]=key.split(",").map(Number);
-      square(ctx,x,z,1,heatColor(count));
+      ctx.globalAlpha=inkOpacity(count);
+      square(ctx,x,z,1,INK_COLOR);
     }
-    // Continuous route under landmarks; heat fills still communicate pass count.
+    ctx.restore();
+    // A subtle charcoal guide connects the density tiles under landmarks.
     if(state.route.length){
       ctx.beginPath();
       state.route.forEach((p,i)=>i?ctx.lineTo(centre(p.x),centre(p.z)):ctx.moveTo(centre(p.x),centre(p.z)));
-      ctx.lineJoin="round";ctx.lineCap="round";ctx.lineWidth=1.6;ctx.strokeStyle="#493249b0";ctx.stroke();
+      ctx.lineJoin="round";ctx.lineCap="round";ctx.lineWidth=1.6;ctx.strokeStyle=INK_COLOR;ctx.globalAlpha=.12;ctx.stroke();ctx.globalAlpha=1;
     }
     for(const p of state.walls)square(ctx,p.x,p.z,.65,"#765d42");
     for(const p of [...state.towers,...state.placements]){

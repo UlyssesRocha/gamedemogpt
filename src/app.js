@@ -256,6 +256,16 @@ function renderInspector(){
   else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
 }
 let shownPreview=null;
+// Keep the toggle state when the upcoming roster changes.
+const nextWavePanel=$("nextWave");
+nextWavePanel.addEventListener("click",()=>{
+  const expanded=nextWavePanel.getAttribute("aria-expanded")==="true";
+  nextWavePanel.setAttribute("aria-expanded",String(!expanded));
+  nextWavePanel.title=expanded?"Click to expand":"Click to collapse";
+});
+nextWavePanel.addEventListener("keydown",event=>{
+  if(event.key==="Enter"||event.key===" ")event.stopPropagation();
+});
 function renderWavePreview(){
   const panel=$("nextWave");
   panel.hidden=game.phase==="gameover";
@@ -267,8 +277,11 @@ function renderWavePreview(){
   panel.dataset.boss=String(boss);
   $("nextWaveNumber").textContent="Chapter "+String(plan.wave).padStart(2,"0");
   $("nextWaveCount").textContent=plan.roster.length+(boss?" boss":" mob")+(plan.roster.length===1?"":"s");
-  $("nextWaveRows").replaceChildren(...summarizeWave(plan).map(mob=>{
-    const row=makeNode("div","next-wave-row");
+  const roster=summarizeWave(plan);
+  panel.setAttribute("aria-label","Next wave, chapter "+plan.wave+(boss?", boss round":"")+". "+roster.map(mob=>mob.count+" × "+mob.name+", "+mob.category+", "+mob.hp+" HP each").join("; ")+". Toggle wave details.");
+  $("nextWaveRows").replaceChildren(...roster.map(mob=>{
+    const row=makeNode("span","next-wave-row");
+    row.title=mob.name+" · "+mob.category+" · "+mob.hp.toLocaleString()+" HP · ×"+mob.count;
     const name=makeNode("span","next-wave-name",mob.name);
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
     const detail=makeNode("small","",mob.category+" · "+mob.hp.toLocaleString()+" HP");

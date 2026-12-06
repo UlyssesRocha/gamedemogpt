@@ -147,3 +147,10 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 - The battlefield is now a continuous, original illustrated parchment map over a floating open book. Decorative rivers, trees, mountains and repairs do not affect placement or movement. The 17×17 grid, coordinates, five seals, route heatmap and all rules are unchanged. The grid fades during combat.
 - Cardinally adjacent walls connect automatically as low layered paper barricades, with twelve deterministic scrap variants and pasted joints. Demolition recalculates neighbouring connections. Diagonal walls remain separate.
 - Added pure wall-connectivity tests for all sixteen shapes, demolition and stable paper variants. No external artwork or additional dependencies required. This is the first procedural art pass; final illustrated assets and device visual validation remain follow-up work.
+
+
+## Prototype v0.19 — portal landmarks and clearer maze geometry
+
+- Entry is a violet ink portal and exit is a gold portal, both labelled and readable in all camera orientations. Numbered seal progression stays unchanged.
+- Diagonally touching isolated wall pairs meet at a grid vertex and share a small decorative pasted strap. Four-directional mob routing and cell occupancy are unchanged.
+- World-space ink grid strips and subtle alternating tile tint improve mobile placement readability. Grid contrast remains visible in combat; picking now intersects the actual map surface.

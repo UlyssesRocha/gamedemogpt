@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { WALL_DIRECTIONS, wallMask, wallOutline, wallStyle } from "./wall-layout.js?v=18";
+import { WALL_DIRECTIONS, WALL_CORNERS, wallMask, wallCornerMask, wallOutline, wallStyle } from "./wall-layout.js?v=19";
 
 // Paper fragments share textures; per-wall geometries/materials are disposed
 // by AtlasScene when the maze changes. Textures remain cached for the session.
@@ -38,18 +38,28 @@ function paperBody(outline,depth,mat,y){
 }
 function mat(color,extra={}){return new THREE.MeshStandardMaterial({color,roughness:.94,...extra});}
 export function makeParchmentWall(walls,x,z){
-  const g=new THREE.Group(),mask=wallMask(walls,x,z),style=wallStyle(x,z),outline=wallOutline(mask);
+  const g=new THREE.Group(),mask=wallMask(walls,x,z),corners=wallCornerMask(walls,x,z),style=wallStyle(x,z),outline=wallOutline(mask,.36,corners);
   const tex=texture(style),paper=mat(0xffffff,{map:tex}),edge=mat(0xf0dbb4,{map:tex}),glue=mat(0xf1dbab);
   // Broad folded-paper barricade, with a dark laminated foot and a lighter cap.
   g.add(paperBody(outline,.045,mat(0xa68a60),0));
   g.add(paperBody(outline,.29,[paper,edge],.045));
   g.add(paperBody(outline,.025,mat(0xf2dfb8,{map:tex}),.335));
-  // Small pasted seam on the inside of each join. Only cardinal neighbours
-  // connect, so diagonal contacts never accidentally bridge a walkable cell.
+  // Pasted strips mark the shared edges of cardinal neighbours.
   WALL_DIRECTIONS.forEach(([dx,dz],i)=>{
     if(!(mask&(1<<i)))return;
     const patch=new THREE.Mesh(new THREE.BoxGeometry(dx?.09:.52,.013,dz?.09:.52),glue);
     patch.position.set(dx*.44,.369,dz*.44);g.add(patch);
+  });
+  // Each isolated diagonal pair gets one thin shared paper strap. Its tiny
+  // cosmetic overhang is not a solid obstacle or a selection target.
+  WALL_CORNERS.forEach(([dx,dz],i)=>{
+    if(dx<0||!(corners&(1<<i)))return;
+    const seam=new THREE.Mesh(new THREE.BoxGeometry(.30,.018,.13),mat(0xead5a4));
+    seam.rotation.y=-Math.atan2(dz,dx);seam.position.set(dx*.5,.373,dz*.5);
+    seam.raycast=()=>{};g.add(seam);
+    const fold=new THREE.Mesh(new THREE.BoxGeometry(.24,.007,.016),mat(0xa88657));
+    fold.position.copy(seam.position);fold.position.y+=.012;fold.rotation.y=seam.rotation.y;
+    fold.raycast=()=>{};g.add(fold);
   });
   // Folded ridge and a small paper repair, within the logical tile footprint.
   const ridge=new THREE.Mesh(new THREE.BoxGeometry(.48,.017,.055),mat(0xd2b486));
@@ -58,5 +68,5 @@ export function makeParchmentWall(walls,x,z){
     const patch=new THREE.Mesh(new THREE.BoxGeometry(.20,.018,.23),mat(style===7?0xb98c78:0x9aa1a7));
     patch.position.set(.12,.374,-.10);patch.rotation.y=.12;g.add(patch);
   }
-  g.userData.wallMask=mask;return g;
+  g.userData.wallMask=mask;g.userData.wallCornerMask=corners;return g;
 }

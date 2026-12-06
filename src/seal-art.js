@@ -19,7 +19,69 @@ function label(index){
   ctx.fillStyle="#fff1d0";ctx.fillText(romans[index],96,100);
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
+// The outer-edge landmarks are portals, not numbered chapter seals.
+// Their colors and camera-facing text stay visible even when dormant.
+function endpointLabel(isExit){
+  const c=document.createElement("canvas");c.width=256;c.height=96;
+  const g=c.getContext("2d");
+  g.beginPath();g.roundRect(7,9,242,78,14);g.fillStyle=isExit?"#3b291c":"#272037";g.fill();
+  g.strokeStyle=isExit?"#e7bd70":"#a7bde9";g.lineWidth=5;g.stroke();
+  g.textAlign="center";g.textBaseline="middle";g.font="bold 38px Georgia";
+  g.fillStyle="#fff2d2";g.fillText(isExit?"EXIT":"ENTRY",128,48);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function portalTexture(isExit){
+  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
+  const fill=g.createRadialGradient(128,128,5,128,128,125);
+  fill.addColorStop(0,isExit?"#fff6c5":"#101121");
+  fill.addColorStop(.46,isExit?"#ebc780":"#37254e");
+  fill.addColorStop(.82,isExit?"#c78332":"#68548f");
+  fill.addColorStop(1,isExit?"#ffe3a0":"#bbafe3");
+  g.fillStyle=fill;g.fillRect(0,0,256,256);
+  for(let i=0;i<5;i++){
+    g.beginPath();for(let j=0;j<=100;j++){
+      const a=j/100*Math.PI*2.4+i*Math.PI*2/5,r=6+j*1.12;
+      const x=128+Math.cos(a)*r,y=128+Math.sin(a)*r;
+      if(j===0)g.moveTo(x,y);else g.lineTo(x,y);
+    }
+    g.strokeStyle=isExit?"rgba(255,251,213,.72)":"rgba(202,186,246,.64)";
+    g.lineWidth=2.4;g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeEndpoint(isExit){
+  const g=new THREE.Group(),accent=isExit?0xefb750:0x8d83cc;
+  const stone=isExit?0xa57a43:0x655780, trim=isExit?0xe6c083:0xc3b3dd;
+  const base=disc(g,.45,.48,.075,.087,0x574637);
+  disc(g,.40,.44,.05,.145,stone);
+  annulus(g,.34,.44,.174,accent,.85);
+  // A standing arch centered toward the outer edge, parallel to the z-axis.
+  const arch=new THREE.Group();arch.position.set(isExit?.28:-.28,.53,0);arch.rotation.y=Math.PI/2;g.add(arch);
+  const backing=new THREE.Mesh(new THREE.TorusGeometry(.32,.078,6,24),new THREE.MeshStandardMaterial({color:stone,roughness:.7}));
+  arch.add(backing);
+  const border=new THREE.Mesh(new THREE.TorusGeometry(.32,.027,6,32),new THREE.MeshStandardMaterial({color:trim,metalness:.3,roughness:.54}));
+  border.position.z=.056;arch.add(border);
+  const rear=border.clone();rear.material=border.material.clone();rear.position.z=-.056;arch.add(rear);
+  const aperture=new THREE.Mesh(new THREE.CircleGeometry(.293,40),new THREE.MeshBasicMaterial({map:portalTexture(isExit),side:THREE.DoubleSide}));
+  arch.add(aperture);
+  const aura=new THREE.Mesh(new THREE.TorusGeometry(.37,.018,6,32),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.8,depthWrite:false}));
+  arch.add(aura);
+  for(const side of [-1,1]){
+    const pillar=new THREE.Mesh(new THREE.BoxGeometry(.12,.32,.13),new THREE.MeshStandardMaterial({color:stone,roughness:.8}));
+    pillar.position.set(side*.25,-.26,0);arch.add(pillar);
+    const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.074),new THREE.MeshStandardMaterial({color:trim,roughness:.6}));
+    cap.position.set(side*.25,-.08,0);arch.add(cap);
+  }
+  // Board-space arrow: the start points into the board, exit points out.
+  const arrow=new THREE.Shape();arrow.moveTo(-.15,-.075);arrow.lineTo(.02,-.075);arrow.lineTo(.02,-.14);arrow.lineTo(.18,0);arrow.lineTo(.02,.14);arrow.lineTo(.02,.075);arrow.lineTo(-.15,.075);arrow.closePath();
+  const arrowMesh=new THREE.Mesh(new THREE.ShapeGeometry(arrow),new THREE.MeshBasicMaterial({color:trim,side:THREE.DoubleSide}));
+  arrowMesh.rotation.x=-Math.PI/2;arrowMesh.position.set(isExit?-.12:.12,.181,0);g.add(arrowMesh);
+  const badge=new THREE.Sprite(new THREE.SpriteMaterial({map:endpointLabel(isExit),depthTest:false,depthWrite:false,transparent:true}));
+  badge.position.y=1.07;badge.scale.set(1.02,.38,1);badge.renderOrder=4;g.add(badge);
+  g.userData.endpoint={aperture,aura,isExit};return g;
+}
 export function makeChapterSeal(index){
+  if(index===0||index===6)return makeEndpoint(index===6);
   const g=new THREE.Group(),color=colors[index];
   disc(g,.465,.49,.075,.087,0x675641);
   const brass=disc(g,.445,.465,.055,.15,0xa48b60,.24);
@@ -41,9 +103,18 @@ export function makeChapterSeal(index){
   return g;
 }
 export function resetChapterSeal(g){
+  const endpoint=g.userData.endpoint;
+  if(endpoint){endpoint.aperture.rotation.z=0;endpoint.aura.material.opacity=.8;return;}
   const s=g.userData.seal;s.state="dormant";s.reachedAt=-Infinity;
 }
 export function animateChapterSeal(g,state,now,reduced=false){
+  const endpoint=g.userData.endpoint;
+  if(endpoint){
+    const pulse=reduced?.5:(Math.sin(now*.003)+1)*.5;
+    endpoint.aperture.rotation.z=reduced?0:now*.00045*(endpoint.isExit?1:-1);
+    endpoint.aura.material.opacity=state==="focus"?.7+.3*pulse:.55+.25*pulse;
+    return;
+  }
   const s=g.userData.seal;
   if(s.state!==state){if(state==="reached"&&s.state!=="reached")s.reachedAt=now;s.state=state;}
   const focus=state==="focus",reached=state==="reached",pulse=reduced?.5:(Math.sin(now*.004)+1)*.5;

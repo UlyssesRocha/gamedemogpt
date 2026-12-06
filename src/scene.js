@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=18";
-import { makeParchmentWall } from "./wall-art.js?v=18";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=17";
+import { makeFloatingAtlas, makeAtlasSky } from "./atlas-art.js?v=19";
+import { makeParchmentWall } from "./wall-art.js?v=19";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=19";
 import { towerIdentity } from "./tower-identity.js?v=17";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=17";
 import { makeMob, animateMob } from "./mob-art.js?v=17";
@@ -83,7 +83,7 @@ export class AtlasScene {
     this.hover=null;this.placementPreview=null;this.previewObjects=group();this.scene.add(this.previewObjects);
     this.hoverBox=box(.98,.035,.98,0x50e1bc);
     this.hoverBox.material.transparent=true;this.hoverBox.material.opacity=.52;this.hoverBox.position.y=.12;this.hoverBox.visible=false;this.scene.add(this.hoverBox);
-    this.raycaster=new THREE.Raycaster();this.rayPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+    this.raycaster=new THREE.Raycaster();this.rayPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.05);
     // A gesture is a tap only if exactly one pointer participated and never dragged.
     this.activePointers=new Map();this.tapCandidate=null;
     canvas.addEventListener("pointerdown",e=>{
@@ -258,7 +258,8 @@ export class AtlasScene {
   }
   update(game) {
     this.game=game;this.syncBindMarkers(game);
-    this.atlas.grid.material.opacity=game.phase==="combat"?.15:.40;
+    this.atlas.grid.material.opacity=game.phase==="combat"?.42:.72;
+    this.atlas.tileTint.material.opacity=game.phase==="combat"?.035:.075;
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();

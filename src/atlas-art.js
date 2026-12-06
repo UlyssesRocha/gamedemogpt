@@ -141,13 +141,25 @@ export function makeFloatingAtlas(size=17){
   cuboid(root,size+.13,.16,size+.13,0,-.032,0,backing);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(size,size),material(0xffffff,{map:mapTexture()}));
   top.rotation.x=-Math.PI/2;top.position.y=.05;root.add(top);
-  // A single draw call for the interactive grid, above the map and below heat.
-  const points=[];
-  for(let i=0;i<=size;i++){
-    const a=i-half;points.push(new THREE.Vector3(a,.055,-half),new THREE.Vector3(a,.055,half),new THREE.Vector3(-half,.055,a),new THREE.Vector3(half,.055,a));
+  // Thin world-space ink strips are more readable than one-pixel WebGL
+  // lines on high-density mobile screens, but preserve the continuous map.
+  const vertices=[];
+  function quad(out,x0,z0,x1,z1,y){
+    out.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0);
   }
-  const grid=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x796245,transparent:true,opacity:.40,depthWrite:false}));
-  root.add(grid);return {root,grid};
+  for(let i=0;i<=size;i++){
+    const a=i-half,w=i===0||i===size?.039:.026;
+    quad(vertices,a-w/2,-half,a+w/2,half,.059);
+    quad(vertices,-half,a-w/2,half,a+w/2,.060);
+  }
+  const gridGeometry=new THREE.BufferGeometry();gridGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  const grid=new THREE.Mesh(gridGeometry,new THREE.MeshBasicMaterial({color:0x6d5031,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));
+  const tintVertices=[];
+  for(let x=0;x<size;x++)for(let z=0;z<size;z++)if((x+z)%2===0)quad(tintVertices,x-half+.026,z-half+.026,x-half+.974,z-half+.974,.053);
+  const tintGeometry=new THREE.BufferGeometry();tintGeometry.setAttribute("position",new THREE.Float32BufferAttribute(tintVertices,3));
+  const tileTint=new THREE.Mesh(tintGeometry,new THREE.MeshBasicMaterial({color:0x977c54,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide}));
+  tileTint.renderOrder=0;grid.renderOrder=1;root.add(tileTint,grid);
+  return {root,grid,tileTint};
 }
 export function makeAtlasSky(){
   const c=canvas(512,512),g=c.getContext("2d"),r=random(519);

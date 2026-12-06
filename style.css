@@ -434,3 +434,6 @@ html,body{background:#24150e}
 .mob-icon .mob-portrait-picture{position:absolute;inset:0;display:block;overflow:hidden;border-radius:inherit;pointer-events:none}
 .mob-icon .mob-portrait-image{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 46%;opacity:0}
 .mob-icon .mob-portrait-image[data-ready="true"]{opacity:1}
+
+/* Three-input crafting equations: all four cards stay on a single readable row. */
+.guide-chain.triple{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr);gap:4px}.guide-chain.triple .guide-ingredient,.guide-chain.triple .guide-result{min-width:0;padding-inline:3px}.guide-chain.triple .tower-name{overflow-wrap:anywhere}.guide-chain.triple .guide-operator{align-self:center}.recipe .guide-chain.triple{gap:2px}

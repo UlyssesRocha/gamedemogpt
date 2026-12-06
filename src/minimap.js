@@ -1,5 +1,5 @@
 import {corruptionFraction,corruptionAt} from "./corruption-rules.js?v=41";
-import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=atlas100";
+import { SIZE, STOPS, portalCells, routePassCounts, checkpointStates } from "./logic.js?v=atlas-trio";
 import { INK_COLOR, inkOpacity } from "./heat-palette.js?v=30";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 

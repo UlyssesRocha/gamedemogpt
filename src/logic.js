@@ -29,23 +29,23 @@ export const MATERIALS=Object.fromEntries(Object.entries(ROOTS).flatMap(([root,[
 const slug=n=>n.toLowerCase().replaceAll("'","").replaceAll(" ","-");
 const decode=s=>/^[PVXTCWSF][1-6]$/.test(s)?gradeType(Object.keys(ROOTS).find(k=>ROOTS[k][1]===s[0]),Number(s[1])):slug(s);
 const rows=[
-["Glass Prism","C1,S1","coal","beam","crystal"],["Steam Geyser","C1,W1","water","splash,slow","font"],["Paper Lantern","C1,P1","coal","burn","lantern"],["Phoenix Fold","C2,F2","feather","burn","phoenix"],
-["Venom Tide","V1,W1","poison","corrosion,slow","tide"],["Venom Quill","V1,F1","poison","corrosion","quill"],["Viper Web","V1,T1","thread","corrosion,link","web"],["Cursed Seal","V2,X1","wax","corrosion,stun","seal"],
-["Sandstorm","S1,F1","sand","erosion,splash","hourglass"],["Crane Fold","P1,F1","feather","","bird"],["Seal Press","P1,X1","wax","stun","seal"],["Living Manuscript","P2,T1","paper","link","book"],
-["Clay Sentinel","W1,S1","sand","splash","guardian"],["Wind Kite","F1,T1","feather","","kite"],["Frost Quill","W2,F2","water","freeze","frost"],["Toxic Furnace","C2,V2","coal","burn,corrosion","furnace"],
-["Sevenfold Prism","Glass Prism,S3,P2","coal","beam,chain","crystal"],["Pressure Font","Steam Geyser,W3","water","splash,slow","font"],["Beacon Lantern","Paper Lantern,X2,C3","coal","burn,splash","lantern"],["Solar Phoenix","Phoenix Fold,C3","feather","burn,splash","phoenix"],
-["Venom Delta","Venom Tide,V3,S2","poison","corrosion,splash","tide"],["Plague Quill","Venom Quill,F3","poison","corrosion,chain","quill"],["Serpent Loom","Viper Web,T3,X2","thread","corrosion,link,stun","web"],["Hex Press","Cursed Seal,P3","wax","corrosion,stun,erosion","seal"],
-["Dune Tempest","Sandstorm,S3,F2","sand","erosion,splash","hourglass"],["Whisper Crane","Crane Fold,F3,P2","feather","","bird"],["Bastion Crest","Seal Press,X3","wax","stun","seal"],["Glyph Loom","Living Manuscript,T3,P2","paper","link,aura","book"],
-["Terracotta Guardian","Clay Sentinel,C3","sand","splash","guardian"],["Gale Kite","Wind Kite,F3,T2","feather","chain","kite"],["Winter Quill","Frost Quill,W3","water","freeze,splash","frost"],["Miasma Furnace","Toxic Furnace,V3,C2","coal","burn,corrosion,splash","furnace"],
-["Dawn Archive","Sevenfold Prism,Beacon Lantern","coal","beam,burn,chain","crystal"],["Sunwing Guardian","Solar Phoenix,Gale Kite","feather","burn,chain","phoenix"],["Drowned Manuscript","Venom Delta,Glyph Loom","paper","corrosion,link,aura","book"],["Widow's Scripture","Plague Quill,Serpent Loom","poison","corrosion,chain,link,stun","web"],
-["Royal Bulwark","Bastion Crest,Terracotta Guardian","wax","stun,splash","guardian"],["Whiteout","Winter Quill,Dune Tempest","water","freeze,erosion,splash","frost"],["Storm Loom","Gale Kite,Serpent Loom","thread","chain,link","web"],["Black Testament","Hex Press,Miasma Furnace","poison","corrosion,burn,erosion","furnace"],
-["Thousand-Wing Guardian","Whisper Crane,Sevenfold Prism","feather","beam,chain","bird"],["Sands of Eternity","Dune Tempest,Pressure Font","sand","slow,erosion,splash","hourglass"],["Living Tapestry","Glyph Loom,Bastion Crest","paper","link,aura,stun","book"],["Caldera Engine","Pressure Font,Miasma Furnace","coal","burn,corrosion,splash","font"],
+["Glass Prism","C1,S1,W1","coal","beam","crystal"],["Steam Geyser","C1,W1,X1","water","splash,slow","font"],["Paper Lantern","C1,P1,X1","coal","burn","lantern"],["Phoenix Fold","C2,F2,P1","feather","burn","phoenix"],
+["Venom Tide","V1,W1,S1","poison","corrosion,slow","tide"],["Venom Quill","V1,F1,P1","poison","corrosion","quill"],["Viper Web","V1,T1,F1","thread","corrosion,link","web"],["Cursed Seal","V2,X1,P1","wax","corrosion,stun","seal"],
+["Sandstorm","S1,F1,T1","sand","erosion,splash","hourglass"],["Crane Fold","P1,F1,T1","feather","","bird"],["Seal Press","P1,X1,S1","wax","stun","seal"],["Living Manuscript","P2,T1,X1","paper","link","book"],
+["Clay Sentinel","W1,S1,P1","sand","splash","guardian"],["Wind Kite","F1,T1,W1","feather","","kite"],["Frost Quill","W2,F2,S1","water","freeze","frost"],["Toxic Furnace","C2,V2,X1","coal","burn,corrosion","furnace"],
+["Sevenfold Prism","Glass Prism,S3,P2","coal","beam,chain","crystal"],["Pressure Font","Steam Geyser,W3,C2","water","splash,slow","font"],["Beacon Lantern","Paper Lantern,X2,C3","coal","burn,splash","lantern"],["Solar Phoenix","Phoenix Fold,C3,F3","feather","burn,splash","phoenix"],
+["Venom Delta","Venom Tide,V3,S2","poison","corrosion,splash","tide"],["Plague Quill","Venom Quill,F3,V2","poison","corrosion,chain","quill"],["Serpent Loom","Viper Web,T3,X2","thread","corrosion,link,stun","web"],["Hex Press","Cursed Seal,P3,X2","wax","corrosion,stun,erosion","seal"],
+["Dune Tempest","Sandstorm,S3,F2","sand","erosion,splash","hourglass"],["Whisper Crane","Crane Fold,F3,P2","feather","","bird"],["Bastion Crest","Seal Press,X3,P2","wax","stun","seal"],["Glyph Loom","Living Manuscript,T3,P2","paper","link,aura","book"],
+["Terracotta Guardian","Clay Sentinel,C3,S3","sand","splash","guardian"],["Gale Kite","Wind Kite,F3,T2","feather","chain","kite"],["Winter Quill","Frost Quill,W3,F3","water","freeze,splash","frost"],["Miasma Furnace","Toxic Furnace,V3,C2","coal","burn,corrosion,splash","furnace"],
+["Dawn Archive","Sevenfold Prism,Beacon Lantern,P3","coal","beam,burn,chain","crystal"],["Sunwing Guardian","Solar Phoenix,Gale Kite,F3","feather","burn,chain","phoenix"],["Drowned Manuscript","Venom Delta,Glyph Loom,W3","paper","corrosion,link,aura","book"],["Widow's Scripture","Plague Quill,Serpent Loom,T3","poison","corrosion,chain,link,stun","web"],
+["Royal Bulwark","Bastion Crest,Terracotta Guardian,X3","wax","stun,splash","guardian"],["Whiteout","Winter Quill,Dune Tempest,W3","water","freeze,erosion,splash","frost"],["Storm Loom","Gale Kite,Serpent Loom,F3","thread","chain,link","web"],["Black Testament","Hex Press,Miasma Furnace,V3","poison","corrosion,burn,erosion","furnace"],
+["Thousand-Wing Guardian","Whisper Crane,Sevenfold Prism,F3","feather","beam,chain","bird"],["Sands of Eternity","Dune Tempest,Pressure Font,S3","sand","slow,erosion,splash","hourglass"],["Living Tapestry","Glyph Loom,Bastion Crest,T3","paper","link,aura,stun","book"],["Caldera Engine","Pressure Font,Miasma Furnace,C3","coal","burn,corrosion,splash","font"],
 ["Eternal Codex","Living Tapestry,Drowned Manuscript,P6","paper","link,aura,chain","book"],["Venom Testament","Black Testament,Widow's Scripture,V6","poison","corrosion,chain,splash","furnace"],["Keeper's Atlas","Royal Bulwark,X6,T5","wax","stun,erosion,splash","guardian"],["Storm of Leaves","Sunwing Guardian,Storm Loom,T6","thread","link,chain,burn","web"],
 ["Solar Palimpsest","Dawn Archive,Caldera Engine,C6","coal","beam,burn,splash","crystal"],["Frozen Meridian","Whiteout,W6,F5","water","freeze,slow,splash","frost"],["Chronicle of Dust","Sands of Eternity,S6,W5","sand","erosion,slow,splash","hourglass"],["Skybound Scribe","Thousand-Wing Guardian,F6,P5","feather","beam,chain","bird"]];
 const known={...MATERIALS};
 export const RECIPES=rows.map(([name,input,root,ability,family],i)=>{
  const ingredients=input.split(",").map(decode),parents=ingredients.map(t=>known[t]),stage=i<16?1:i<32?2:i<44?3:4,abilities=ability.split(",").filter(Boolean);
- if(parents.some(p=>!p))throw Error("Unknown ingredient "+name);
+ if(ingredients.length!==3||parents.some(p=>!p))throw Error("Invalid three-piece recipe "+name);
  const interval=ROOTS[root][5]*(stage===4?.85:1),utility=abilities.filter(a=>["slow","freeze","stun","link","aura","erosion"].includes(a)).length;
  const damage=Math.max(1,Math.round(parents.reduce((s,p)=>s+p.damage/p.interval,0)*interval*Math.max(.55,.92-.08*utility)));
  const effect=abilities.includes("chain")?"chain":abilities.includes("burn")?"ember":abilities.includes("corrosion")?"ink":abilities.includes("slow")?"slow":"dart";
@@ -283,10 +283,32 @@ function match(recipe,pool,required=[]){const remaining=[...recipe.ingredients],
  for(const t of required){const i=remaining.indexOf(t.type);if(i<0||used.some(x=>x.id===t.id))return null;remaining.splice(i,1);used.push(t);}
  for(const type of remaining){const t=pool.find(x=>x.type===type&&!used.some(y=>y.id===x.id));if(!t)return null;used.push(t);}return used;}
 export function findRecipe(...types){return ALL_BINDINGS.find(r=>r.ingredients.length===types.length&&r.ingredients.slice().sort().join("|")===types.slice().sort().join("|"))??null;}
-export function bindingOptions(game,sourceId){const pool=bindingPool(game),source=pool.find(t=>t.id===sourceId);if(!source)return [];
- return ALL_BINDINGS.filter(r=>r.ingredients.includes(source.type)).flatMap(recipe=>{const options=pool.filter(t=>t.id!==sourceId).flatMap(partner=>{const pieces=match(recipe,pool,[source,partner]);return pieces?[{source,partner,recipe,pieces}]:[]});return recipe.ingredients.length===2?options:options.slice(0,1);});}
+// A valid partial selection must be completable using distinct pieces in this phase.
+function selectedPieces(pool,ids){const pieces=ids.map(id=>pool.find(t=>t.id===id));return pieces.every(Boolean)&&new Set(ids).size===ids.length?pieces:null;}
+export function canSelectBinding(game,...ids){const pool=bindingPool(game),pieces=selectedPieces(pool,ids);return !!pieces&&pieces.length>0&&ALL_BINDINGS.some(r=>match(r,pool,pieces));}
+export function bindingOptions(game,sourceId,requiredIds=[sourceId]){
+ const pool=bindingPool(game),source=pool.find(t=>t.id===sourceId),required=selectedPieces(pool,[sourceId,...requiredIds.filter(id=>id!==sourceId)]);
+ if(!source||!required)return [];
+ const options=[];
+ for(const recipe of ALL_BINDINGS){
+  if(!match(recipe,pool,required))continue;
+  const remaining=[...recipe.ingredients];for(const p of required)remaining.splice(remaining.indexOf(p.type),1);
+  const seen=new Set();
+  function collect(pieces,left){
+   if(!left.length){const key=pieces.map(p=>p.id).sort((a,b)=>a-b).join(",");if(!seen.has(key)){seen.add(key);options.push({source,partner:pieces[1],recipe,pieces});}return;}
+   for(const p of pool)if(p.type===left[0]&&!pieces.some(q=>q.id===p.id))collect([...pieces,p],left.slice(1));
+  }
+  collect(required,remaining);
+ }
+ return options;
+}
 export function bindableTowerIds(game){const pool=bindingPool(game);return new Set(pool.filter(t=>ALL_BINDINGS.some(r=>r.ingredients.includes(t.type)&&match(r,pool,[t]))).map(t=>t.id));}
-export function bindingMarkerIds(game){const pool=bindingPool(game),s=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean);if(!s.length)return bindableTowerIds(game);if(s.length>1)return findRecipe(...s.map(t=>t.type))?new Set(s.map(t=>t.id)):new Set();return new Set(bindingOptions(game,s[0].id).flatMap(o=>o.pieces.map(t=>t.id)));}
+export function bindingMarkerIds(game){
+ const pool=bindingPool(game),ids=(game.selectedTowers??[]).filter(id=>pool.some(t=>t.id===id));if(!ids.length)return bindableTowerIds(game);
+ const required=selectedPieces(pool,ids);if(!required)return new Set();
+ const complete=findRecipe(...required.map(t=>t.type));if(complete)return new Set(ids);
+ return new Set(pool.filter(t=>ALL_BINDINGS.some(r=>match(r,pool,ids.includes(t.id)?required:[...required,t]))).map(t=>t.id));
+}
 export function recipeGuide(game,type,scope=game.phase==="choose"?"temporary":"retained"){return ALL_BINDINGS.filter(r=>r.ingredients.includes(type)).map(recipe=>{
  const counts=new Map(),ingredients=recipe.ingredients.map(type=>{const nth=(counts.get(type)??0)+1;counts.set(type,nth);const owned=Number(game.towers.filter(t=>t.type===type).length>=nth),placed=Number(game.placements.filter(t=>t.type===type).length>=nth);return {type,owned,placed,drawn:0,status:owned?"owned":placed?"candidate":"missing"};});
  const owned=ingredients.filter(i=>i.owned).length,available=owned===ingredients.length,temporaryAvailable=ingredients.every(i=>i.placed),canBind=scope==="temporary"?temporaryAvailable&&game.phase==="choose":available&&["place","ready"].includes(game.phase);
@@ -343,9 +365,21 @@ export function confirmKeeper(game,id){
 }
 // Each active recipe gets a shared colour and letter. Multiple distinct recipes
 // or multiple legal partners get a magenta marker with all relevant letters.
-export function bindingMarkerGroups(game){const pool=bindingPool(game),visible=bindingMarkerIds(game),selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean),palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff"],groups=new Map();
- ALL_BINDINGS.forEach((r,i)=>{for(const t of pool){if(!visible.has(t.id)||!r.ingredients.includes(t.type))continue;const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;const g=groups.get(t.id)??[];const partners=pool.filter(p=>p.id!==t.id&&match(r,pool,[t,p])).length;g.push({color:palette[i%palette.length],code:String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26)+1:""),partners:selected.length>1?selected.length-1:partners});groups.set(t.id,g);}});
- return new Map([...groups].map(([id,g])=>[id,{color:g.length>1||g.some(x=>x.partners>1)&&selected.length<2?"#f47fe8":g[0].color,codes:g.map(x=>x.code),multi:g.length>1||g.some(x=>x.partners>1)&&selected.length<2,partners:g.reduce((n,x)=>n+x.partners,0)}]));}
+export function bindingMarkerGroups(game){
+ const pool=bindingPool(game),visible=bindingMarkerIds(game),selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean),palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff"],groups=new Map();
+ const exact=selected.length>1?findRecipe(...selected.map(t=>t.type)):null;
+ ALL_BINDINGS.forEach((r,i)=>{
+  if(exact&&exact.id!==r.id)return;
+  for(const t of pool){
+   if(!visible.has(t.id)||!r.ingredients.includes(t.type))continue;
+   const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;
+   const left=[...r.ingredients];for(const p of req)left.splice(left.indexOf(p.type),1);
+   const alternatives=[...new Set(left)].some(type=>pool.filter(p=>p.type===type&&!req.some(q=>q.id===p.id)).length>left.filter(x=>x===type).length);
+   const g=groups.get(t.id)??[];g.push({color:palette[i%palette.length],code:String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26)+1:""),alternatives,partners:r.ingredients.length-1});groups.set(t.id,g);
+  }
+ });
+ return new Map([...groups].map(([id,g])=>{const multi=g.length>1||g.some(x=>x.alternatives);return [id,{color:multi?"#f47fe8":g[0].color,codes:g.map(x=>x.code),multi,partners:Math.max(...g.map(x=>x.partners))}];}));
+}
 export function beginNextWave(game,rng=Math.random) {
   game.wave++;
   newHand(game,rng);

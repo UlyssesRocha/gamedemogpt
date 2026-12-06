@@ -1,9 +1,9 @@
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas100";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave } from "./logic.js?v=atlas-trio";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AtlasScene } from "./scene.js?v=atlas100";
+import { AtlasScene } from "./scene.js?v=atlas-trio";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=1";
-import { AtlasMinimap } from "./minimap.js?v=atlas100";
+import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
 import { CombatHud } from "./combat-hud.js?v=portraits1";
 import { previewMob } from "./mob-inspection.js?v=54";
@@ -110,7 +110,7 @@ function towerCard(type,cls="guide-ingredient",caption=""){
   const el=makeNode("div",cls);el.append(towerIcon(type),towerName(type));
   if(caption)el.append(makeNode("small","",caption));return el;
 }
-function equation(a,b,result,caption="",ingredients=[a,b]){const row=makeNode("div","guide-chain visual-equation");ingredients.forEach((type,i)=>{if(i)row.append(makeNode("span","guide-operator","+"));row.append(towerCard(type));});row.append(makeNode("span","guide-operator","→"),towerCard(result,"guide-result",caption));return row;}
+function equation(a,b,result,caption="",ingredients=[a,b]){const row=makeNode("div","guide-chain visual-equation"+(ingredients.length===3?" triple":""));ingredients.forEach((type,i)=>{if(i)row.append(makeNode("span","guide-operator","+"));row.append(towerCard(type));});row.append(makeNode("span","guide-operator","→"),towerCard(result,"guide-result",caption));return row;}
 const recipeCaption=r=>r.refinement?"Refinement":r.stage===4?"Legendary":["","Construct","Advanced","Ascended"][r.stage];
 function ingredientCard(item,focus,temporary=false){
   const material=elementInfo(item.type);
@@ -141,7 +141,7 @@ function openGuide(){
   if(craftedRecipe){
     const row=makeNode("article","guide-recipe");
     row.append(makeNode("h3","","Made from"));
-    const chain=makeNode("div","guide-chain");
+    const chain=makeNode("div","guide-chain"+(craftedRecipe.ingredients.length===3?" triple":""));
     craftedRecipe.ingredients.forEach((key,i)=>{
       if(i)chain.append(makeNode("span","guide-operator","+"));
       const c=makeNode("div","guide-ingredient");
@@ -164,7 +164,7 @@ function openGuide(){
     const progress=canBind?"Ready to bind":temporary?ingredients.filter(i=>i.placed).length+"/"+ingredients.length+" new":available?"Owned · bind during building":entry.owned+"/"+ingredients.length+" retained";
     title.append(makeNode("span","guide-progress"+(eligible?" complete":""),progress));
     row.append(title);
-    const chain=makeNode("div","guide-chain");
+    const chain=makeNode("div","guide-chain"+(ingredients.length===3?" triple":""));
     ingredients.forEach((ing,i)=>{if(i)chain.append(makeNode("span","guide-operator","+"));chain.append(ingredientCard(ing,type,temporary));});chain.append(makeNode("span","guide-operator","→"));
     const result=makeNode("div","guide-result"+(canBind?" unlocked":""));
     result.append(towerIcon(recipe.id),towerName(recipe.id),makeNode("small","",crafted?"Already crafted ×"+crafted:eligible?"Ingredients available":"Target tower"));
@@ -242,14 +242,14 @@ function renderInspector(){
       const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
       const bindable=bindingOptions(game,piece.id).length>0;
       const mat=piece.crafted?piece:MATERIALS[piece.type];
-      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":bindable?"Press Bind to choose a partner, or tap another marked piece.":game.phase==="choose"?"No compatible new partner. Keep to start the wave.":"Placed this round · "+game.used.length+"/5 placed";
+      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":select.length===2?"2/3 selected · Tap the remaining marked ingredient.":bindable?"Select three matching pieces, or press Bind to choose a recipe. Two identical grades refine.":game.phase==="choose"?"No complete new recipe. Keep to start the wave.":"Placed this round · "+game.used.length+"/5 placed";
       inspect(mat.name,bindable?"Bindable · New":piece.crafted?(materialTier(piece.type)?.name??"Upgraded")+" · New":"New · "+(materialTier(piece.type)?.name??"Material"),towerDetail(mat,true),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
       const select=chosenTowers();
       const recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
       inspect(tower.name,bindableTowerIds(game).has(tower.id)?"Bindable":removable?"Older defender":"Defender",towerDetail(tower,true),
-        recipe?"Bind → "+recipe.name:select.length===2?"No recipe for this pair.":removable?"Destroy to free its tile"+(["place","ready"].includes(game.phase)?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
+        recipe?"Bind → "+recipe.name:select.length===2?"2/3 selected · Tap the remaining marked ingredient.":removable?"Destroy to free its tile"+(["place","ready"].includes(game.phase)?" · Select another to bind":""):"Placed this round · "+effects[tower.effect],symbol[tower.type]||"✦",tower.type);return;
     }
     if(game.walls.has(keyOf(x,z))){
       inspect("Paper barrier",removable?"Older tile":"New tile","Blocks mob movement · No attack",
@@ -356,14 +356,14 @@ function renderUI(){
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
   const tile=game.inspectedTile;
-  const options=select.length===1?bindingOptions(game,select[0].id):[];
+  const options=select.length&&!recipe?bindingOptions(game,select[0].id,select.map(t=>t.id)):[];
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
   $("cancelPreview").hidden=!build()||!(pending||tile||select.length||game.selectedPlaced!=null);
   $("keep").hidden=game.phase!=="choose"||game.selectedPlaced==null;$("keep").disabled=game.selectedPlaced==null;
   $("combine").hidden=!recipe&&!options.length;
   $("combine").disabled=!recipe&&!options.length;
-  $("combine").textContent=recipe?"Bind now":"Bind ("+options.length+")";
+  $("combine").textContent=recipe?(recipe.refinement?"Refine now":"Bind 3 now"):select.length===2?"Choose third":"Bind ("+options.length+")";
   $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" complete recipes or partner choices");
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
@@ -388,23 +388,14 @@ function handleTile(x,z,mobId=null){
     return;
   }
   clearPreview();game.inspectedTile={x,z};game.selectedPlaced=null;
-  if(piece&&game.phase==="choose"){
-    const first=chosenTowers()[0];
-    if(first&&first.id!==piece.id&&game.selectedTowers.length===1&&findRecipe(first.type,piece.type)){
-      game.selectedTowers=[first.id,piece.id];game.selectedPlaced=first.id;
-    }else{
-      game.selectedTowers=[piece.id];game.selectedPlaced=piece.id;
-    }
-  }
-  else if(tower&&["place","ready"].includes(game.phase)){
-    const first=chosenTowers()[0];
-    const idx=game.selectedTowers.indexOf(tower.id);
-    if(idx>=0)game.selectedTowers.splice(idx,1);
-    else if(first&&game.selectedTowers.length===1&&findRecipe(first.type,tower.type))game.selectedTowers=[first.id,tower.id];
-    else game.selectedTowers=[tower.id];
-    if(!game.selectedTowers.includes(tower.id)){
-      const remaining=chosenTowers().at(-1);game.inspectedTile=remaining?{x:remaining.x,z:remaining.z}:null;
-    }
+  if((piece&&game.phase==="choose")||(tower&&["place","ready"].includes(game.phase))){
+    const item=game.phase==="choose"?piece:tower,ids=chosenTowers().map(t=>t.id),idx=ids.indexOf(item.id);
+    if(idx>=0){game.selectedTowers=ids.filter(id=>id!==item.id);}
+    else if(ids.length&&canSelectBinding(game,...ids,item.id)){game.selectedTowers=[...ids,item.id];}
+    else game.selectedTowers=[item.id];
+    const remaining=chosenTowers();
+    if(game.phase==="choose")game.selectedPlaced=remaining[0]?.id??null;
+    if(!game.selectedTowers.includes(item.id)){const last=remaining.at(-1);game.inspectedTile=last?{x:last.x,z:last.z}:null;}
   }else{
     game.selectedTowers=[];
     if(!tower&&!piece&&!wall&&!seal)game.inspectedTile=null;
@@ -430,7 +421,7 @@ scene.attach(game);updateMinimap();
 function renderAtlas(){const list=$("recipes");list.replaceChildren(makeNode("h3","","Materials · I–VI"));
  const matrix=makeNode("div","");matrix.style.cssText="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px";
  for(const [type,info] of Object.entries(MATERIALS)){const card=towerCard(type,"guide-ingredient",info.code);card.style.cssText="min-width:0;padding:4px";card.title=info.name;card.querySelector("b").textContent=info.code;matrix.append(card);}
- list.append(matrix,makeNode("p","","Refine two identical grades to advance one grade. Every recipe requires exact grades."));
+ list.append(matrix,makeNode("p","","Bind exactly three pieces for every crafted tower. Refine two identical grades to advance one grade. Every ingredient requires its exact grade."));
  const filter=makeNode("select","");filter.setAttribute("aria-label","Filter binding tier");
  for(const [value,label] of [["all","All crafted recipes"],["1","Constructs"],["2","Advanced"],["3","Ascended"],["4","Legendary"],["refine","Refinements"]]){const o=makeNode("option","",label);o.value=value;filter.append(o);}
  const target=makeNode("select","");target.setAttribute("aria-label","Explore legendary ancestry");for(const r of RECIPES.filter(r=>r.stage===4)){const o=makeNode("option","",r.name);o.value=r.id;target.append(o);}
@@ -468,16 +459,16 @@ function executeBinding(...ids){
   }
   scene.update(game);renderUI();
 }
-function openBindingOptions(source){
-  const options=bindingOptions(game,source.id);
-  if(!options.length){toast("No compatible partner in this phase.");return;}
+function openBindingOptions(source,required=[source.id]){
+  const options=bindingOptions(game,source.id,required);
+  if(!options.length){toast("No complete binding recipe in this phase.");return;}
   const name=source.name||elementInfo(source.type)?.name||source.type;
   $("bindTitle").replaceChildren(makeNode("span","","Bind "),towerLabel(source.type));
   $("bindChoices").replaceChildren(...options.map(({partner,recipe,pieces})=>{
     const button=makeNode("button","bind-choice");
     button.append(equation(source.type,partner.type,recipe.id,recipeCaption(recipe),recipe.ingredients),makeNode("small","","Consumes "+pieces.slice(1).map(p=>elementInfo(p.type).name+" ("+(p.x+1)+", "+(p.z+1)+")").join(" · ")),towerDetail(recipe));
     button.onclick=()=>{
-      if(!bindingOptions(game,source.id).some(o=>o.recipe.id===recipe.id&&o.pieces.map(p=>p.id).join()===pieces.map(p=>p.id).join())){toast("This pair is no longer available.");$("bindDialog").close();renderUI();return;}
+      if(!bindingOptions(game,source.id,required).some(o=>o.recipe.id===recipe.id&&o.pieces.map(p=>p.id).join()===pieces.map(p=>p.id).join())){toast("This recipe is no longer available.");$("bindDialog").close();renderUI();return;}
       $("bindDialog").close();executeBinding(...pieces.map(p=>p.id));
     };
     return button;
@@ -486,8 +477,10 @@ function openBindingOptions(source){
 }
 $("combine").onclick=()=>{
   const selected=chosenTowers();
-  if(selected.length>=2)executeBinding(...selected.map(t=>t.id));
-  else if(selected.length===1)openBindingOptions(selected[0]);
+  if(!selected.length)return;
+  const ids=selected.map(t=>t.id),recipe=findRecipe(...selected.map(t=>t.type));
+  if(recipe)executeBinding(...ids);
+  else openBindingOptions(selected[0],ids);
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){

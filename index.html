@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=portraits1">
+  <link rel="stylesheet" href="./style.css?v=atlas-trio">
   <script type="importmap">
     {
       "imports": {
@@ -30,7 +30,7 @@
           <span id="nextWaveCount" class="next-wave-count"></span>
           <div id="nextWaveRows" class="next-wave-rows"></div>
         </section>
-        <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple partners</span></div>
+        <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
       </div>
       <div class="hud-right"><div class="rivals" aria-label="Future multiplayer slots">
         <div class="player active"><b>You</b><small>Active</small></div>
@@ -72,7 +72,7 @@
       </div>
     </footer>
     <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
-      <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose a partner</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
+      <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose ingredients</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
       <p>Choose a compatible piece to create the upgraded defender on the selected tile. The partner tile becomes a barrier.</p>
       <div id="bindChoices" class="bind-choices"></div>
     </dialog>
@@ -85,11 +85,11 @@
       <p id="guideIntro"></p>
       <div class="guide-legend"><span><i class="owned-dot"></i>Eligible ingredient</span><span><i class="candidate-dot"></i>Not eligible yet</span><span><i class="missing-dot"></i>Missing</span></div>
       <div id="guideRecipes" class="guide-recipes"></div>
-      <p class="guide-footnote">After placing five tiles, bind compatible new elements before keeping one. Before the fifth placement, retained defenders can bind separately. Keeping a defender immediately starts the wave. Never mix temporary and retained elements.</p>
+      <p class="guide-footnote">After placing five tiles, bind three compatible new pieces or refine two identical grades before keeping one. Before the fifth placement, retained defenders can bind separately. Keeping a defender immediately starts the wave. Never mix temporary and retained elements.</p>
     </dialog>
     <dialog id="codexDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2>Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
-      <p>After all five placements, select two compatible new elements and bind them, then keep one result. Before the fifth placement, retained defenders can bind separately. The consumed second tile becomes a paper barrier.</p>
+      <p>After all five placements, bind exactly three compatible new pieces, then keep one result. Two identical materials of the same grade can instead refine. Before the fifth placement, retained defenders can bind separately. The first selected tile holds the result; all consumed tiles become paper barriers.</p>
       <div id="progressionOdds" class="progression-odds"></div>
       <div id="recipes" class="recipes"></div>
     </dialog>

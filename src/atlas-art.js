@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { makeParchmentFloor } from "./floor-art.js?v=1";
 
 // Original, deterministic illustrated cartography. The artwork never changes
 // the flat gameplay plane, tile coordinates, or collision/pathfinding.
@@ -81,7 +82,6 @@ function mapTexture(){
   g.font="italic 17px Georgia, serif";g.fillStyle="#765d3c";
   for(const [x,y,t] of [[335,80,"The North Leaves"],[1100,580,"Meridian of Ink"],[50,1020,"Western Reaches"],[1020,1440,"The Last Folio"]])g.fillText(t,x,y);
   g.restore();paperGrain(g,n,n,r);
-  const cell=n/17;for(let z=0;z<17;z++)for(let x=0;x<17;x++){const a=x*cell,b=z*cell;g.strokeStyle="#fff3cb65";g.lineWidth=1.5;g.beginPath();g.moveTo(a+3,b+cell-3);g.lineTo(a+3,b+3);g.lineTo(a+cell-3,b+3);g.stroke();g.strokeStyle="#72503434";g.beginPath();g.moveTo(a+cell-3,b+3);g.lineTo(a+cell-3,b+cell-3);g.lineTo(a+3,b+cell-3);g.stroke();}
   const edge=g.createRadialGradient(n/2,n/2,n*.30,n/2,n/2,n*.71);edge.addColorStop(0,"#76502d00");edge.addColorStop(1,"#76502d27");g.fillStyle=edge;g.fillRect(0,0,n,n);
   return canvasTexture(c);
 }
@@ -139,32 +139,21 @@ export function makeFloatingAtlas(size=17){
     slab(root,[[a-x*2.1,b-z*.17],[a+x*.35,b-z*.25],[a+x*.42,b+z*.25],[a-x*.35,b+z*.42],[a-x*2.2,b+z*.12]],-.13,.10,material(col));
   }
   const backing=material(0xcdb184);
-  cuboid(root,size+.82,.16,size+.82,0,-.052,0,backing);
+  cuboid(root,size+.82,.16,size+.82,0,-.145,0,backing);
   const border=canvas(1536),bg=border.getContext("2d"),br=random(351);bg.fillStyle="#d9ba81";bg.fillRect(0,0,1536,1536);paperGrain(bg,1536,1536,br);
   bg.strokeStyle="#916132";bg.lineWidth=3;bg.strokeRect(10,10,1516,1516);bg.strokeStyle="#edcf8e";bg.lineWidth=2;bg.strokeRect(15,15,1506,1506);
   for(const [x,y,a] of [[22,22,0],[1514,22,Math.PI/2],[1514,1514,Math.PI],[22,1514,-Math.PI/2]]){bg.save();bg.translate(x,y);bg.rotate(a);bg.strokeStyle="#a57337";bg.lineWidth=2;for(const n of [0,1,2]){bg.beginPath();bg.moveTo(0,6+n*4);bg.quadraticCurveTo(19+n*3,22,70+n*15,0);bg.stroke();bg.beginPath();bg.moveTo(6+n*4,0);bg.quadraticCurveTo(22,19+n*3,0,70+n*15);bg.stroke();}bg.restore();}
-  const margin=new THREE.Mesh(new THREE.PlaneGeometry(size+.79,size+.79),material(0xffffff,{map:canvasTexture(border)}));margin.rotation.x=-Math.PI/2;margin.position.y=.039;root.add(margin);
-  const top=new THREE.Mesh(new THREE.PlaneGeometry(size,size),material(0xffffff,{map:mapTexture()}));
-  top.rotation.x=-Math.PI/2;top.position.y=.05;root.add(top);
-  // Thin world-space ink strips are more readable than one-pixel WebGL
-  // lines on high-density mobile screens, but preserve the continuous map.
-  const vertices=[];
-  function quad(out,x0,z0,x1,z1,y){
-    out.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0);
-  }
-  for(let i=0;i<=size;i++){
-    const a=i-half,w=i===0||i===size?.039:.026;
-    quad(vertices,a-w/2,-half,a+w/2,half,.059);
-    quad(vertices,-half,a-w/2,half,a+w/2,.060);
-  }
-  const gridGeometry=new THREE.BufferGeometry();gridGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
-  const grid=new THREE.Mesh(gridGeometry,new THREE.MeshBasicMaterial({color:0x795738,transparent:true,opacity:.54,depthWrite:false,side:THREE.DoubleSide}));
-  const tintVertices=[];
-  for(let x=0;x<size;x++)for(let z=0;z<size;z++)if((x+z)%2===0)quad(tintVertices,x-half+.026,z-half+.026,x-half+.974,z-half+.974,.053);
-  const tintGeometry=new THREE.BufferGeometry();tintGeometry.setAttribute("position",new THREE.Float32BufferAttribute(tintVertices,3));
-  const tileTint=new THREE.Mesh(tintGeometry,new THREE.MeshBasicMaterial({color:0x977c54,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide}));
-  tileTint.renderOrder=0;grid.renderOrder=1;root.add(tileTint,grid);
-  return {root,grid,tileTint};
+  // Keep the gilded margin, but cut out its centre so it cannot cover tile seams.
+  const outer=half+.395,shape=new THREE.Shape();
+  shape.moveTo(-outer,-outer);shape.lineTo(outer,-outer);shape.lineTo(outer,outer);shape.lineTo(-outer,outer);shape.closePath();
+  const hole=new THREE.Path();hole.moveTo(-half,-half);hole.lineTo(-half,half);hole.lineTo(half,half);hole.lineTo(half,-half);hole.closePath();shape.holes.push(hole);
+  const rimGeo=new THREE.ExtrudeGeometry(shape,{depth:.103,bevelEnabled:false});rimGeo.rotateX(-Math.PI/2);
+  const rim=new THREE.Mesh(rimGeo,material(0xcdb184));rim.position.y=-.065;root.add(rim);
+  const marginGeo=new THREE.ShapeGeometry(shape),pos=marginGeo.attributes.position,uv=marginGeo.attributes.uv;
+  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+outer)/(2*outer),(pos.getY(i)+outer)/(2*outer));
+  const margin=new THREE.Mesh(marginGeo,material(0xffffff,{map:canvasTexture(border)}));margin.rotation.x=-Math.PI/2;margin.position.y=.039;root.add(margin);
+  root.add(makeParchmentFloor(size,mapTexture()));
+  return {root};
 }
 export function makeAtlasSky(){
   const c=canvas(512,512),g=c.getContext("2d"),r=random(519);

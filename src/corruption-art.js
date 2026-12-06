@@ -212,8 +212,24 @@ function sheet(g){
  };
 }
 export function makeInkEndpoint(isExit){const g=new THREE.Group();g.userData.endpoint=isExit?sheet(g):pool(g);return g;}
+// Static fibre and seam field; only the stain front is repainted during play.
+function makePaperStainField(n,size){
+ const field=new Float32Array(n*n*3);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const px=(x+.5)/n*size-.5,pz=(y+.5)/n*size-.5,i=(y*n+x)*3;
+  const seam=Math.min(Math.abs(px-Math.floor(px)-.5),Math.abs(pz-Math.floor(pz)-.5));
+  const capillary=Math.exp(-seam*24);
+  const vein=Math.pow(Math.max(0,Math.sin(px*5+Math.sin(pz*3.1)*2.6)*Math.cos(pz*4.4+Math.sin(px*2.7)*2)),5);
+  const fibre=.5+.5*Math.sin(px*29+Math.sin(pz*17)*3+Math.sin(px*7+pz*4));
+  const blot=.5+.5*Math.sin(px*2.4+Math.sin(pz*2.1)*2.2)*Math.cos(pz*3.2+Math.sin(px*1.9));
+  field[i]=.55*(blot-.5)+.22*capillary;
+  field[i+1]=clamp(.17+.45*blot+.30*vein+.18*fibre+.26*capillary);
+  field[i+2]=fibre;
+ }
+ return field;
+}
 export class WorldCorruption{
- constructor(parent,size){this.size=size;this.c=canvas(384);this.ctx=this.c.getContext("2d");this.texture=tex(this.c);this.mesh=flat(parent,new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,toneMapped:false}),0,.066,0);this.mesh.renderOrder=1.5;this.mesh.raycast=()=>{};this.mesh.visible=false;this.level=0;this.target=0;this.last=-Infinity;this.styled=new WeakMap();this.image=this.ctx.createImageData(384,384);this.tint=new THREE.Color(0x45304f);}
+ constructor(parent,size){this.size=size;this.c=canvas(384);this.ctx=this.c.getContext("2d");this.texture=tex(this.c);this.mesh=flat(parent,new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,toneMapped:false}),0,.066,0);this.mesh.renderOrder=1.5;this.mesh.raycast=()=>{};this.mesh.visible=false;this.level=0;this.target=0;this.last=-Infinity;this.styled=new WeakMap();this.image=this.ctx.createImageData(384,384);this.tint=new THREE.Color(0x45304f);this.field=makePaperStainField(384,size);}
  reset(){this.level=this.target=0;this.last=-Infinity;this.mesh.visible=false;this.styled=new WeakMap();}
  set(f){this.target=clamp(f);}
  animate(now,reduced,objects,markers){
@@ -227,8 +243,13 @@ export class WorldCorruption{
  }
  }
  paint(){const n=384,d=this.image.data;this.mesh.visible=this.level>.25;
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=(y*n+x)*4,px=x/n*this.size-.5,pz=y/n*this.size-.5,f=corruptionAt(px,pz,this.level);
- const vein=Math.pow(Math.max(0,Math.sin(px*5+Math.sin(pz*3.1)*2.6)*Math.cos(pz*4.4+Math.sin(px*2.7)*2)),5);
- const noise=.5+.5*Math.sin(px*13+Math.sin(pz*9)*3);d[a]=38;d[a+1]=20;d[a+2]=52;d[a+3]=Math.round(f*(74+135*vein+26*noise));}
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+ const i=y*n+x,a=i*4,j=i*3,px=(x+.5)/n*this.size-.5,pz=(y+.5)/n*this.size-.5;
+ const offset=this.field[j],f=corruptionAt(px+offset,pz-offset*.6,this.level),density=this.field[j+1],fibre=this.field[j+2];
+ // Thin dry brown-purple edges become dense dark ink, following fibres and seams.
+ const wet=smooth((f*density-.08)/.55);
+ d[a]=Math.round(67-40*wet+6*fibre);d[a+1]=Math.round(46-28*wet);d[a+2]=Math.round(61-25*wet);
+ d[a+3]=Math.round(clamp(f*(.22+.66*density)) * 255);
+ }
  this.ctx.putImageData(this.image,0,0);this.texture.needsUpdate=true;}
 }

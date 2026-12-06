@@ -1,10 +1,10 @@
-import { WorldCorruption } from "./corruption-art.js?v=60";
+import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
-import { makeFloatingAtlas } from "./atlas-art.js?v=tabletop1";
+import { makeFloatingAtlas } from "./atlas-art.js?v=parchment-floor1";
 import { makeWritingDesk } from "./desk-art.js?v=2";
-import { makeTileHighlights } from "./tile-highlights.js?v=1";
+import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
@@ -277,7 +277,6 @@ export class AtlasScene {
   update(game) {
     this.game=game;this.syncBindMarkers(game);
     this.atlas.grid.material.opacity=game.phase==="combat"?.24:.54;
-    this.atlas.tileTint.material.opacity=game.phase==="combat"?.018:.046;
     this.tileHighlights.selection(game.inspectedTile);
     if(game.phase!=="place")this.tileHighlights.hover(null);
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});

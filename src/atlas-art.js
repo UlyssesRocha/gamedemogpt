@@ -27,7 +27,7 @@ function paperGrain(ctx,w,h,rng){
 }
 function mapTexture(){
   const n=1536,c=canvas(n),g=c.getContext("2d"),r=random(8319);
-  const wash=g.createLinearGradient(0,0,n,n);wash.addColorStop(0,"#e9d3a5");wash.addColorStop(.45,"#f1dfb7");wash.addColorStop(1,"#dfc293");
+  const wash=g.createLinearGradient(0,0,n,n);wash.addColorStop(0,"#e4c99b");wash.addColorStop(.45,"#f0dfb9");wash.addColorStop(1,"#d9b986");
   g.fillStyle=wash;g.fillRect(0,0,n,n);
   // Large overlapping pages, not an artificial checkerboard.
   const patches=[
@@ -81,6 +81,7 @@ function mapTexture(){
   g.font="italic 17px Georgia, serif";g.fillStyle="#765d3c";
   for(const [x,y,t] of [[335,80,"The North Leaves"],[1100,580,"Meridian of Ink"],[50,1020,"Western Reaches"],[1020,1440,"The Last Folio"]])g.fillText(t,x,y);
   g.restore();paperGrain(g,n,n,r);
+  const cell=n/17;for(let z=0;z<17;z++)for(let x=0;x<17;x++){const a=x*cell,b=z*cell;g.strokeStyle="#fff3cb65";g.lineWidth=1.5;g.beginPath();g.moveTo(a+3,b+cell-3);g.lineTo(a+3,b+3);g.lineTo(a+cell-3,b+3);g.stroke();g.strokeStyle="#72503434";g.beginPath();g.moveTo(a+cell-3,b+3);g.lineTo(a+cell-3,b+cell-3);g.lineTo(a+3,b+cell-3);g.stroke();}
   const edge=g.createRadialGradient(n/2,n/2,n*.30,n/2,n/2,n*.71);edge.addColorStop(0,"#76502d00");edge.addColorStop(1,"#76502d27");g.fillStyle=edge;g.fillRect(0,0,n,n);
   return canvasTexture(c);
 }
@@ -110,13 +111,13 @@ function ribbon(parent,x,z,color,length){
 }
 export function makeFloatingAtlas(size=17){
   const root=new THREE.Group(),half=size/2;
-  const leather=material(0x65442f),leatherEdge=material(0x3e2d28),brass=material(0xa77b3d,{metalness:.28,roughness:.62});
+  const leather=material(0x512a25),leatherEdge=material(0x2c1b19),brass=material(0xb68743,{metalness:.42,roughness:.48});
   const pages=[0xc9ad7e,0xe1c795,0xb99a6b,0xe8d4aa].map(c=>material(c));
   for(const side of [-1,1]){
     slab(root,folioOutline(side,half+.69,size+1.24,20),-1.18,.21,leatherEdge);
     slab(root,folioOutline(side,half+.64,size+1.12,20),-1.01,.13,leather);
-    for(let j=0;j<8;j++){
-      slab(root,folioOutline(side,half+.38+j*.011,size+.62+j*.035,100+j*7),-.90+j*.096,.096,pages[j%4]);
+    for(let j=0;j<16;j++){
+      slab(root,folioOutline(side,half+.38+j*.0055,size+.62+j*.0175,100+j*7),-.90+j*.048,.048,pages[j%4]);
     }
     // Brass corner fittings outside the playable map.
     for(const z of [-1,1]){
@@ -138,7 +139,11 @@ export function makeFloatingAtlas(size=17){
     slab(root,[[a-x*2.1,b-z*.17],[a+x*.35,b-z*.25],[a+x*.42,b+z*.25],[a-x*.35,b+z*.42],[a-x*2.2,b+z*.12]],-.13,.10,material(col));
   }
   const backing=material(0xcdb184);
-  cuboid(root,size+.13,.16,size+.13,0,-.032,0,backing);
+  cuboid(root,size+.82,.16,size+.82,0,-.052,0,backing);
+  const border=canvas(1536),bg=border.getContext("2d"),br=random(351);bg.fillStyle="#d9ba81";bg.fillRect(0,0,1536,1536);paperGrain(bg,1536,1536,br);
+  bg.strokeStyle="#916132";bg.lineWidth=3;bg.strokeRect(10,10,1516,1516);bg.strokeStyle="#edcf8e";bg.lineWidth=2;bg.strokeRect(15,15,1506,1506);
+  for(const [x,y,a] of [[22,22,0],[1514,22,Math.PI/2],[1514,1514,Math.PI],[22,1514,-Math.PI/2]]){bg.save();bg.translate(x,y);bg.rotate(a);bg.strokeStyle="#a57337";bg.lineWidth=2;for(const n of [0,1,2]){bg.beginPath();bg.moveTo(0,6+n*4);bg.quadraticCurveTo(19+n*3,22,70+n*15,0);bg.stroke();bg.beginPath();bg.moveTo(6+n*4,0);bg.quadraticCurveTo(22,19+n*3,0,70+n*15);bg.stroke();}bg.restore();}
+  const margin=new THREE.Mesh(new THREE.PlaneGeometry(size+.79,size+.79),material(0xffffff,{map:canvasTexture(border)}));margin.rotation.x=-Math.PI/2;margin.position.y=.039;root.add(margin);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(size,size),material(0xffffff,{map:mapTexture()}));
   top.rotation.x=-Math.PI/2;top.position.y=.05;root.add(top);
   // Thin world-space ink strips are more readable than one-pixel WebGL
@@ -153,7 +158,7 @@ export function makeFloatingAtlas(size=17){
     quad(vertices,-half,a-w/2,half,a+w/2,.060);
   }
   const gridGeometry=new THREE.BufferGeometry();gridGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
-  const grid=new THREE.Mesh(gridGeometry,new THREE.MeshBasicMaterial({color:0x6d5031,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));
+  const grid=new THREE.Mesh(gridGeometry,new THREE.MeshBasicMaterial({color:0x795738,transparent:true,opacity:.54,depthWrite:false,side:THREE.DoubleSide}));
   const tintVertices=[];
   for(let x=0;x<size;x++)for(let z=0;z<size;z++)if((x+z)%2===0)quad(tintVertices,x-half+.026,z-half+.026,x-half+.974,z-half+.974,.053);
   const tintGeometry=new THREE.BufferGeometry();tintGeometry.setAttribute("position",new THREE.Float32BufferAttribute(tintVertices,3));

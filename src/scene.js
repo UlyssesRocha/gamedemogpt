@@ -2,7 +2,9 @@ import { WorldCorruption } from "./corruption-art.js?v=60";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
-import { makeFloatingAtlas } from "./atlas-art.js?v=19";
+import { makeFloatingAtlas } from "./atlas-art.js?v=tabletop1";
+import { makeWritingDesk } from "./desk-art.js?v=1";
+import { makeTileHighlights } from "./tile-highlights.js?v=1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=17";
@@ -65,11 +67,8 @@ export class AtlasScene {
   constructor(canvas,onTile,onTick) {
     this.canvas=canvas;this.onTile=onTile;this.onTick=onTick;this.game=null;
     this.orbit=null;this.turnQueue=0;this.savedControlState=null;
-    // The illustrated desk is a CSS backdrop behind the interactive world.
-    this.scene=new THREE.Scene();
-    this.scene.fog=new THREE.Fog(0x806044,58,110);
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-    this.renderer.setClearColor(0x000000,0);
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x24150e);
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.camera=new THREE.OrthographicCamera(-18,18,12,-12,.1,150);
@@ -81,8 +80,9 @@ export class AtlasScene {
     this.controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
     this.controls.screenSpacePanning=true;
     this.controls.update();
-    this.scene.add(new THREE.HemisphereLight(0xfff5df,0x536078,2));
-    const sun=new THREE.DirectionalLight(0xffe5b7,2.6);sun.position.set(-9,24,12);this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xffe9cb,0x65402b,1.65));
+    const sun=new THREE.DirectionalLight(0xffe6c5,2.1);sun.position.set(-9,24,12);this.scene.add(sun);
+    this.desk=makeWritingDesk();this.scene.add(this.desk.root);
     const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;
     atlas.root.add(makeDeskContactShadow(SIZE));this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
@@ -105,12 +105,12 @@ export class AtlasScene {
     this.rangeGroup=group();this.scene.add(this.rangeGroup);this.rangeKey=null;
     this.showPath=true;this.previewRoute=null;this.routeKey="";
     this.hover=null;this.placementPreview=null;this.previewObjects=group();this.scene.add(this.previewObjects);
-    this.hoverBox=box(.98,.035,.98,0x50e1bc);
-    this.hoverBox.material.transparent=true;this.hoverBox.material.opacity=.52;this.hoverBox.position.y=.12;this.hoverBox.visible=false;this.scene.add(this.hoverBox);
+    this.tileHighlights=makeTileHighlights();this.scene.add(this.tileHighlights.root);
     this.raycaster=new THREE.Raycaster();this.rayPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.05);
     // A gesture is a tap only if exactly one pointer participated and never dragged.
     this.activePointers=new Map();this.tapCandidate=null;
     canvas.addEventListener("pointerdown",e=>{
+      this.tileHighlights.hover(null);
       this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(!this.orbit&&this.activePointers.size===1&&e.button===0)
         this.tapCandidate={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
@@ -120,7 +120,12 @@ export class AtlasScene {
     canvas.addEventListener("pointermove",e=>{
       if(this.tapCandidate?.id===e.pointerId&&Math.hypot(e.clientX-this.tapCandidate.x,e.clientY-this.tapCandidate.y)>8)
         this.tapCandidate.moved=true;
+      if(e.pointerType==="mouse"&&!this.activePointers.size&&!this.orbit&&this.game?.phase==="place"){
+        const t=this.tileAt(e),p=this.placementPreview;
+        this.tileHighlights.hover(t&&t.x!=null&&(!p||p.x!==t.x||p.z!==t.z)?t:null);
+      }
     });
+    canvas.addEventListener("pointerleave",()=>this.tileHighlights.hover(null));
     const finish=(e,cancel=false)=>{
       const tap=this.tapCandidate;
       this.activePointers.delete(e.pointerId);
@@ -220,12 +225,7 @@ export class AtlasScene {
     this.previewRoute=tile&&valid&&this.game ? calculateRoute(this.game,keyOf(tile.x,tile.z)) : null;
     this.hover=tile;
     disposeChildren(this.previewObjects);
-    this.hoverBox.visible=!!tile;
-    if(tile) {
-      this.hoverBox.position.set(tile.x-8,.12,tile.z-8);
-      this.hoverBox.material.color.setHex(valid?0x49cda8:0xd88482);
-
-    }
+    this.tileHighlights.preview(tile,valid);
     this.updateRoute();this.updateRange();
   }
   syncBindMarkers(game) {
@@ -276,8 +276,10 @@ export class AtlasScene {
   }
   update(game) {
     this.game=game;this.syncBindMarkers(game);
-    this.atlas.grid.material.opacity=game.phase==="combat"?.42:.72;
-    this.atlas.tileTint.material.opacity=game.phase==="combat"?.035:.075;
+    this.atlas.grid.material.opacity=game.phase==="combat"?.24:.54;
+    this.atlas.tileTint.material.opacity=game.phase==="combat"?.018:.046;
+    this.tileHighlights.selection(game.inspectedTile);
+    if(game.phase!=="place")this.tileHighlights.hover(null);
     const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
@@ -354,15 +356,17 @@ export class AtlasScene {
     if(!tower)return;
     const color=towerIdentity(tower.type,stats).color;
     // Outline each tile without obscuring route heat; the circle shows continuous reach.
-    const points=[];
+    const points=[],wash=[];
     for(const {x,z} of rangeCells(tower)){
+      const wx=x-8,wz=z-8,wy=.086,dw=.47;wash.push(wx-dw,wy,wz-dw,wx-dw,wy,wz+dw,wx+dw,wy,wz+dw,wx-dw,wy,wz-dw,wx+dw,wy,wz+dw,wx+dw,wy,wz-dw);
       const a=x-8,b=z-8,h=.094,d=.445;
       for(const [u,v] of [[[a-d,b-d],[a+d,b-d]],[[a+d,b-d],[a+d,b+d]],[[a+d,b+d],[a-d,b+d]],[[a-d,b+d],[a-d,b-d]]]){
         points.push(new THREE.Vector3(u[0],h,u[1]),new THREE.Vector3(v[0],h,v[1]));
       }
     }
+    if(wash.length){const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(wash,3));const tint=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x46b4a1,transparent:true,opacity:.105,depthWrite:false,side:THREE.DoubleSide}));tint.renderOrder=2;this.rangeGroup.add(tint);}
     if(points.length){
-      const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x168a9c,transparent:true,opacity:.95,depthWrite:false}));
+      const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x287f72,transparent:true,opacity:.56,depthWrite:false}));
       lines.renderOrder=3;this.rangeGroup.add(lines);
     }
     const circle=[];
@@ -370,7 +374,7 @@ export class AtlasScene {
       const a=i/96*Math.PI*2;
       circle.push(new THREE.Vector3(tower.x-8+Math.cos(a)*tower.range,.115,tower.z-8+Math.sin(a)*tower.range));
     }
-    const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(circle),new THREE.LineBasicMaterial({color:0x177e90,transparent:true,opacity:.8,depthWrite:false}));
+    const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(circle),new THREE.LineBasicMaterial({color:0x287f72,transparent:true,opacity:.58,depthWrite:false}));
     edge.renderOrder=3;this.rangeGroup.add(edge);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.48,32),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;ring.position.set(tower.x-8,.15,tower.z-8);this.rangeGroup.add(ring);
@@ -411,6 +415,7 @@ export class AtlasScene {
     if(this.orbit)this.advanceOrbit(t);else this.controls.update();
     this.animateBindMarkers(t);
     const reduced=this.reducedMotion.matches;
+    this.desk.animate(t,reduced);this.tileHighlights.animate(t,reduced);
     this.animateSeals(t,reduced);
     for(const tower of this.towerObjects.values())animateTower(tower,t,reduced);
     for(const e of this.game?.enemies??[]){

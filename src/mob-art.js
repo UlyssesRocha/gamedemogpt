@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=29";
 
 // Five gameplay categories use distinct silhouettes and health-bar colours.
 const dark=0x292640,edge=0x4c436c,eye=0xf3c7f4;
@@ -14,6 +15,61 @@ function eyes(g,y,z,spacing=.11){
 }
 function moving(g,geo,c,x,y,z,kind){
   const m=mesh(g,geo,c,x,y,z);m.userData.motion=kind;return m;
+}
+// Status visuals are separate from the animated creature body and are not
+// raycast targets. Their meshes are created only on first use.
+function statusMesh(group,geometry,color,x,y,z,opacity=1){
+  const m=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));
+  m.position.set(x,y,z);m.raycast=()=>{};group.add(m);return m;
+}
+function statusRing(group,r,color,y){
+  const m=statusMesh(group,new THREE.TorusGeometry(r,.018,5,24),color,0,y,0,.82);
+  m.rotation.x=Math.PI/2;return m;
+}
+function makeStatusVisual(id,boss){
+  const g=new THREE.Group(),c=MOB_STATUS[id].color,h=boss?.76:.48,r=boss?.43:.33;
+  if(id==="slow"){
+    statusRing(g,r,c,.06);statusRing(g,r*.79,c,.09);
+  }else if(id==="freeze"){
+    statusRing(g,r+.035,c,.07);
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5;
+      const crystal=statusMesh(g,new THREE.OctahedronGeometry(.125),c,Math.cos(a)*r,.22+(i%2)*.08,Math.sin(a)*r,.83);
+      crystal.scale.set(.65,2.0,.65);crystal.rotation.z=Math.sin(a)*.3;
+    }
+  }else if(id==="stun"){
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI*2/3;
+      statusMesh(g,new THREE.OctahedronGeometry(.075),c,Math.cos(a)*r,h+.15,Math.sin(a)*r);
+    }
+  }else if(id==="burn"){
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI*2/3;
+      const flame=statusMesh(g,new THREE.ConeGeometry(.085,.30,5),c,Math.cos(a)*r,.29,Math.sin(a)*r,.9);
+      flame.rotation.z=Math.cos(a)*.2;
+    }
+  }else if(id==="corrosion"){
+    statusRing(g,r+.05,c,.035);
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI*2/3+.5;
+      const drip=statusMesh(g,new THREE.IcosahedronGeometry(.065,0),c,Math.cos(a)*r,h*.5,Math.sin(a)*r,.9);
+      drip.scale.y=1.6;
+    }
+  }
+  return g;
+}
+function animateStatuses(root,enemy,time,reduced){
+  const visuals=root.userData.statusVisuals,active=activeMobStatuses(enemy);
+  for(const id of active){
+    if(!visuals[id]){
+      visuals[id]=makeStatusVisual(id,root.userData.variant==="boss");
+      root.add(visuals[id]);
+    }
+  }
+  for(const [id,g] of Object.entries(visuals)){
+    g.visible=active.includes(id);
+    g.rotation.y=reduced||id==="freeze"||id==="slow"?0:time*.001*(id==="stun"?2.2:.9);
+  }
 }
 export function makeMob(variant="blot",categoryColor=0x66d9a6){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
@@ -67,6 +123,7 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6){
   const boss=variant==="boss";
   const bar=mesh(root,new THREE.BoxGeometry(boss?.86:.64,boss?.065:.045,.055),categoryColor,0,boss?1.19:.88,0);
   root.userData.healthBar=bar;root.userData.body=body;root.userData.variant=variant;
+  root.userData.statusVisuals={};
   root.userData.parts=[];
   body.traverse(o=>{if(o.userData.motion)root.userData.parts.push({o,kind:o.userData.motion,x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z});});
   return root;
@@ -76,16 +133,19 @@ export function animateMob(root,e,route,time,reduced=false){
   const i=Math.min(Math.max(0,Math.floor(e.progress)),Math.max(0,route.length-2)),a=route[i],b=route[i+1];
   // The authored face points along local -Z.
   if(a&&b)body.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);
-  const t=time*.001+(e.id??0)*.71, s=reduced?0:Math.sin(t*(kind==="crawler"?14:kind==="wisp"?4:10));
+  const immobilised=statusTime(e,"freeze")>0||statusTime(e,"stun")>0;
+  const still=reduced||immobilised;
+  const t=time*.001+(e.id??0)*.71, s=still?0:Math.sin(t*(kind==="crawler"?14:kind==="wisp"?4:10));
+  animateStatuses(root,e,time,reduced);
   body.position.y=kind==="wisp"?.09+s*.07:kind==="blot"?Math.abs(s)*.06:Math.abs(s)*.025;
   body.scale.set(kind==="blot"?1-s*.07:1,kind==="blot"?1+s*.10:1,kind==="blot"?1-s*.07:1);
   for(let j=0;j<root.userData.parts.length;j++){
-    const p=root.userData.parts[j],v=reduced?0:Math.sin(t*12+j*1.5);
+    const p=root.userData.parts[j],v=still?0:Math.sin(t*12+j*1.5);
     p.o.position.set(p.x,p.y,p.z);p.o.rotation.set(p.rx,p.ry,p.rz);
     if(p.kind==="leg")p.o.rotation.y+=v*.35;
     if(p.kind==="shell")p.o.rotation.z+=v*.045;
     if(p.kind==="tail")p.o.rotation.x+=v*.12;
     if(p.kind==="snake")p.o.position.x+=v*.075*(j/3);
-    if(p.kind==="bossHalo")p.o.rotation.z+=reduced?0:t*.65;
+    if(p.kind==="bossHalo")p.o.rotation.z+=still?0:t*.65;
   }
 }

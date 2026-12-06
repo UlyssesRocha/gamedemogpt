@@ -1,3 +1,4 @@
+import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=29";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
 // Crossing layout inspired by the classic Gem TD waypoint geography.
@@ -501,7 +502,7 @@ function spawnEnemy(game,rng) {
   const variant=mobTypeFor(game.wave,rng),{hp,speed}=mobStats(game.wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
   game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.id==="boss",
-    progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,slow:0,dot:0});
+    progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0});
   game.spawned++;
 }
 export function stepCombat(game,dt,rng=Math.random) {
@@ -515,10 +516,9 @@ export function stepCombat(game,dt,rng=Math.random) {
     spawnEnemy(game,rng);
   }
   for(const enemy of game.enemies) {
-    if(enemy.dot>0) {enemy.hp-=5.5*dt; enemy.dot=Math.max(0,enemy.dot-dt);}
-    if(enemy.slow>0) enemy.slow=Math.max(0,enemy.slow-dt);
-    const speed=enemy.speed*(enemy.slow>0?.55:1);
-    enemy.progress+=speed*dt;
+    const distance=advanceMobStatuses(enemy,dt);
+    if(enemy.hp<=0)continue;
+    enemy.progress+=distance;
     // Remember the furthest live creature even if it dies or exits later this tick.
     if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,game.route.length-1));
     const index=Math.floor(enemy.progress), t=enemy.progress-index;
@@ -533,9 +533,7 @@ export function stepCombat(game,dt,rng=Math.random) {
       .sort((a,b)=>b.progress-a.progress);
     if(!targets.length) continue;
     const e=targets[0];e.hp-=tower.damage;
-    if(tower.effect==="ink") e.dot=2.6;
-    if(tower.effect==="slow") e.slow=1.7;
-    if(tower.effect==="ember") e.dot=Math.max(e.dot,1.5);
+    applyTowerStatuses(e,tower);
     let secondary=null;
     if(tower.effect==="chain") {
       const second=targets[1];

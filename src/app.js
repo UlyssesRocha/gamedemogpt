@@ -1,8 +1,9 @@
-import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=27";
+import { MATERIALS, RECIPES, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats } from "./logic.js?v=29";
 import { towerIdentity } from "./tower-identity.js?v=17";
-import { AtlasScene } from "./scene.js?v=27";
+import { AtlasScene } from "./scene.js?v=29";
 import { HEAT_COLORS, heatLabel } from "./heat-palette.js?v=25";
-import { AtlasMinimap } from "./minimap.js?v=28";
+import { AtlasMinimap } from "./minimap.js?v=29";
+import { MOB_STATUS, activeMobStatuses, effectiveMobSpeed, statusTime, towerStatusIds } from "./mob-status.js?v=29";
 
 const $=id=>document.getElementById(id);
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
@@ -59,7 +60,8 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectIcon").classList.toggle("has-tower",!!type);
 }
 function towerDetail(t){
-  return "DMG "+t.damage+" · Range "+t.range+" · "+t.interval.toFixed(2)+"s/shot";
+  const statuses=towerStatusIds(t).map(id=>MOB_STATUS[id].label);
+  return "DMG "+t.damage+" · Range "+t.range+" · "+t.interval.toFixed(2)+"s/shot"+(statuses.length?" · "+statuses.join(" + "):"");
 }
 function inspectMaterial(type,tag,extra){
   const m=elementInfo(type);if(!m)return;
@@ -192,8 +194,15 @@ function renderInspector(){
     const summary=game.towers.length+" defenders · "+game.walls.size+" barriers · "+active+" active";
     if(mob){
       inspect(mob.name||"Ink creature",(mob.category||"Standard")+" · "+finished+"/"+game.spawnTotal+" resolved",
-        "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+(mob.speed*(mob.slow>0?.55:1)).toFixed(1)+" tiles/s",
+        "HP "+Math.max(0,Math.ceil(mob.hp))+"/"+mob.maxHp+" · Speed "+effectiveMobSpeed(mob).toFixed(1)+" tiles/s",
         summary,"◕");
+      const statuses=activeMobStatuses(mob);
+      if(statuses.length){
+        $("inspectExtra").replaceChildren(...statuses.map(id=>{
+          const label=makeNode("span",""," · "+MOB_STATUS[id].label+" "+statusTime(mob,id).toFixed(1)+"s");
+          label.style.color="#"+MOB_STATUS[id].color.toString(16).padStart(6,"0");return label;
+        }),makeNode("span",""," · "+active+" active"));
+      }
       if(mob.categoryColor)$("inspectTag").style.color="#"+mob.categoryColor.toString(16).padStart(6,"0");
     }else{
       inspect((stats.boss?"Boss wave ":"Wave ")+game.wave,"Combat",

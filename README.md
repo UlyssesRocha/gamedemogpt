@@ -200,3 +200,8 @@ Material tiers: Common (Paper, Ink, Wax), Refined (Ember, Thread, Feather), Rare
 ## Prototype v0.28 — live atlas minimap
 
 - A fixed north-up 17×17 minimap shows the current heat route (including valid placement previews), walls, tower family colours, temporary pieces, numbered seals, portal areas and live enemy dots. Bosses use larger gold dots. It starts visible and can be toggled independently of the main heat overlay using the bottom-left Map button. It is read-only, stays fixed when the 3D camera rotates, and renders at approximately 12 updates per second with cached static terrain. No gameplay changes.
+
+
+## Prototype v0.29 — mob status foundation
+
+- Independent timed statuses: slow (45% for 1.7s), corrosion (5.5 DPS for 2.6s), burn (5.5 DPS for 1.5s), freeze (0.8s immobilisation) and stun (0.55s immobilisation). Same effect refreshes; burn and corrosion stack. Glass and the Ink Mirror family freeze; Seal Press family and Folded Citadel stun as well as slow. Hard control shares a 1.5s recovery window after expiry. Bosses receive half slow/freeze/stun durations and 25% slowdown, with full damage-over-time vulnerability. Mobs show colour-coded physical effects, and inspector shows active status timers and actual movement speed. Tower details list statuses. Existing base damage, ranges, wave counts and routing remain unchanged. Flying, underground travel, invisibility and other inherent mob traits are deferred.

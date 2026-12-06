@@ -138,7 +138,7 @@ export function makeFloatingAtlas(size=17){
     slab(root,[[a-x*2.1,b-z*.17],[a+x*.35,b-z*.25],[a+x*.42,b+z*.25],[a-x*.35,b+z*.42],[a-x*2.2,b+z*.12]],-.13,.10,material(col));
   }
   const backing=material(0xcdb184);
-  cuboid(root,size+.13,.10,size+.13,0,-.075,0,backing);
+  cuboid(root,size+.13,.16,size+.13,0,-.032,0,backing);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(size,size),material(0xffffff,{map:mapTexture()}));
   top.rotation.x=-Math.PI/2;top.position.y=.05;root.add(top);
   // A single draw call for the interactive grid, above the map and below heat.

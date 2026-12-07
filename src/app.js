@@ -18,7 +18,7 @@ let game=createGame(Math.random,null),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
 let lessonDismissed=false,catalogueMode="run";
-let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=null,recipePhase=game.phase,recipeSelectedOnly=false,recipeSelectedId=null;
+let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=false,recipePhase=game.phase,recipeSelectedOnly=false,recipeSelectedId=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
 const build=()=>["place","choose","ready"].includes(game.phase);
 const at=(item,x,z)=>item.x===x&&item.z===z;
@@ -37,7 +37,7 @@ function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearSelection(){
   closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
-  recipeFocus=null;recipeDestination=null;recipeSelectedOnly=false;recipeSelectedId=null;game.recipeHighlightIds=[];
+  recipeFocus=null;recipeDestination=null;recipeSelectedOnly=false;recipeSelectedId=null;recipeOpen=false;game.recipeHighlightIds=[];
 }
 function preview(x,z){
   clearSelection();
@@ -60,7 +60,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   closeStatInfo();inspectedType=type;
   $("inspector").classList.toggle("expandable",!!type&&(build()||game.phase==="combat"));
   $("inspectGuide").hidden=!type||!(build()||game.phase==="combat");
-  $("inspector").setAttribute("aria-label",type?"Open "+title+" crafting guide":"Selection and wave information");
+  $("inspector").setAttribute("aria-label",type?title+" details and combinations":"Selection and wave information");
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;$("inspectTag").style.color="";
   $("inspectDetail").replaceChildren(detail);$("inspectExtra").textContent=extra;
   $("inspector").classList.toggle("stat-compact-inspector",!!detail?.classList?.contains("tower-stat-strip"));
@@ -198,14 +198,18 @@ function openGuide(){
   if(originRow)list.append(originRow);
   $("guideDialog").showModal();
 }
-$("inspectGuide").onclick=e=>{e.stopPropagation();openGuide();};
-$("inspector").addEventListener("click",()=>{if(inspectedType)openGuide();});
+function showSelectedRecipes(){
+ if(!recipeSelection())return;
+ closeStatInfo();recipeSelectedOnly=true;recipeOpen=true;recipeFocus=null;recipeDestination=null;
+ renderRecipeHud();scene.update(game);
+}
+$("inspectGuide").onclick=e=>{e.stopPropagation();showSelectedRecipes();};
 const combatHud=new CombatHud($("combatHud"),mobIcon,id=>{
-  if(build()){upcomingInspection=null;closeStatInfo();renderInspector();syncUpcomingSelection();return;}
+  if(build()){upcomingInspection=null;closeStatInfo();renderInspector();syncUpcomingSelection();renderRecipeHud();return;}
   if(game.phase!=="combat")return;
   game.inspectedTile=null;
   game.inspectedMob=game.enemies.some(e=>e.id===id&&e.hp>0&&!e.escaped)?id:null;
-  recipeFocus=null;recipeDestination=null;scene.update(game);renderInspector();renderRecipeHud();
+  recipeOpen=false;recipeFocus=null;recipeDestination=null;scene.update(game);renderInspector();renderRecipeHud();
 });
 function renderInspector(){
   if(game.phase==="combat"){
@@ -298,6 +302,7 @@ function inspectUpcoming(plan,row){
   closeStatInfo();
   const same=upcomingInspection?.wave===plan.wave&&upcomingInspection?.id===row.id;
   upcomingInspection=same?null:{wave:plan.wave,id:row.id};
+  if(upcomingInspection)recipeOpen=false;
   renderInspector();syncUpcomingSelection();renderRecipeHud();
 }
 function renderWavePreview(){
@@ -383,6 +388,7 @@ function handleTile(x,z,mobId=null){
   if(game.phase==="combat"){
     closeStatInfo();
     const tower=mobId==null&&game.towers.find(t=>at(t,x,z));
+    if(!tower)recipeOpen=false;
     game.inspectedTile=tower?{x,z}:null;game.inspectedMob=game.enemies.some(e=>e.id===mobId&&e.hp>0&&!e.escaped)?mobId:null;scene.update(game);renderInspector();renderRecipeHud();return;
   }
   if(!build())return;
@@ -390,6 +396,7 @@ function handleTile(x,z,mobId=null){
   if(x==null||z==null){clearSelection();scene.update(game);renderUI();return;}
   const tower=game.towers.find(t=>at(t,x,z)),piece=game.placements.find(t=>at(t,x,z));
   const wall=game.walls.has(keyOf(x,z)),seal=protectedTile(x,z);
+  if(!tower&&!piece)recipeOpen=false;
   if(game.phase==="place"&&!tower&&!piece&&!wall&&!seal){
     if(pending&&pending.x===x&&pending.z===z&&pending.handIndex===game.selectedHand&&!pending.error)confirmPlacement();
     else preview(x,z);
@@ -476,9 +483,9 @@ function renderRecipeHud(){
   recipeSelectedId=selectedId;recipeSelectedOnly=!!selected;recipeFocus=null;recipeDestination=null;
   $("recipeHud").querySelector(".recipe-scroll").scrollTop=0;
  }
- if(!selected)recipeSelectedOnly=false;
+ if(!selected){recipeSelectedOnly=false;if(state.changed)recipeOpen=false;}
  const allEntries=trackerEntries(),context=selected?.type,matching=recipesUsingTower(allEntries,context);
- const entries=recipeSelectedOnly?matching:allEntries,expanded=recipeOpen??build();
+ const entries=recipeSelectedOnly?matching:allEntries,expanded=recipeOpen===true;
  const ready=entries.filter(canBindEntry).length;
  const filter=$("recipeTowerFilter");
  filter.hidden=!selected;
@@ -492,9 +499,10 @@ function renderRecipeHud(){
   recipeSelectedOnly=!(recipeSelectedOnly&&expanded);recipeOpen=true;recipeFocus=null;recipeDestination=null;renderRecipeHud();scene.update(game);
  };
  $("recipeHud").hidden=!expanded;
+ $("inspector").dataset.view=expanded?"recipes":"details";
  $("recipeDockToggle").setAttribute("aria-expanded",String(expanded));
  $("recipeDockToggle").title=expanded?"Hide recipes":"Show recipes";
- $("recipeToggle").setAttribute("aria-expanded",String(expanded));$("recipeToggle").querySelector(".recipe-chevron").textContent=expanded?"▾":"▴";
+ $("recipeToggle").setAttribute("aria-expanded",String(expanded));$("recipeToggle").querySelector(".recipe-chevron").textContent="×";
  $("recipeSummary").textContent=recipeSelectedOnly?matching.length+" combinations":build()?(ready?ready+" ready":entries.length+" combinations"):recipePins.size?recipePins.size+" tracked":"Plan next build";
  $("recipeScope").textContent=build()?"New + retained pieces":"Retained · next build";
  const visible=expanded?(recipeSelectedOnly?rankRecipes(entries,recipePins,context):craftingSuggestions(entries,recipePins,context)):[];
@@ -634,19 +642,15 @@ $("recipeMode").onchange=renderAtlas;
 $("dismissRecipeLesson").onclick=()=>{lessonDismissed=true;renderRecipeHud();};
 $("recipeSearch").oninput=renderAtlas;
 function toggleRecipeHud(){
- recipeOpen=!(recipeOpen??build());
+ recipeOpen=recipeOpen!==true;
+ if(recipeOpen)closeStatInfo();
  if(!recipeOpen){recipeFocus=null;recipeDestination=null;}
  renderRecipeHud();scene.update(game);
  if(!recipeOpen)$("recipeDockToggle").focus({preventScroll:true});
 }
 $("recipeToggle").onclick=toggleRecipeHud;
 $("recipeDockToggle").onclick=toggleRecipeHud;
-// Keep the recipe panel above the dock even when action buttons wrap.
-const actionDock=document.querySelector(".action-dock");
-function measureRecipeDock(){$("app").style.setProperty("--recipe-dock-height",Math.ceil(actionDock.getBoundingClientRect().height)+"px");}
-measureRecipeDock();
-if(typeof ResizeObserver!=="undefined")new ResizeObserver(measureRecipeDock).observe(actionDock);
-window.addEventListener("resize",measureRecipeDock);
+
 
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};
@@ -700,7 +704,7 @@ $("combine").onclick=()=>{
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
   upcomingInspection=null;closeStatInfo();combatTower=null;
-  game=createGame(Math.random,null);lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=null;recipePhase=game.phase;
+  game=createGame(Math.random,null);lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=false;recipePhase=game.phase;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();

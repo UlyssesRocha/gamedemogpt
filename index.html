@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=scroll-balance1">
+  <link rel="stylesheet" href="./style.css?v=central-recipes1">
   <script type="importmap">
     {
       "imports": {
@@ -58,7 +58,18 @@
         <div id="inspectDetail">Choose a tile. Its random element is revealed when placed.</div>
         <div id="inspectExtra"></div>
         <div id="combatHud" class="combat-hud" hidden></div>
-        <button id="inspectGuide" type="button" class="inspect-guide" hidden aria-haspopup="dialog" aria-label="Open selected element crafting guide"><span>▤</span> Combinations <span aria-hidden="true">↗</span></button>
+        <button id="inspectGuide" type="button" class="inspect-guide" hidden aria-controls="recipeHud" aria-label="Show selected tower combinations"><span>▤</span> Combinations <span aria-hidden="true">›</span></button>
+        <aside id="recipeHud" class="recipe-hud" aria-label="Recipe tracker" hidden>
+          <button id="recipeToggle" class="recipe-toggle" type="button" aria-expanded="true" aria-controls="recipeHud" title="Return to details"><span>▤ Recipes</span><small id="recipeSummary">0 ready</small><span class="recipe-chevron" aria-hidden="true">×</span></button>
+          <button id="recipeTowerFilter" class="recipe-tower-filter" type="button" aria-pressed="false" aria-controls="recipeTrackList" hidden></button>
+          <div class="recipe-scroll">
+            <small id="recipeScope" class="recipe-scope">Retained defenders</small>
+            <div id="recipeLesson" class="recipe-lesson" hidden><span id="recipeLessonText"></span><button id="dismissRecipeLesson" type="button" aria-label="Dismiss crafting tutorial" title="Dismiss tutorial">×</button></div>
+            <div id="recipeTrackList" class="recipe-track-list"></div>
+            <div id="recipeTrackDetail" class="recipe-track-detail" hidden></div>
+          </div>
+          <button id="codexOpen" type="button" class="recipe-view-all" aria-haspopup="dialog">Recipes &amp; crafting guide <span aria-hidden="true">›</span></button>
+        </aside>
       </section>
       <div class="actions">
         <button id="cancelPreview" class="secondary" hidden>Clear</button>
@@ -71,17 +82,6 @@
       </div>
       <button id="recipeDockToggle" class="tool-button recipe-dock-toggle" type="button" aria-expanded="false" aria-controls="recipeHud" title="Show recipes"><span aria-hidden="true">▤</span><small>Recipes</small></button>
     </footer>
-    <aside id="recipeHud" class="recipe-hud" aria-label="Recipe tracker" hidden>
-      <button id="recipeToggle" class="recipe-toggle" type="button" aria-expanded="true" aria-controls="recipeHud" title="Hide recipes"><span>▤ Recipes</span><small id="recipeSummary">0 ready</small><span class="recipe-chevron" aria-hidden="true">▾</span></button>
-      <button id="recipeTowerFilter" class="recipe-tower-filter" type="button" aria-pressed="false" aria-controls="recipeTrackList" hidden></button>
-      <div class="recipe-scroll">
-        <small id="recipeScope" class="recipe-scope">Retained defenders</small>
-        <div id="recipeLesson" class="recipe-lesson" hidden><span id="recipeLessonText"></span><button id="dismissRecipeLesson" type="button" aria-label="Dismiss crafting tutorial" title="Dismiss tutorial">×</button></div>
-        <div id="recipeTrackList" class="recipe-track-list"></div>
-        <div id="recipeTrackDetail" class="recipe-track-detail" hidden></div>
-      </div>
-      <button id="codexOpen" type="button" class="recipe-view-all" aria-haspopup="dialog">Recipes &amp; crafting guide <span aria-hidden="true">›</span></button>
-    </aside>
     <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
       <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose ingredients</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
       <p>Bind compatible new or retained pieces on the selected tile. Other ingredient tiles become barriers. Results using new pieces must be kept at the end of the round.</p>
@@ -146,6 +146,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=scroll-balance1"></script>
+  <script type="module" src="./src/app.js?v=central-recipes1"></script>
 </body>
 </html>

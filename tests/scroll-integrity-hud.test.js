@@ -21,16 +21,15 @@ test("player-facing corruption descriptions use integrity, not purity",()=>{
  }
 });
 
-test("the first chapter keeps branding and subsequent chapters promote the single live health indicator",()=>{
+test("the first chapter keeps compact branding and all chapters retain one stable health indicator",()=>{
  const html=read("index.html"),app=read("src/app.js"),css=read("style.css");
  assert.match(html,/<div id="introBrand" class="brand">/);
- assert.match(html,/<div id="integrityHeadline"[^>]* hidden>/);
+ assert.match(html,/<div id="chapterStats" class="stats"><span id="scrollIntegrity"/);
  assert.equal((html.match(/id="scrollIntegrity"/g)||[]).length,1);
  assert.match(app,/const intro=game\.wave===1/);
- assert.match(app,/stats\.insertBefore\(integrity,\$\("killStat"\)\)/);
- assert.match(app,/headline\.append\(integrity\)/);
- assert.match(app,/brand\.hidden=!intro;\s*headline\.hidden=intro/);
+ assert.match(app,/brand\.hidden=!intro;/);
+ assert.doesNotMatch(app,/headline\.append\(integrity\)|stats\.insertBefore\(integrity/);
  assert.match(app,/function renderUI\(\)\{\s*updateHudHeadline\(\)/);
  assert.match(app,/function restart\(\)\{[\s\S]*?game=createGame\(Math\.random,null\)[\s\S]*?renderUI\(\)/);
- assert.match(css,/\.integrity-headline \.integrity-track\{height:6px\}/);
+ assert.match(css,/#chapterStats \.integrity-track\{height:6px\}/);
 });

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=camera-fold1">
+  <link rel="stylesheet" href="./style.css?v=clean-hud1">
   <script type="importmap">
     {
       "imports": {
@@ -46,13 +46,11 @@
     <header class="hud">
       <div class="hud-left">
         <div id="introBrand" class="brand"><span aria-hidden="true">✦</span> <strong>Mazequill</strong><small>THE LIVING ATLAS</small></div>
-        <div id="integrityHeadline" class="integrity-headline" hidden></div>
-        <div id="chapterStats" class="stats"><span>Chapter <b id="wave">01</b></span><span id="scrollIntegrity" class="scroll-integrity" data-health="healthy" title="Your remaining life. If the Ancient Scrolls reach 0 integrity, the game ends."><span class="integrity-heading"><span id="integrityIcon" aria-hidden="true"></span><span>Scroll Integrity</span><b id="lives">100</b></span><span id="integrityBar" class="integrity-track" role="progressbar" aria-label="Scroll Integrity — remaining player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 out of 100 health points remaining"><span id="integrityFill" class="integrity-fill"></span></span></span><span id="killStat" title="Ink creatures defeated">⚔ <b id="kills">0</b></span></div>
-        <div id="phase" class="phase">Placement</div>
-        <section id="nextWave" class="next-wave" data-expanded="true" aria-label="Next wave preview">
-          <button id="nextWaveToggle" class="next-wave-heading" type="button" aria-expanded="true" aria-controls="nextWaveRows" aria-label="Toggle next wave details" title="Collapse next wave"><strong>Next wave</strong><span id="nextWaveNumber">Chapter 01</span><span class="next-wave-chevron" aria-hidden="true"></span></button>
-          <span id="nextWaveCount" class="next-wave-count"></span>
-          <div id="nextWaveRows" class="next-wave-rows"></div>
+        <div id="chapterStats" class="stats"><span id="scrollIntegrity" class="scroll-integrity" data-health="healthy" title="Your remaining life. If the Ancient Scrolls reach 0 integrity, the game ends."><span class="integrity-heading"><span id="integrityIcon" aria-hidden="true"></span><span>Scroll Integrity</span><b id="lives">100</b></span><span id="integrityBar" class="integrity-track" role="progressbar" aria-label="Scroll Integrity — remaining player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 out of 100 health points remaining"><span id="integrityFill" class="integrity-fill"></span></span></span><div class="chapter-line"><span>Chapter <b id="wave">01</b></span><span id="phase" class="phase">Placement</span></div></div>
+        <section id="nextWave" class="next-wave" data-expanded="false" aria-label="Next wave preview">
+          <button id="nextWaveToggle" class="next-wave-heading" type="button" aria-expanded="false" aria-controls="nextWaveRows" title="Expand next wave"><strong>Next wave</strong><span id="nextWaveCount" class="next-wave-count"></span><span class="next-wave-chevron" aria-hidden="true"></span></button>
+          <span id="nextWaveNumber" class="next-wave-number" hidden>Chapter 01</span>
+          <div id="nextWaveRows" class="next-wave-rows" hidden></div>
         </section>
         <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
       </div>
@@ -70,10 +68,7 @@
       </div>
     </div>
     <footer class="action-dock">
-      <div class="dock-left">
-        <button id="path" class="tool-button" aria-pressed="true" title="Toggle route ink: darker marks indicate more passages" aria-label="Toggle route ink"><span>⌁</span><small>Ink on</small></button>
-        <button id="mapToggle" class="tool-button" aria-pressed="false" aria-controls="minimap" title="Toggle minimap" aria-label="Toggle minimap"><span>▦</span><small>Map off</small></button>
-      </div>
+      <button id="recipeDockToggle" class="tool-button recipe-dock-toggle" type="button" aria-expanded="false" aria-controls="recipeHud" title="Show recipes"><span aria-hidden="true">▤</span><small>Recipes</small></button>
       <section id="inspector" class="inspector" aria-label="Selection and wave information">
         <div class="inspector-top"><span id="inspectIcon" aria-hidden="true">✦</span><b id="inspectTitle">Building phase</b><span id="inspectTag"></span></div>
         <div id="inspectDetail">Choose a tile. Its random element is revealed when placed.</div>
@@ -101,7 +96,6 @@
         <button id="seal" class="primary" hidden disabled>Seal the Page</button>
         <button id="retry" class="primary" hidden>Play again</button>
       </div>
-      <button id="recipeDockToggle" class="tool-button recipe-dock-toggle" type="button" aria-expanded="false" aria-controls="recipeHud" title="Show recipes"><span aria-hidden="true">▤</span><small>Recipes</small></button>
     </footer>
     <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
       <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose ingredients</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
@@ -153,19 +147,25 @@
     </section>
     <div id="scrollRitual" class="scroll-ritual" role="status" hidden>Attuning the five seals…</div>
     <dialog id="menuDialog" class="overlay-panel">
-      <div class="panel-heading"><div><span class="eyebrow">PROTOTYPE</span><h2>Your Atlas</h2></div><button data-close="menuDialog" aria-label="Close menu">✕</button></div>
+      <div class="panel-heading"><div><span class="eyebrow">GAME MENU</span><h2>Your Atlas</h2></div><button data-close="menuDialog" aria-label="Close menu">✕</button></div>
+      <h3 class="menu-section-title">Board view</h3>
+      <div class="menu-view-controls">
+        <button id="path" type="button" class="secondary view-setting" aria-pressed="true" title="Toggle route ink: darker marks indicate more passages" aria-label="Toggle route ink"><span aria-hidden="true">⌁</span><small>Route ink on</small></button>
+        <button id="mapToggle" type="button" class="secondary view-setting" aria-pressed="false" aria-controls="minimap" title="Toggle atlas map" aria-label="Toggle atlas map"><span aria-hidden="true">▦</span><small>Atlas map off</small></button>
+      </div>
       <div class="scroll-loadout-heading">Chosen scrolls · seal order</div><div id="scrollLoadout" class="scroll-loadout"></div>
       <div class="stat-row"><span>Map</span><b>17 × 17</b></div>
       <div class="stat-row"><span>Maze length</span><b id="mazeLength">—</b></div>
       <div class="stat-row"><span>Defenders</span><b id="towerCount">0</b></div>
       <div class="stat-row"><span>Ink creatures</span><b id="enemies">0</b></div>
-      <p>Drag to pan, pinch or scroll to zoom, and use the 90° controls to orbit. Tap an empty cell to preview its position; tap again or press Place to reveal and place a random element. Tap an older defender or paper barrier and press Destroy to clear it permanently. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p>
-      <button id="fullscreen" class="secondary">Fullscreen</button>
-      <button id="restart" class="secondary">Restart game</button>
+      <div id="killStat" class="stat-row"><span>Creatures defeated</span><b id="kills">0</b></div>
+      <details class="menu-help"><summary>How to play</summary><p>Drag to pan, pinch or scroll to zoom, and use the Focus button to reveal the 90° orbit controls. Tap an empty cell to preview its position; tap again or press Place to reveal and place a random element. Tap an older defender or paper barrier and press Destroy to clear it permanently. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p></details>
+      <div class="menu-view-controls"><button id="fullscreen" class="secondary">Fullscreen</button>
+      <button id="restart" class="secondary">Restart game</button></div>
     </dialog>
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=camera-fold1"></script>
+  <script type="module" src="./src/app.js?v=clean-hud1"></script>
 </body>
 </html>

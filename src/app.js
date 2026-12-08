@@ -275,17 +275,22 @@ function renderInspector(){
   if(game.phase==="place"&&isBossWave(game.wave)){
     const boss=waveStats(game.wave);
     inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile to place.","♛");
-  }else if(game.phase==="place")inspect("Building phase",game.used.length+"/5 placed","Choose a tile. Its random element is revealed when placed.","Bind new and retained pieces whenever a recipe is complete.");
-  else if(game.phase==="choose")inspect("Bind or keep","Keep 1","Tap marked pieces to bind, or choose one new defender to keep.","Keep starts the wave immediately. Other new candidates become barriers.");
-  else inspect("Building phase","Ready","Bind compatible defenders during building.","Older tiles can still be removed.");
+  }else if(game.phase==="place")inspect("Place a piece",game.used.length+"/5 placed","Tap an empty tile to preview, then place.",game.wave<=3?"Its random element is revealed on placement.":"");
+  else if(game.phase==="choose")inspect("Choose your defender","Keep 1","Bind matching pieces or select one defender to keep.","Keep starts the wave. Other candidates become barriers.");
+  else inspect("Ready to defend","Ready","Bind compatible defenders or remove older tiles.","");
 }
 let shownPreview=null;
 const nextWavePanel=$("nextWave"),nextWaveToggle=$("nextWaveToggle");
+function setWavePreviewExpanded(expanded){
+  nextWaveToggle.setAttribute("aria-expanded",String(expanded));
+  nextWavePanel.dataset.expanded=String(expanded);
+  nextWaveToggle.title=expanded?"Collapse next wave":"Expand next wave";
+  $("nextWaveRows").hidden=!expanded;
+  $("nextWaveNumber").hidden=!expanded;
+}
+setWavePreviewExpanded(false);
 nextWaveToggle.addEventListener("click",()=>{
-  const expanded=nextWaveToggle.getAttribute("aria-expanded")==="true";
-  nextWaveToggle.setAttribute("aria-expanded",String(!expanded));
-  nextWavePanel.dataset.expanded=String(!expanded);
-  nextWaveToggle.title=expanded?"Expand next wave":"Collapse next wave";
+  setWavePreviewExpanded(nextWaveToggle.getAttribute("aria-expanded")!=="true");
 });
 nextWavePanel.addEventListener("keydown",event=>{
   if(event.key==="Enter"||event.key===" ")event.stopPropagation();
@@ -346,23 +351,17 @@ function updateHud(){
   $("enemies").textContent=game.enemies.length;
   if(game.phase==="combat")renderInspector();
 }
-// Keep the exact same health indicator, including its warning state, in both layouts.
+// Keep the live health indicator in a stable position throughout the run.
 function updateHudHeadline(){
-  const intro=game.wave===1,brand=$("introBrand"),headline=$("integrityHeadline"),integrity=$("scrollIntegrity"),stats=$("chapterStats");
-  if(intro){
-    if(integrity.parentElement!==stats)stats.insertBefore(integrity,$("killStat"));
-  }else{
-    if(integrity.parentElement!==headline)headline.append(integrity);
-  }
+  const intro=game.wave===1,brand=$("introBrand");
   brand.hidden=!intro;
-  headline.hidden=intro;
 }
 function renderUI(){
   updateHudHeadline();
   $("app").dataset.phase=game.phase;
   $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=elementBadge(root);el.title="Seal "+(i+1);return el;}));
   $("app").dataset.boss=String(isBossWave(game.wave));
-  $("phase").textContent=(isBossWave(game.wave)?"Boss round · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Atlas overrun"})[game.phase]??game.phase);
+  $("phase").textContent=(isBossWave(game.wave)?"Boss · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Overrun"})[game.phase]??game.phase);
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
   const tile=game.inspectedTile;
@@ -704,9 +703,10 @@ $("combine").onclick=()=>{
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
   collapseCameraControls();
+  setWavePreviewExpanded(false);
   upcomingInspection=null;closeStatInfo();combatTower=null;
   game=createGame(Math.random,null);lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=false;recipePhase=game.phase;
-  $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
+  $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Atlas map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();
   openScrollSelection();
@@ -746,13 +746,15 @@ $("mapToggle").onclick=()=>{
   const visible=$("minimap").hidden;
   $("minimap").hidden=!visible;
   $("mapToggle").setAttribute("aria-pressed",String(visible));
-  $("mapToggle").querySelector("small").textContent=visible?"Map on":"Map off";
+  $("mapToggle").querySelector("small").textContent=visible?"Atlas map on":"Atlas map off";
   if(visible)updateMinimap();
+  if($("menuDialog").open)$("menuDialog").close();
 };
 $("path").onclick=()=>{
   scene.showPath=!scene.showPath;scene.updateRoute();
-  $("path").querySelector("small").textContent="Ink "+(scene.showPath?"on":"off");
+  $("path").querySelector("small").textContent="Route ink "+(scene.showPath?"on":"off");
   $("path").setAttribute("aria-pressed",String(scene.showPath));
+  if($("menuDialog").open)$("menuDialog").close();
 };
 function renderProgression(){
   const fmt=n=>Number(n.toFixed(1))+"%";

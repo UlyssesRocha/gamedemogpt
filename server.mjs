@@ -24,4 +24,4 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(404,{"Content-Type":"text/plain; charset=utf-8"}).end("Not found");
   }
 });
-server.listen(port,()=>console.log("Mazequill is running at http://localhost:"+port));
+server.listen(port,()=>console.log("Mazequill is running at http://localhost:"+server.address().port));

@@ -12,7 +12,7 @@ import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js
 import { makeMob, animateMob } from "./mob-art.js?v=overhead1";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=49";
-import { MobInkTrails } from "./mob-ink-trails.js?v=40";
+import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=tower-motion2";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -336,7 +336,7 @@ export class AtlasScene {
       obj.position.set(e.x-8,.10,e.z-8);this.enemyMap.delete(e.id);
       const endpoint=this.markers.children.at(-1).userData.endpoint;
       this.mobLifecycle.arrive(obj,e,{...stainPoint(stainSlot(e.loss)),y:endpoint.landingHeight??.15},now,reduced,()=>{
-        this.impacts+=e.damage;const f=Math.min(1,this.impacts/MAX_PURITY);
+        if(!this.embedded)this.impacts+=e.damage;const f=Math.min(1,this.impacts/MAX_PURITY);
         this.markers.children.at(-1).userData.endpoint.setCorruption(f);this.corruption.set(f);
       });
     }
@@ -352,7 +352,7 @@ export class AtlasScene {
     this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now,target)=>{
       const tower=this.towerObjects.get(id);if(tower){tower.userData.firedAt=now;tower.userData.lastTarget=target;}
     });
-    if(this.embedded){const loss=Math.max(0,Math.min(1,1-game.lives/MAX_PURITY));this.corruption.set(loss);this.markers.children.at(-1).userData.endpoint.setCorruption(loss);}
+    if(this.embedded){this.impacts=MAX_PURITY-game.lives;const loss=Math.max(0,Math.min(1,1-game.lives/MAX_PURITY));this.corruption.set(loss);this.markers.children.at(-1).userData.endpoint.setCorruption(loss);}
     this.updateRoute();this.updateRange();
   }
   bindingEffect(pieces,result){if(!result)return;const now=performance.now();this.attacks.bind(pieces,result,now,result.color);const visual=this.towerObjects.get(result.id);if(visual)visual.userData.boundAt=now;}

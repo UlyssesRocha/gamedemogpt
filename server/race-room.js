@@ -15,7 +15,7 @@ export class RaceRoom{
   join(name){
     if(this.phase!=="lobby"||this.players.length>=4)throw Error("Room is full or already started.");
     const seat=this.players.length;
-    this.players.push({seat,name:String(name||"Player "+(seat+1)).trim().slice(0,24)||"Player "+(seat+1),vote:null,roots:null,game:null,eliminatedAt:null});
+    this.players.push({seat,name:String(name||"Player "+(seat+1)).trim().slice(0,24)||"Player "+(seat+1),vote:null,roots:null,game:null,eliminatedAt:null,eventSeq:0,events:[]});
     if(this.players.length===4){this.phase="ban";this.deadline=Date.now()+this.banMs;}
     return seat;
   }
@@ -73,6 +73,8 @@ export class RaceRoom{
     for(const p of this.players){
       if(p.game.lives<=0)continue;
       stepCombat(p.game,dt);
+      for(const [kind,list] of [["death",p.game.mobDeaths],["escape",p.game.mobEscapes]])for(const mob of list)p.events.push({seq:++p.eventSeq,kind,mob});
+      if(p.events.length>128)p.events.splice(0,p.events.length-128);
       if(p.game.lives<=0)p.eliminatedAt=this.chapter;
     }
     const alive=this.players.filter(p=>p.game.lives>0);
@@ -88,7 +90,7 @@ export class RaceRoom{
             activeWaves:g.activeWaves.map(w=>({wave:w.wave,route:w.route,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
             towers:g.towers,placements:g.placements,walls:[...g.walls],olderTiles:p.seat===seat?[...g.olderTiles]:[],route:g.route,
             enemies:g.enemies,
-            shots:g.shots,message:g.message}:null};
+            shots:g.shots,events:p.events,eventSeq:p.eventSeq,message:g.message}:null};
       })};
   }
 }

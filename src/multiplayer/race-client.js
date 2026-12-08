@@ -1,6 +1,6 @@
 import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe} from "../logic.js";
 import {recipeEntries,craftingSuggestions} from "../recipe-tracker.js";
-let view3d=null,loading3d=false,failed3d=false,recipeOpen=false;
+let view3d=null,loading3d=false,failed3d=false,recipeOpen=false,draftKey="",recipesKey="";
 const $=id=>document.getElementById(id),title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let session=null,state=null,busy=false,polling=false,selected=[],tile=null,banVote=null,loadout=[],lastChapter=-1,phase=null,revision=0;
 const notice=s=>{$("notice").textContent=s;};
@@ -47,8 +47,9 @@ function render(){
     $("phaseDetail").textContent=state.phase==="lobby"?state.players.length+"/4 players · share this room code":state.phase==="ban"?"One vote each. The server selects one submitted vote at random.":state.phase==="draft"?"Forbidden: "+title(state.banned):"The server encountered a simulation error.";
     if(state.deadline)$("phaseDetail").textContent+=" · "+Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+"s remaining";
     $("roster").textContent=state.players.map(p=>p.name+(state.phase==="ban"?(p.voted?" · voted":" · voting"):state.phase==="draft"?(p.drafted?" · locked":" · choosing"):"")).join("  |  ");
-    $("choices").replaceChildren();
     const locked=state.phase==="ban"?own.voted:own.drafted;
+    const key=JSON.stringify([state.phase,state.banned,locked,banVote,loadout]);
+    if(key!==draftKey){draftKey=key;$("choices").replaceChildren();
     if(["ban","draft"].includes(state.phase)){
       for(const root of SCROLL_ROOTS){
         const b=document.createElement("button");b.textContent=title(root);b.className="draft-card";b.style.setProperty("--scroll-color","#"+MATERIALS[root].color.toString(16).padStart(6,"0"));b.disabled=locked||root===state.banned;if(root===state.banned){const note=document.createElement("small");note.textContent="Forbidden";b.append(note);}
@@ -56,6 +57,7 @@ function render(){
         b.onclick=()=>{if(state.phase==="ban")banVote=root;else if(loadout.includes(root))loadout=loadout.filter(x=>x!==root);else if(loadout.length<5)loadout.push(root);render();};
         $("choices").append(b);
       }
+    }
     }
     $("lock").hidden=!["ban","draft"].includes(state.phase)||locked;
     $("lock").disabled=state.phase==="ban"?!banVote:loadout.length!==5;
@@ -77,7 +79,7 @@ function render(){
     if(!$("views").children.length)labels.forEach((label,i)=>{const b=document.createElement("button");b.onclick=()=>i===0?view3d.overview():view3d.focus(state.players[i-1].seat);$("views").append(b);});
     labels.forEach((label,i)=>$("views").children[i].textContent=label);
   }else{
-  const order=[2,1,3,0],rotations=[180,90,270,0];
+  const order=[2,1,3,0],rotations=[180,270,90,0];
   if(!$("table").children.length){
     for(let i=0;i<4;i++){const a=document.createElement("div");a.className="atlas";const n=document.createElement("div");n.className="name";const c=document.createElement("canvas");c.width=340;c.height=340;a.append(n,c);$("table").append(a);}
     const pool=document.createElement("div");pool.className="pool";$("table").append(pool);
@@ -104,7 +106,7 @@ function render(){
   $("destroy").disabled=inactive||!tile||!b.olderTiles?.includes(tile.x+","+tile.z);
   $("seal").disabled=inactive||!b.canSeal;
   $("recipesToggle").setAttribute("aria-expanded",String(recipeOpen));$("raceRecipes").hidden=!recipeOpen;
-  if(recipeOpen){const pool=[...b.towers,...b.placements],recipes=availableBindings({scrollRoots:own.roots}),entries=recipeEntries(recipes,pool,selected[0]);const context=pieces[0]?.type;const relevant=context?entries.filter(e=>e.recipe.ingredients.includes(context)&&!e.recipe.refinement):entries;
+  if(recipeOpen){const pool=[...b.towers,...b.placements],key=JSON.stringify([pool.map(p=>[p.id,p.type]),selected]);if(key===recipesKey)return;recipesKey=key;const recipes=availableBindings({scrollRoots:own.roots}),entries=recipeEntries(recipes,pool,selected[0]);const context=pieces[0]?.type;const relevant=context?entries.filter(e=>e.recipe.ingredients.includes(context)&&!e.recipe.refinement):entries;
     const suggestions=craftingSuggestions(relevant.length?relevant:entries,new Set(),context,5);$("raceRecipes").replaceChildren(...suggestions.map(e=>{const line=document.createElement("div");line.className="recipe-line"+(e.complete?" ready":"");line.textContent=e.recipe.name+" · "+e.ingredients.map(i=>(i.piece?"✓ ":"")+elementInfo(i.type).name).join(" + ");if(e.complete){const btn=document.createElement("button");btn.textContent="Select";btn.onclick=()=>{selected=e.pieces.map(p=>p.id);tile={x:e.pieces[0].x,z:e.pieces[0].z};render();};line.append(" ",btn);}return line;}));}
 }
 function clickBoard(event,canvas,b){

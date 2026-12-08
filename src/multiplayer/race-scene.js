@@ -77,12 +77,14 @@ export class RaceScene{
         const view=new AtlasScene(this.canvas,null,null,{root,renderer:this.renderer,camera:this.camera,controls:this.controls});
         const banner=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,depthTest:false}));banner.position.set(0,2.5,9.8);banner.scale.set(7,1.31,1);root.add(banner);
         const frame=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-9.1,-9.1],[9.1,-9.1],[9.1,9.1],[-9.1,9.1]].map(([x,z])=>new THREE.Vector3(x,.1,z))),new THREE.LineBasicMaterial({color:colors[relative],transparent:true,opacity:.8}));root.add(frame);
-        this.boards.push({seat:player.seat,root,view,banner,relative,caption:null});
+        this.boards.push({seat:player.seat,root,view,banner,relative,caption:null,lastEvent:0});
       }
     }
     for(const p of state.players){
       const entry=this.boards.find(b=>b.seat===p.seat),b=p.board;if(!b)continue;const own=p.seat===state.seat;
-      const g={...b,race:true,remote:!own,scrollRoots:p.roots,walls:new Set(b.walls),olderTiles:new Set(b.olderTiles??[]),selectedTowers:own?selected:[],selectedPlaced:null,inspectedTile:own?tile:null,recipeHighlightIds:[],activeRoutes:new Map(b.activeWaves.map(w=>[w.wave,w.route??b.route])),mobDeaths:[],mobEscapes:[]};
+      const events=entry.view.game?(b.events??[]).filter(e=>e.seq>entry.lastEvent):[];
+      entry.lastEvent=Math.max(entry.lastEvent,b.eventSeq??0);
+      const g={...b,race:true,remote:!own,scrollRoots:p.roots,walls:new Set(b.walls),olderTiles:new Set(b.olderTiles??[]),selectedTowers:own?selected:[],selectedPlaced:null,inspectedTile:own?tile:null,recipeHighlightIds:[],activeRoutes:new Map(b.activeWaves.map(w=>[w.wave,w.route??b.route])),mobDeaths:events.filter(e=>e.kind==="death").map(e=>e.mob),mobEscapes:events.filter(e=>e.kind==="escape").map(e=>e.mob)};
       if(!entry.view.game){entry.view.attach(g);p.roots?.forEach((r,i)=>{const seal=entry.view.markers.children[i+1].userData.seal;seal.active.setHex(MATERIALS[r].color);seal.dormant.copy(seal.active).lerp(new THREE.Color(0x5a554e),.65);});}
       else entry.view.update(g);
       const caption=(own?"YOU · ":"")+p.name+" · "+b.lives+"%"+(b.lives<=0?" · LOST":"");

@@ -43,10 +43,11 @@ export class MobInkTrails {
   }
   update(game,now,reduced=false){
     if(!game)return;
-    if(this.wave!==game.wave){this.tracks.clear();this.wave=game.wave;this.last=-Infinity;}
+    if(this.wave!==game.wave){if(!game.race)this.tracks.clear();this.wave=game.wave;this.last=-Infinity;}
     if(now-this.last<(reduced?80:33))return;this.last=now;
-    const route=game.route??[],active=new Set();
-    if(game.phase==="combat"&&route.length>=2)for(const e of game.enemies){
+    const active=new Set();
+    if(game.phase==="combat"||game.race)for(const e of game.enemies){
+      const route=game.activeRoutes?.get(e.wave)??game.route??[];if(route.length<2)continue;
       active.add(e.id);
       let track=this.tracks.get(e.id);
       if(!track){track={next:e.progress,progress:e.progress,points:[],scale:(e.boss?.95:["wisp","moth","mirror","revenant"].includes(e.variant)?.49:["serpent","burrower"].includes(e.variant)?.84:["wax","bloom"].includes(e.variant)?.88:.68)*(1+((e.tier??1)-1)*.12),variant:e.variant};this.tracks.set(e.id,track);}

@@ -1,3 +1,4 @@
+import { handleRace } from "./server/race-api.mjs";
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
@@ -9,6 +10,7 @@ const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8"
 const server=http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url??"/","http://localhost");
+    if(await handleRace(req,res,url))return;
     const file=url.pathname==="/"?"/index.html":decodeURIComponent(url.pathname);
     const path=resolve(root,"."+file);
     if(path!==root&&!path.startsWith(root+sep)){res.writeHead(403).end("Forbidden");return;}

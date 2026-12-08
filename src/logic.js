@@ -306,7 +306,6 @@ export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
  const types=t.types.filter(type=>roots.includes(MATERIALS[type].root));
  return types[Math.max(0,Math.min(types.length-1,Math.floor(rng()*types.length)))];
 }
-let nextId=0;
 function newHand(game, rng) {
   game.waveFrontier=-1;
   // Only pre-existing tiles are removable this round, not the five new placements.
@@ -323,8 +322,7 @@ function newHand(game, rng) {
 }
 export function createGame(rng = Math.random, roots = SCROLL_ROOTS) {
   if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");
-  nextId=0;
-  const game = { scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
+  const game = { nextId:0, scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
     enemies:[], shots:[], mobDeaths:[], mobEscapes:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
     spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
   game.route = calculateRoute(game);
@@ -337,10 +335,11 @@ export function placeElement(game, x, z, handIndex) {
   if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected seal, ink pool or parchment.";
   if (game.used.includes(handIndex) || !game.hand[handIndex]) return "Select an unused Atlas element.";
   if (occupiedCells(game).has(keyOf(x,z))) return "This tile is occupied.";
+  if(game.race && game.activeWaves.some(w=>w.route.some(p=>p.x===x&&p.z===z))) return "Active ink routes cannot be blocked until their waves clear.";
   const route=calculateRoute(game,keyOf(x,z));
   if (!route) return "That placement blocks a required checkpoint route.";
   const type=game.hand[handIndex],info=elementInfo(type);
-  const piece={...info,id:++nextId,x,z,type,cooldown:0};
+  const piece={...info,id:++game.nextId,x,z,type,cooldown:0};
   game.placements.push(piece);
   game.used.push(handIndex);
   game.route=route;
@@ -440,7 +439,7 @@ export function combine(game,...ids){
  const pool=bindingPool(game),pieces=selectedPieces(pool,ids);
  if(!pieces||pieces.length<2)return "Select distinct pieces already on the board.";
  const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available exact-grade recipe exists for these ingredients.";
- const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
+ const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++game.nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
  // Any new ingredient uses this round's keeper slot, regardless of destination.
  const temporary=game.placements.some(t=>ids.includes(t.id));
  if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);
@@ -618,34 +617,44 @@ export function summarizeWave(plan){
   }
   return [...counts.values()].sort((a,b)=>b.count-a.count||BASE_MOB_ROSTER.findIndex(t=>t.id===a.id)-BASE_MOB_ROSTER.findIndex(t=>t.id===b.id));
 }
-function spawnEnemy(game) {
-  const variant=game.wavePlans[0].roster[game.spawned],{hp,speed}=mobStats(game.wave,variant);
+function spawnEnemy(game,group=null) {
+  const wave=group?.wave??game.wave,route=group?.route??game.route;
+  const variant=(group?.plan??game.wavePlans[0]).roster[group?.spawned??game.spawned],{hp,speed}=mobStats(wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
-  game.enemies.push({id:++nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
-    age:0,progress:0,x:game.route[0].x,z:game.route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0});
-  game.spawned++;
+  game.enemies.push({id:++game.nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
+    age:0,progress:0,x:route[0].x,z:route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0,wave});
+  if(group)group.spawned++;else game.spawned++;
 }
 export function stepCombat(game,dt,rng=Math.random) {
-  if(game.phase!=="combat") return;
+  if(game.race?game.phase==="gameover":game.phase!=="combat") return;
   // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
   game.mobDeaths=[];game.mobEscapes=[];
   dt=Math.min(Math.max(dt,0),.1);
   game.time+=dt;
-  game.spawnClock+=dt;
-  const spawnInterval=waveStats(game.wave).spawnInterval;
-  if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
-    game.spawnClock-=spawnInterval;
-    spawnEnemy(game);
+  if(game.race){
+    for(const group of game.activeWaves){
+      group.clock+=dt;
+      if(group.spawned<group.plan.roster.length&&group.clock>=group.interval){group.clock-=group.interval;spawnEnemy(game,group);}
+    }
+  }else{
+    game.spawnClock+=dt;
+    const spawnInterval=waveStats(game.wave).spawnInterval;
+    if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
+      game.spawnClock-=spawnInterval;
+      spawnEnemy(game);
+    }
   }
+  const routes=game.race?new Map(game.activeWaves.map(w=>[w.wave,w.route])):null;
   for(const enemy of game.enemies) {
+    const route=routes?.get(enemy.wave)??game.route;
     enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt);
     if(enemy.hp<=0)continue;
     enemy.progress+=distance;
     // Remember the furthest live creature even if it dies or exits later this tick.
-    if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,game.route.length-1));
+    if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,route.length-1));
     const index=Math.floor(enemy.progress), t=enemy.progress-index;
-    if(index>=game.route.length-1) {const end=game.route.at(-1);enemy.x=end.x;enemy.z=end.z;enemy.progress=game.route.length-1;enemy.escaped=true;continue;}
-    const a=game.route[index],b=game.route[index+1];
+    if(index>=route.length-1) {const end=route.at(-1);enemy.x=end.x;enemy.z=end.z;enemy.progress=route.length-1;enemy.escaped=true;continue;}
+    const a=route[index],b=route[index+1];
     enemy.x=a.x+(b.x-a.x)*t;enemy.z=a.z+(b.z-a.z)*t;
   }
   for(const tower of game.towers) {
@@ -686,8 +695,43 @@ export function stepCombat(game,dt,rng=Math.random) {
   }
   game.enemies=survived;
   if(game.lives===0) {game.phase="gameover";game.message="The final parchment is completely stained. The Atlas is lost.";return;}
+  if(game.race){
+    const live=new Set(game.enemies.map(e=>e.wave));
+    game.activeWaves=game.activeWaves.filter(w=>w.spawned<w.plan.roster.length||live.has(w.wave));
+    return;
+  }
   if(game.spawned===game.spawnTotal && game.enemies.length===0) {
     beginNextWave(game,rng);
     game.message=isBossWave(game.wave)?"Boss chapter ahead! Prepare your five Atlas elements.":"Chapter defended! Build your next five Atlas elements.";
   }
+}
+
+/** Race keeps the existing combat rules but owns the global chapter clock. */
+export function enableRace(game){
+  game.race=true;
+  game.activeWaves=[];
+  return game;
+}
+export function raceCleared(game){
+  return !!game.race&&game.lives>0&&game.activeWaves.length===0&&game.enemies.length===0;
+}
+export function sealRaceBuild(game){
+  if(!game.race||game.lives<=0)throw Error("Atlas is not active.");
+  if(game.phase==="ready")return;
+  // A forced launch retains one candidate (prefer a mixed keeper, then damage).
+  // Unplaced draws are forfeited; the player can build the next hand immediately.
+  if(game.placements.length){
+    const candidate=[...game.placements].sort((a,b)=>Number(!!b.mixedKeeper)-Number(!!a.mixedKeeper)||b.damage-a.damage||a.id-b.id)[0];
+    game.phase="choose";
+    const error=keepElement(game,candidate.id);
+    if(error)throw Error(error);
+  }else game.phase="ready";
+}
+export function launchRaceWave(game,plan,rng=Math.random){
+  if(!game.race||game.lives<=0||plan.wave!==game.wave)throw Error("Unexpected race chapter.");
+  sealRaceBuild(game);
+  const interval=waveStats(plan.wave).spawnInterval;
+  game.activeWaves.push({wave:plan.wave,plan,route:game.route.map(p=>({...p})),spawned:0,clock:interval,interval});
+  // Build and combat are independent in Race. Existing groups retain their routes.
+  beginNextWave(game,rng);
 }

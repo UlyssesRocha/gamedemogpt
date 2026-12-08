@@ -1,0 +1,92 @@
+import {SCROLL_ROOTS,validScrolls,createGame,enableRace,raceCleared,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combine,demolishTile} from "../src/logic.js";
+
+export function weightedBan(votes,rng=Math.random){
+  if(votes.length!==4||votes.some(v=>!SCROLL_ROOTS.includes(v)))throw Error("Four valid ban votes required.");
+  return votes[Math.min(3,Math.max(0,Math.floor(rng()*4)))];
+}
+export function seededRandom(seed){
+  let state=seed>>>0;
+  return ()=>{state=(state+0x6D2B79F5)|0;let t=Math.imul(state^(state>>>15),1|state);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
+}
+export class RaceRoom{
+  constructor({rng=Math.random,seed=Math.floor(rng()*4294967296)}={}){
+    this.rng=rng;this.seed=seed;this.phase="lobby";this.players=[];this.chapter=0;this.banned=null;this.winner=null;this.draw=false;this.lastSeal=null;
+  }
+  join(name){
+    if(this.phase!=="lobby"||this.players.length>=4)throw Error("Room is full or already started.");
+    const seat=this.players.length;
+    this.players.push({seat,name:String(name||"Player "+(seat+1)).trim().slice(0,24)||"Player "+(seat+1),vote:null,roots:null,game:null,eliminatedAt:null});
+    if(this.players.length===4)this.phase="ban";
+    return seat;
+  }
+  randomFor(chapter){return seededRandom(this.seed^Math.imul(chapter,0x9E3779B1));}
+  vote(seat,root){
+    const p=this.players[seat];
+    if(this.phase!=="ban"||!p||p.vote!==null||!SCROLL_ROOTS.includes(root))throw Error("Invalid or already locked vote.");
+    p.vote=root;
+    if(this.players.every(x=>x.vote!==null)){this.banned=weightedBan(this.players.map(x=>x.vote),this.rng);this.phase="draft";}
+  }
+  draft(seat,roots){
+    const p=this.players[seat];
+    if(this.phase!=="draft"||!p||p.roots||!validScrolls(roots)||roots.includes(this.banned))throw Error("Choose five distinct permitted scrolls.");
+    p.roots=[...roots];
+    if(this.players.every(x=>x.roots)){
+      for(const player of this.players)player.game=enableRace(createGame(this.randomFor(1),player.roots));
+      this.phase="race";
+    }
+  }
+  command(seat,action){
+    const p=this.players[seat];
+    if(!p||!action||typeof action!=="object")throw Error("Invalid command.");
+    if(action.type==="vote")return this.vote(seat,action.root);
+    if(action.type==="draft")return this.draft(seat,action.roots);
+    const g=p.game;
+    if(this.phase!=="race"||!g||g.lives<=0)throw Error("Atlas is not active.");
+    // Chapter guards prevent delayed inputs from mutating the next hand.
+    if(action.chapter!==g.wave)throw Error("Chapter changed. Refresh and retry.");
+    let error;
+    switch(action.type){
+      case "place":error=placeElement(g,action.x,action.z,g.selectedHand);break;
+      case "keep":error=keepElement(g,action.id);break;
+      case "bind":
+        if(!Array.isArray(action.ids)||action.ids.length<2||action.ids.length>3||action.ids.some(id=>!Number.isSafeInteger(id)))throw Error("Select two or three ingredients.");
+        error=combine(g,...action.ids);break;
+      case "destroy":error=demolishTile(g,action.x,action.z);break;
+      case "seal":return this.seal(seat);
+      default:throw Error("Unknown action.");
+    }
+    if(error)throw Error(error);
+  }
+  seal(seat){
+    const p=this.players[seat],g=p?.game;
+    if(this.phase!=="race"||!g||!raceCleared(g)||g.phase!=="ready"||g.wave!==this.chapter+1)throw Error("Clear your waves and keep a defender before sealing.");
+    const next=this.chapter+1;
+    const plan=planWave(next,this.randomFor(next+1000000));
+    // JS processes each command synchronously; only the first valid seal wins.
+    for(const player of this.players)if(player.game.lives>0)launchRaceWave(player.game,plan,this.randomFor(next+1));
+    this.chapter=next;this.lastSeal=seat;
+  }
+  tick(dt){
+    if(this.phase!=="race")return;
+    for(const p of this.players){
+      if(p.game.lives<=0)continue;
+      stepCombat(p.game,dt);
+      if(p.game.lives<=0)p.eliminatedAt=this.chapter;
+    }
+    const alive=this.players.filter(p=>p.game.lives>0);
+    if(alive.length<=1){this.phase="finished";this.winner=alive[0]?.seat??null;this.draw=alive.length===0;}
+  }
+  snapshot(seat){
+    return {phase:this.phase,seat,chapter:this.chapter,banned:this.banned,lastSeal:this.lastSeal,winner:this.winner,draw:this.draw,
+      players:this.players.map(p=>{
+        const g=p.game;
+        return {seat:p.seat,name:p.name,voted:p.vote!==null,vote:this.phase==="ban"?null:p.vote,drafted:!!p.roots,
+          roots:this.phase==="draft"&&p.seat!==seat?null:p.roots,eliminatedAt:p.eliminatedAt,
+          board:g?{wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:raceCleared(g)&&g.phase==="ready",
+            activeWaves:g.activeWaves.map(w=>({wave:w.wave,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
+            towers:g.towers,placements:g.placements,walls:[...g.walls],route:g.route,
+            enemies:g.enemies.map(e=>({id:e.id,wave:e.wave,variant:e.variant,x:e.x,z:e.z,hp:e.hp,maxHp:e.maxHp,name:e.name,categoryColor:e.categoryColor})),
+            shots:g.shots,message:g.message}:null};
+      })};
+  }
+}

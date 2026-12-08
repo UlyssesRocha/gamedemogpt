@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=solo-hud1">
+  <link rel="stylesheet" href="./style.css?v=camera-fold1">
   <script type="importmap">
     {
       "imports": {
@@ -62,10 +62,12 @@
       <div class="minimap-heading"><span>Atlas map</span><span aria-hidden="true">N ↑</span></div>
       <canvas id="minimapCanvas" width="272" height="272" role="img" aria-label="17 by 17 top-down maze showing route, barriers, defenders, seals and enemies"></canvas>
     </aside>
-    <div class="camera-controls" aria-label="Camera">
-      <button id="rotL" title="Smooth orbit left 90°" aria-label="Rotate left 90 degrees">↶<small>90°</small></button>
-      <button id="rotR" title="Smooth orbit right 90°" aria-label="Rotate right 90 degrees">↷<small>90°</small></button>
-      <button id="resetView" title="Fit board" aria-label="Fit entire board">⌖</button>
+    <div class="camera-controls" role="group" aria-label="Camera">
+      <button id="resetView" type="button" title="Fit board and show rotation controls" aria-label="Fit entire board" aria-expanded="false" aria-controls="cameraRotations">⌖</button>
+      <div id="cameraRotations" class="camera-rotations" inert aria-hidden="true">
+        <button id="rotL" type="button" title="Smooth orbit left 90°" aria-label="Rotate left 90 degrees">↶<small>90°</small></button>
+        <button id="rotR" type="button" title="Smooth orbit right 90°" aria-label="Rotate right 90 degrees">↷<small>90°</small></button>
+      </div>
     </div>
     <footer class="action-dock">
       <div class="dock-left">
@@ -164,6 +166,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=race3d1"></script>
+  <script type="module" src="./src/app.js?v=camera-fold1"></script>
 </body>
 </html>

@@ -703,6 +703,7 @@ $("combine").onclick=()=>{
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
+  collapseCameraControls();
   upcomingInspection=null;closeStatInfo();combatTower=null;
   game=createGame(Math.random,null);lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=false;recipePhase=game.phase;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Map off";
@@ -712,9 +713,35 @@ function restart(){
 }
 $("restart").onclick=()=>{if(window.confirm("Start a new game? Your current maze will be lost."))restart();};
 $("retry").onclick=restart;
-$("rotL").onclick=()=>scene.rotate(-1);
-$("rotR").onclick=()=>scene.rotate(1);
-$("resetView").onclick=()=>scene.resetCamera();
+// Keep the focus button anchored; rotation actions are a temporary disclosure.
+const cameraFocus=$("resetView"),cameraRotations=$("cameraRotations");
+let cameraControlsTimer;
+function collapseCameraControls(){
+  clearTimeout(cameraControlsTimer);
+  cameraControlsTimer=undefined;
+  if(cameraRotations.contains(document.activeElement))cameraFocus.focus({preventScroll:true});
+  cameraRotations.setAttribute("inert","");
+  cameraRotations.setAttribute("aria-hidden","true");
+  cameraFocus.setAttribute("aria-expanded","false");
+}
+function refreshCameraControls(){
+  clearTimeout(cameraControlsTimer);
+  cameraControlsTimer=setTimeout(collapseCameraControls,3000);
+}
+function focusBoard(){
+  scene.resetCamera();
+  cameraRotations.removeAttribute("inert");
+  cameraRotations.setAttribute("aria-hidden","false");
+  cameraFocus.setAttribute("aria-expanded","true");
+  refreshCameraControls();
+}
+function rotateBoard(direction){
+  scene.rotate(direction);
+  if(cameraFocus.getAttribute("aria-expanded")==="true")refreshCameraControls();
+}
+$("rotL").onclick=()=>rotateBoard(-1);
+$("rotR").onclick=()=>rotateBoard(1);
+cameraFocus.onclick=focusBoard;
 $("mapToggle").onclick=()=>{
   const visible=$("minimap").hidden;
   $("minimap").hidden=!visible;
@@ -787,11 +814,12 @@ document.addEventListener("keydown",e=>{
   if(!build()&&game.phase!=="combat"&&game.phase!=="gameover")return;
   if(!landscape()||e.altKey||e.ctrlKey||e.metaKey||document.querySelector("dialog[open]"))return;
   switch(e.key.toLowerCase()){
-    case "q":scene.rotate(-1);break;
-    case "e":scene.rotate(1);break;
-    case "r":scene.resetCamera();break;
+    case "q":rotateBoard(-1);break;
+    case "e":rotateBoard(1);break;
+    case "r":focusBoard();break;
     case "p":$("path").click();break;
     case "enter":
+      if(cameraFocus===document.activeElement||cameraRotations.contains(document.activeElement))break;
       if(game.phase==="place"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();
       else if(game.phase==="place")confirmPlacement();
       else if(game.phase==="ready"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();

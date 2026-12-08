@@ -64,9 +64,12 @@ function makeDeskContactShadow(size) {
 }
 
 export class AtlasScene {
-  constructor(canvas,onTile,onTick) {
+  constructor(canvas,onTile,onTick,embedded=null) {
     this.canvas=canvas;this.onTile=onTile;this.onTick=onTick;this.game=null;
     this.orbit=null;this.turnQueue=0;this.savedControlState=null;
+    this.embedded=!!embedded;
+    if(embedded){this.scene=embedded.root;this.renderer=embedded.renderer;this.camera=embedded.camera;this.controls=embedded.controls;this.desk={animate(){}};}
+    else{
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x24150e);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -83,6 +86,7 @@ export class AtlasScene {
     this.scene.add(new THREE.HemisphereLight(0xffe9cb,0x65402b,1.65));
     const sun=new THREE.DirectionalLight(0xffe6c5,2.1);sun.position.set(-9,24,12);this.scene.add(sun);
     this.desk=makeWritingDesk();this.scene.add(this.desk.root);
+    }
     const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;
     atlas.root.add(makeDeskContactShadow(SIZE));this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
@@ -110,6 +114,7 @@ export class AtlasScene {
     this.raycaster=new THREE.Raycaster();this.rayPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.05);
     // A gesture is a tap only if exactly one pointer participated and never dragged.
     this.activePointers=new Map();this.tapCandidate=null;
+    if(!embedded){
     canvas.addEventListener("pointerdown",e=>{
       this.tileHighlights.hover(null);
       this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -144,6 +149,7 @@ export class AtlasScene {
     this.last=performance.now();this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas.parentElement);
     this.resize();
     requestAnimationFrame(t=>this.tick(t));
+    }else this.last=performance.now();
   }
   resize() {
     const w=Math.max(1,this.canvas.parentElement.clientWidth),h=Math.max(1,this.canvas.parentElement.clientHeight);
@@ -278,7 +284,7 @@ export class AtlasScene {
     this.bindMarkerMap.clear();this.setPlacementPreview(null);this.update(game);
   }
   update(game) {
-    this.game=game;this.syncBindMarkers(game);
+    this.game=game;if(!game.remote)this.syncBindMarkers(game);
     // Floor seams are part of the parchment geometry; no separate grid material.
     this.tileHighlights.selection(game.inspectedTile);
     if(game.phase!=="place")this.tileHighlights.hover(null);
@@ -312,7 +318,9 @@ export class AtlasScene {
         const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;
         this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
       }
-      const visual=this.enemyMap.get(e.id);visual.position.set(e.x-8,.10,e.z-8);
+      const visual=this.enemyMap.get(e.id);
+      if(this.embedded){if(!visual.userData.networkTarget)visual.position.set(e.x-8,.10,e.z-8);visual.userData.networkTarget=new THREE.Vector3(e.x-8,.10,e.z-8);}
+      else visual.position.set(e.x-8,.10,e.z-8);
       this.mobLifecycle.observe(visual,e,game.shots,now,reduced);
     }
     // Consume deaths once, including creatures killed on their first simulation tick.
@@ -344,6 +352,7 @@ export class AtlasScene {
     this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now,target)=>{
       const tower=this.towerObjects.get(id);if(tower){tower.userData.firedAt=now;tower.userData.lastTarget=target;}
     });
+    if(this.embedded){const loss=Math.max(0,Math.min(1,1-game.lives/MAX_PURITY));this.corruption.set(loss);this.markers.children.at(-1).userData.endpoint.setCorruption(loss);}
     this.updateRoute();this.updateRange();
   }
   bindingEffect(pieces,result){if(!result)return;const now=performance.now();this.attacks.bind(pieces,result,now,result.color);const visual=this.towerObjects.get(result.id);if(visual)visual.userData.boundAt=now;}
@@ -457,33 +466,36 @@ export class AtlasScene {
 
     }
     const states=checkpointStates(game,this.sealIndices);
-    this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced,game.wave===1));
+    this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced,game.wave===1&&(!this.embedded||i!==0)));
   }
   tick(t) {
     const dt=Math.min(.1,(t-this.last)/1000||0);this.last=t;
     if(this.onTick)this.onTick(dt);
-    if(this.orbit)this.advanceOrbit(t);else this.controls.update();
+    if(!this.embedded){if(this.orbit)this.advanceOrbit(t);else this.controls.update();}
     this.animateBindMarkers(t);
     const reduced=this.reducedMotion.matches;
     this.desk.animate(t,reduced);this.tileHighlights.animate(t,reduced);
     this.animateSeals(t,reduced);this.animateScrollRitual(t);
-    const combat=this.game?.phase==="combat",enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
+    const combat=this.game?.phase==="combat"||!!this.game?.race&&this.game.enemies.length>0,enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
     for(const [id,tower] of this.towerObjects){const state=states.get(id);let target=null;
       if(combat&&state&&!state.temp){for(const e of enemies)if(inAttackRange(state,e.x,e.z)&&(!target||e.progress>target.progress))target=e;}
       animateTower(tower,t,reduced,{dt,target,cooldown:state?.cooldown,interval:state?.interval});
     }
     for(const e of this.game?.enemies??[]){
       const visual=this.enemyMap.get(e.id);if(visual){
-        animateMob(visual,e,this.game.route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);
+        if(this.embedded&&visual.userData.networkTarget)visual.position.lerp(visual.userData.networkTarget,reduced?1:1-Math.exp(-dt*15));
+        const route=this.game.activeRoutes?.get(e.wave)??this.game.route;
+        animateMob(visual,e,route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);
         const selected=this.game.phase==="combat"&&!this.game.inspectedTile&&this.game.inspectedMob===e.id;
-        updateMobOverhead(visual,e,this.camera.quaternion,selected);
+        const facing=this.embedded?visual.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.camera.quaternion):this.camera.quaternion;
+        updateMobOverhead(visual,e,facing,selected);
       }
     }
     this.mobLifecycle.update(t);
     this.corruption.animate(t,reduced,this.objects,this.markers);
     this.mobInk.update(this.game,t,reduced);
     this.attacks.animate(t,this.enemyMap,reduced,this.camera.position.distanceTo(this.controls.target)<25);
-    this.renderer.render(this.scene,this.camera);
-    requestAnimationFrame(time=>this.tick(time));
+    if(!this.embedded){this.renderer.render(this.scene,this.camera);
+    requestAnimationFrame(time=>this.tick(time));}
   }
 }

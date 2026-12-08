@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=central-recipes1">
+  <link rel="stylesheet" href="./style.css?v=solo-hud1">
   <script type="importmap">
     {
       "imports": {
@@ -56,12 +56,7 @@
         </section>
         <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
       </div>
-      <div class="hud-right"><div class="rivals" aria-label="Future multiplayer slots">
-        <div class="player active"><b>You</b><small>Active</small></div>
-        <div class="player"><b>P2</b><small>Mock</small></div>
-        <div class="player"><b>P3</b><small>Mock</small></div>
-        <div class="player"><b>P4</b><small>Mock</small></div>
-      </div><button class="hud-btn" id="menuOpen" aria-label="Open game menu">☰</button></div>
+      <div class="hud-right"><button class="hud-btn" id="menuOpen" aria-label="Open game menu">☰</button></div>
     </header>
     <aside id="minimap" class="minimap" hidden aria-label="Live top-down atlas map">
       <div class="minimap-heading"><span>Atlas map</span><span aria-hidden="true">N ↑</span></div>
@@ -163,7 +158,6 @@
       <div class="stat-row"><span>Defenders</span><b id="towerCount">0</b></div>
       <div class="stat-row"><span>Ink creatures</span><b id="enemies">0</b></div>
       <p>Drag to pan, pinch or scroll to zoom, and use the 90° controls to orbit. Tap an empty cell to preview its position; tap again or press Place to reveal and place a random element. Tap an older defender or paper barrier and press Destroy to clear it permanently. Route: S → 1 → 2 → 3 → 4 → 5 → E.</p>
-      <p>Three opponent slots are mock players. Multiplayer is not connected.</p>
       <button id="fullscreen" class="secondary">Fullscreen</button>
       <button id="restart" class="secondary">Restart game</button>
     </dialog>

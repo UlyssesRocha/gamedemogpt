@@ -4,7 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root=fileURLToPath(new URL(".",import.meta.url));
+const root=resolve(fileURLToPath(new URL(".",import.meta.url)));
 const port=Number(process.env.PORT??8000);
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".svg":"image/svg+xml",".webp":"image/webp"};
 const server=http.createServer(async(req,res)=>{
@@ -12,6 +12,7 @@ const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url??"/","http://localhost");
     if(await handleRace(req,res,url))return;
     const file=url.pathname==="/"?"/index.html":decodeURIComponent(url.pathname);
+    if(file.split("/").some(part=>part.startsWith(".")&&part!=="."&&part!=="..")){res.writeHead(403).end("Forbidden");return;}
     const path=resolve(root,"."+file);
     if(path!==root&&!path.startsWith(root+sep)){res.writeHead(403).end("Forbidden");return;}
     if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405).end("Method not allowed");return;}

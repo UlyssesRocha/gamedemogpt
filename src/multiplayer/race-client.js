@@ -1,6 +1,6 @@
 import {SCROLL_ROOTS,STOPS,SIZE} from "../logic.js";
 const $=id=>document.getElementById(id),title=s=>s.charAt(0).toUpperCase()+s.slice(1);
-let session=null,state=null,busy=false,polling=false,selected=[],tile=null,banVote=null,loadout=[],lastChapter=-1,phase=null;
+let session=null,state=null,busy=false,polling=false,selected=[],tile=null,banVote=null,loadout=[],lastChapter=-1,phase=null,revision=0;
 const notice=s=>{$("notice").textContent=s;};
 async function api(path,data){
   const response=await fetch("/api/race/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
@@ -15,24 +15,25 @@ async function connect(path){
   catch(e){notice(e.message);}finally{busy=false;}
 }
 async function poll(){
-  if(!session||busy||polling)return;polling=true;
-  try{const r=await api("state",session);if(!busy)receive(r.state);if($("notice").textContent.startsWith("Connection:"))notice("");}
+  if(!session||busy||polling)return;polling=true;const requestedRevision=revision;
+  try{const r=await api("state",session);if(!busy&&revision===requestedRevision)receive(r.state);if($("notice").textContent.startsWith("Connection:"))notice("");}
   catch(e){notice("Connection: "+e.message);}finally{polling=false;}
 }
 async function action(type,extra={}){
-  if(busy||!state||!session||polling)return;busy=true;notice("");
+  if(busy||!state||!session)return;busy=true;revision++;notice("");
   const chapter=state.players[state.seat]?.board?.wave;
   try{const r=await api("action",{...session,action:{type,chapter,...extra}});receive(r.state);}
   catch(e){notice(e.message);}finally{busy=false;}
 }
 $("create").onclick=()=>connect("create");$("join").onclick=()=>connect("join");
+$("leave").onclick=()=>{sessionStorage.removeItem("mazequill-race");location.reload();};
 $("lock").onclick=()=>state.phase==="ban"?action("vote",{root:banVote}):action("draft",{roots:loadout});
 $("keep").onclick=()=>action("keep",{id:selected[0]});
 $("bind").onclick=()=>action("bind",{ids:selected});
 $("destroy").onclick=()=>tile&&action("destroy",tile);
 $("seal").onclick=()=>action("seal");
 function render(){
-  $("lobby").hidden=true;
+  $("lobby").hidden=true;$("leave").hidden=false;
   if(phase!==state.phase){phase=state.phase;selected=[];tile=null;}
   $("draft").hidden=!["lobby","ban","draft","error"].includes(state.phase);
   $("table").hidden=!["race","finished"].includes(state.phase);

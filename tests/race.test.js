@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {RaceRoom,weightedBan} from "../server/race-room.js";
-import {SCROLL_ROOTS,normalWaveStats,planWave,placeElement} from "../src/logic.js";
+import {SCROLL_ROOTS,normalWaveStats,planWave,placeElement,protectedTile} from "../src/logic.js";
 const votes=["feather","coal","coal","coal"];
 function room(){
   const r=new RaceRoom({rng:()=>.9,seed:123});
@@ -41,8 +41,7 @@ test("first eligible seal starts full waves on all boards and permits overlap",(
 });
 test("active paths cannot be obstructed by building",()=>{
   const r=room();r.players[0].game.phase="ready";r.seal(0);
-  const g=r.players[1].game,point=g.activeWaves[0].route.find(p=>p.x>2&&p.x<7&&p.z>2&&p.z<7);
-  const candidate=point??g.activeWaves[0].route.find(p=>p.x===1&&p.z===3);
+  const g=r.players[1].game,candidate=g.activeWaves[0].route.find(p=>!protectedTile(p.x,p.z));
   assert.ok(candidate);assert.match(placeElement(g,candidate.x,candidate.z,0),/Active ink routes/);
 });
 test("all remaining opponents eliminated ends match immediately",()=>{

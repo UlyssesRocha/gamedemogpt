@@ -10,13 +10,13 @@ export function seededRandom(seed){
 }
 export class RaceRoom{
   constructor({rng=Math.random,seed=Math.floor(rng()*4294967296)}={}){
-    this.rng=rng;this.seed=seed;this.phase="lobby";this.players=[];this.chapter=0;this.banned=null;this.winner=null;this.draw=false;this.lastSeal=null;
+    this.rng=rng;this.seed=seed;this.phase="lobby";this.players=[];this.chapter=0;this.banned=null;this.winner=null;this.draw=false;this.lastSeal=null;this.deadline=null;this.banMs=20000;this.draftMs=45000;
   }
   join(name){
     if(this.phase!=="lobby"||this.players.length>=4)throw Error("Room is full or already started.");
     const seat=this.players.length;
     this.players.push({seat,name:String(name||"Player "+(seat+1)).trim().slice(0,24)||"Player "+(seat+1),vote:null,roots:null,game:null,eliminatedAt:null});
-    if(this.players.length===4)this.phase="ban";
+    if(this.players.length===4){this.phase="ban";this.deadline=Date.now()+this.banMs;}
     return seat;
   }
   randomFor(chapter){return seededRandom(this.seed^Math.imul(chapter,0x9E3779B1));}
@@ -24,7 +24,7 @@ export class RaceRoom{
     const p=this.players[seat];
     if(this.phase!=="ban"||!p||p.vote!==null||!SCROLL_ROOTS.includes(root))throw Error("Invalid or already locked vote.");
     p.vote=root;
-    if(this.players.every(x=>x.vote!==null)){this.banned=weightedBan(this.players.map(x=>x.vote),this.rng);this.phase="draft";}
+    if(this.players.every(x=>x.vote!==null)){this.banned=weightedBan(this.players.map(x=>x.vote),this.rng);this.phase="draft";this.deadline=Date.now()+this.draftMs;}
   }
   draft(seat,roots){
     const p=this.players[seat];
@@ -32,7 +32,7 @@ export class RaceRoom{
     p.roots=[...roots];
     if(this.players.every(x=>x.roots)){
       for(const player of this.players)player.game=enableRace(createGame(this.randomFor(1),player.roots));
-      this.phase="race";
+      this.phase="race";this.deadline=null;
     }
   }
   command(seat,action){
@@ -67,6 +67,8 @@ export class RaceRoom{
     this.chapter=next;this.lastSeal=seat;
   }
   tick(dt){
+    if(this.phase==="ban"&&Date.now()>=this.deadline){for(const p of this.players)if(p.vote===null)this.vote(p.seat,SCROLL_ROOTS[Math.floor(this.rng()*SCROLL_ROOTS.length)]);}
+    if(this.phase==="draft"&&Date.now()>=this.deadline){for(const p of this.players)if(!p.roots){const pool=SCROLL_ROOTS.filter(r=>r!==this.banned),roots=[];while(roots.length<5)roots.push(pool.splice(Math.floor(this.rng()*pool.length),1)[0]);this.draft(p.seat,roots);}}
     if(this.phase!=="race")return;
     for(const p of this.players){
       if(p.game.lives<=0)continue;
@@ -77,15 +79,15 @@ export class RaceRoom{
     if(alive.length<=1){this.phase="finished";this.winner=alive[0]?.seat??null;this.draw=alive.length===0;}
   }
   snapshot(seat){
-    return {phase:this.phase,seat,chapter:this.chapter,banned:this.banned,lastSeal:this.lastSeal,winner:this.winner,draw:this.draw,
+    return {phase:this.phase,seat,chapter:this.chapter,deadline:this.deadline,banned:this.banned,lastSeal:this.lastSeal,winner:this.winner,draw:this.draw,
       players:this.players.map(p=>{
         const g=p.game;
         return {seat:p.seat,name:p.name,voted:p.vote!==null,vote:this.phase==="ban"?null:p.vote,drafted:!!p.roots,
           roots:this.phase==="draft"&&p.seat!==seat?null:p.roots,eliminatedAt:p.eliminatedAt,
           board:g?{wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:raceCleared(g)&&g.phase==="ready",
-            activeWaves:g.activeWaves.map(w=>({wave:w.wave,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
-            towers:g.towers,placements:g.placements,walls:[...g.walls],route:g.route,
-            enemies:g.enemies.map(e=>({id:e.id,wave:e.wave,variant:e.variant,x:e.x,z:e.z,hp:e.hp,maxHp:e.maxHp,name:e.name,categoryColor:e.categoryColor})),
+            activeWaves:g.activeWaves.map(w=>({wave:w.wave,route:w.route,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
+            towers:g.towers,placements:g.placements,walls:[...g.walls],olderTiles:p.seat===seat?[...g.olderTiles]:[],route:g.route,
+            enemies:g.enemies,
             shots:g.shots,message:g.message}:null};
       })};
   }

@@ -31,6 +31,6 @@ test("the first chapter keeps branding and subsequent chapters promote the singl
  assert.match(app,/headline\.append\(integrity\)/);
  assert.match(app,/brand\.hidden=!intro;\s*headline\.hidden=intro/);
  assert.match(app,/function renderUI\(\)\{\s*updateHudHeadline\(\)/);
- assert.match(app,/function restart\(\)\{[\s\S]*?game=createGame\(\)[\s\S]*?renderUI\(\)/);
+ assert.match(app,/function restart\(\)\{[\s\S]*?game=createGame\(Math\.random,null\)[\s\S]*?renderUI\(\)/);
  assert.match(css,/\.integrity-headline \.integrity-track\{height:6px\}/);
 });

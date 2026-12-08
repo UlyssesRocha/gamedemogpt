@@ -1,4 +1,6 @@
-import {SCROLL_ROOTS,STOPS,SIZE} from "../logic.js";
+import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe} from "../logic.js";
+import {recipeEntries,craftingSuggestions} from "../recipe-tracker.js";
+let view3d=null,loading3d=false,failed3d=false,recipeOpen=false;
 const $=id=>document.getElementById(id),title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let session=null,state=null,busy=false,polling=false,selected=[],tile=null,banVote=null,loadout=[],lastChapter=-1,phase=null,revision=0;
 const notice=s=>{$("notice").textContent=s;};
@@ -32,6 +34,7 @@ $("keep").onclick=()=>action("keep",{id:selected[0]});
 $("bind").onclick=()=>action("bind",{ids:selected});
 $("destroy").onclick=()=>tile&&action("destroy",tile);
 $("seal").onclick=()=>action("seal");
+$("recipesToggle").onclick=()=>{recipeOpen=!recipeOpen;render();};
 function render(){
   $("lobby").hidden=true;$("leave").hidden=false;
   if(phase!==state.phase){phase=state.phase;selected=[];tile=null;}
@@ -42,12 +45,13 @@ function render(){
   if(!$("draft").hidden){
     $("phaseTitle").textContent=state.phase==="lobby"?"Room "+session.code:state.phase==="ban"?"Vote for one forbidden scroll":state.phase==="draft"?"Choose five of the seven remaining scrolls":"Match interrupted";
     $("phaseDetail").textContent=state.phase==="lobby"?state.players.length+"/4 players · share this room code":state.phase==="ban"?"One vote each. The server selects one submitted vote at random.":state.phase==="draft"?"Forbidden: "+title(state.banned):"The server encountered a simulation error.";
+    if(state.deadline)$("phaseDetail").textContent+=" · "+Math.max(0,Math.ceil((state.deadline-Date.now())/1000))+"s remaining";
     $("roster").textContent=state.players.map(p=>p.name+(state.phase==="ban"?(p.voted?" · voted":" · voting"):state.phase==="draft"?(p.drafted?" · locked":" · choosing"):"")).join("  |  ");
     $("choices").replaceChildren();
     const locked=state.phase==="ban"?own.voted:own.drafted;
     if(["ban","draft"].includes(state.phase)){
       for(const root of SCROLL_ROOTS){
-        const b=document.createElement("button");b.textContent=title(root);b.disabled=locked||root===state.banned;
+        const b=document.createElement("button");b.textContent=title(root);b.className="draft-card";b.style.setProperty("--scroll-color","#"+MATERIALS[root].color.toString(16).padStart(6,"0"));b.disabled=locked||root===state.banned;if(root===state.banned){const note=document.createElement("small");note.textContent="Forbidden";b.append(note);}
         b.classList.toggle("selected",state.phase==="ban"?banVote===root:loadout.includes(root));
         b.onclick=()=>{if(state.phase==="ban")banVote=root;else if(loadout.includes(root))loadout=loadout.filter(x=>x!==root);else if(loadout.length<5)loadout.push(root);render();};
         $("choices").append(b);
@@ -58,7 +62,22 @@ function render(){
     return;
   }
   if(!own.board)return;
-  const order=[2,3,1,0],rotations=[180,270,90,0];
+  selected=selected.filter(id=>[...own.board.towers,...own.board.placements].some(p=>p.id===id));
+  if(!view3d&&!loading3d&&!failed3d){
+    loading3d=true;
+    import("./race-scene.js?v=race3d1").then(({RaceScene})=>{
+      const c=document.createElement("canvas");c.setAttribute("aria-label","Four live Atlases on a shared 3D table");
+      $("table").replaceChildren(c);$("table").classList.add("race3d");
+      view3d=new RaceScene(c,(x,z)=>selectTile(x,z));loading3d=false;render();
+    }).catch(error=>{console.warn("Race 3D fallback",error);failed3d=true;loading3d=false;view3d=null;$("table").classList.remove("race3d");$("table").replaceChildren();notice("3D unavailable — using the live 2D table.");render();});
+  }
+  if(view3d){
+    view3d.update(state,selected,tile);$("views").hidden=false;
+    const labels=["All Atlases",...state.players.map(p=>(p.seat===state.seat?"You":p.name)+" · "+p.board.lives+" HP")];
+    if(!$("views").children.length)labels.forEach((label,i)=>{const b=document.createElement("button");b.onclick=()=>i===0?view3d.overview():view3d.focus(state.players[i-1].seat);$("views").append(b);});
+    labels.forEach((label,i)=>$("views").children[i].textContent=label);
+  }else{
+  const order=[2,1,3,0],rotations=[180,90,270,0];
   if(!$("table").children.length){
     for(let i=0;i<4;i++){const a=document.createElement("div");a.className="atlas";const n=document.createElement("div");n.className="name";const c=document.createElement("canvas");c.width=340;c.height=340;a.append(n,c);$("table").append(a);}
     const pool=document.createElement("div");pool.className="pool";$("table").append(pool);
@@ -71,6 +90,7 @@ function render(){
     c.onclick=p.seat===state.seat?event=>clickBoard(event,c,b):null;
   }
   if(state.chapter!==lastChapter){lastChapter=state.chapter;const pool=$("table").lastElementChild;pool.classList.remove("pulse");void pool.offsetWidth;pool.classList.add("pulse");}
+  }
   const b=own.board;
   selected=selected.filter(id=>[...b.towers,...b.placements].some(p=>p.id===id));
   $("chapter").textContent=state.phase==="finished"?(state.draw?"Draw":state.players[state.winner].name+" wins the Atlas Race"):"Global chapter "+state.chapter+" · Prepare "+b.wave+" · "+b.used+"/5 placed"+(state.lastSeal!==null?" · Last seal: "+state.players[state.lastSeal].name:"");
@@ -78,14 +98,22 @@ function render(){
   $("selection").textContent=pieces.length?pieces.map(p=>p.name+" ("+p.damage+" dmg)").join(" + "):b.message;
   const inactive=state.phase!=="race"||b.lives<=0;
   $("keep").disabled=inactive||b.phase!=="choose"||selected.length!==1||!b.placements.some(p=>p.id===selected[0]);
-  $("bind").disabled=inactive||selected.length<2||selected.length>3;
-  $("destroy").disabled=inactive||!tile;
+  const match=findRecipe(...pieces.map(p=>p.type));
+  $("bind").disabled=inactive||!match||!availableBindings({scrollRoots:own.roots}).includes(match);
+  $("bind").textContent=match?"Bind · "+match.name:"Bind";
+  $("destroy").disabled=inactive||!tile||!b.olderTiles?.includes(tile.x+","+tile.z);
   $("seal").disabled=inactive||!b.canSeal;
+  $("recipesToggle").setAttribute("aria-expanded",String(recipeOpen));$("raceRecipes").hidden=!recipeOpen;
+  if(recipeOpen){const pool=[...b.towers,...b.placements],recipes=availableBindings({scrollRoots:own.roots}),entries=recipeEntries(recipes,pool,selected[0]);const context=pieces[0]?.type;const relevant=context?entries.filter(e=>e.recipe.ingredients.includes(context)&&!e.recipe.refinement):entries;
+    const suggestions=craftingSuggestions(relevant.length?relevant:entries,new Set(),context,5);$("raceRecipes").replaceChildren(...suggestions.map(e=>{const line=document.createElement("div");line.className="recipe-line"+(e.complete?" ready":"");line.textContent=e.recipe.name+" · "+e.ingredients.map(i=>(i.piece?"✓ ":"")+elementInfo(i.type).name).join(" + ");if(e.complete){const btn=document.createElement("button");btn.textContent="Select";btn.onclick=()=>{selected=e.pieces.map(p=>p.id);tile={x:e.pieces[0].x,z:e.pieces[0].z};render();};line.append(" ",btn);}return line;}));}
 }
 function clickBoard(event,canvas,b){
   if(state.phase!=="race"||b.lives<=0)return;
   const r=canvas.getBoundingClientRect(),x=Math.floor((event.clientX-r.left)/r.width*SIZE),z=Math.floor((event.clientY-r.top)/r.height*SIZE);
-  if(x<0||z<0||x>=SIZE||z>=SIZE)return;
+  selectTile(x,z);
+}
+function selectTile(x,z){
+  const b=state.players[state.seat].board;if(state.phase!=="race"||b.lives<=0||x<0||z<0||x>=SIZE||z>=SIZE)return;
   const p=[...b.towers,...b.placements].find(t=>t.x===x&&t.z===z);
   if(p){selected=selected.includes(p.id)?selected.filter(id=>id!==p.id):[...selected.slice(-2),p.id];tile={x,z};render();}
   else if(b.walls.includes(x+","+z)){tile={x,z};selected=[];render();}

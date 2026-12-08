@@ -31,20 +31,20 @@ test("slows and hard control partially expire within a tick and bosses resist co
   applyMobStatus(boss,"burn");approx(statusTime(boss,"burn"),1.5);
 });
 test("tower families have the intended statuses without changing direct damage",()=>{
-  assert.deepEqual(towerStatusIds(MATERIALS.glass),["freeze"]);
-  assert.deepEqual(towerStatusIds(MATERIALS.wax),["slow"]);
-  assert.deepEqual(towerStatusIds(elementInfo("seal-press")),["slow","stun"]);
-  assert.deepEqual(towerStatusIds(elementInfo("ink-mirror")),["corrosion","freeze"]);
-  assert.deepEqual(towerStatusIds(elementInfo("folded-citadel")),["slow","stun"]);
-  assert.deepEqual(towerStatusIds(MATERIALS.compass),[]);
+  assert.deepEqual(towerStatusIds(elementInfo("frost-quill")),["freeze"]);
+  assert.deepEqual(towerStatusIds(MATERIALS.wax),["stun"]);
+  assert.deepEqual(towerStatusIds(elementInfo("seal-press")),["stun"]);
+  assert.deepEqual(towerStatusIds(elementInfo("venom-quill")),["corrosion"]);
+  assert.deepEqual(towerStatusIds(elementInfo("frost-seal")),["slow","stun"]);
+  assert.deepEqual(towerStatusIds(MATERIALS.feather),[]);
 });
-test("a glass attack freezes a live enemy and the next tick stops progress",()=>{
+test("a Frost Quill attack freezes a live enemy and the next tick stops progress",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g);
   const p=g.route[0];
   g.spawned=g.spawnTotal;g.enemies=[{...creature(),...p,id:500,progress:0}];
-  g.towers=[{...MATERIALS.glass,id:501,type:"glass",x:p.x+1,z:p.z,cooldown:0}];
+  g.towers=[{...elementInfo("frost-quill"),id:501,type:"frost-quill",x:p.x+1,z:p.z,cooldown:0}];
   stepCombat(g,.05,()=>0);
-  assert.equal(g.enemies[0].hp,100-MATERIALS.glass.damage);
+  assert.equal(g.enemies[0].hp,100-elementInfo("frost-quill").damage);
   assert.ok(statusTime(g.enemies[0],"freeze")>0);
   const progress=g.enemies[0].progress;stepCombat(g,.05,()=>0);
   approx(g.enemies[0].progress,progress);

@@ -35,5 +35,5 @@ test("final kill emits a visual snapshot without delaying chapter progression",(
 test("escaped mobs do not generate death effects",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g,()=>0);stepCombat(g,.05,()=>0);
   const e=g.enemies[0];e.progress=g.route.length-1;stepCombat(g,.01,()=>0);
-  assert.equal(g.lives,19);assert.equal(g.kills,0);assert.equal(g.mobDeaths.length,0);assert.equal(g.mobEscapes.length,1);assert.equal(g.mobEscapes[0].loss,1);
+  assert.equal(g.lives,95);assert.equal(g.kills,0);assert.equal(g.mobDeaths.length,0);assert.equal(g.mobEscapes.length,1);assert.equal(g.mobEscapes[0].loss,5);
 });

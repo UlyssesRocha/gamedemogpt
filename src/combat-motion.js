@@ -15,7 +15,8 @@ const profiles={poison:["poison",0x91bc57,.21,.22],coal:["fire",0xff963d,.21,.22
 const fallback={dart:"paper",ink:"ink",ember:"ember",slow:"wax",chain:"compass"};
 export function attackProfile(shot){
   const stage=shot.stage??0;
-  const p=profiles[shot.family]??profiles[shot.towerType]??profiles[shot.root]??profiles[fallback[shot.effect]]??profiles.paper;
+  const base=profiles[shot.family]??profiles[shot.towerType]??profiles[shot.root]??profiles[fallback[shot.effect]]??profiles.paper;
+  const p=shot.power==="beam"?["beam",base[1],.13,0]:shot.power==="artillery"||shot.power==="nuker"?["fire",base[1],shot.power==="nuker"?.85:.55,shot.power==="nuker"?1.8:1.1]:shot.power==="curse"?["seal",0xb894cf,.22,.10]:shot.power==="chain"?["thread",base[1],.14,.04]:base;
   const grade=shot.grade??1;
   return {kind:p[0],color:p[1],travel:p[2],arc:p[3],size:1+Math.min(stage,4)*.10+(grade-1)*.035,legendary:stage===4,muzzle:stage>=2?1.28:1.0,grade,stage};
 }

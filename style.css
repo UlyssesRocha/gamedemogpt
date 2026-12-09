@@ -768,3 +768,43 @@ html,body{background:#24150e}
  .bind-result-hero{grid-template-columns:48px minmax(0,1fr);gap:5px}.bind-result-hero .codex-tower-portrait{height:60px}
  .bind-result-copy h3{font-size:16px}.bind-result-panel{gap:4px}.bind-result-actions button{min-height:30px}
 }
+
+
+/* Board-first compact inspector: spend horizontal space instead of map height. */
+.action-dock .inspector[data-tower-view="true"][data-codex-expanded="false"]:not([data-view="recipes"]){
+ max-width:780px;width:100%;padding:5px 7px;min-height:0;max-height:43dvh;
+ container-type:inline-size;container-name:tower-compact;
+}
+.codex-tower-summary{display:grid;gap:3px;min-width:0}
+.inspector[data-codex-expanded="false"] .codex-tower-summary{display:flex;align-items:baseline;gap:5px;min-width:0}
+.inspector[data-codex-expanded="false"] .codex-tower-summary .codex-tower-meta{flex:none;white-space:nowrap}
+.inspector[data-codex-expanded="false"] .codex-tower-description{flex:1;min-width:0;line-height:1.25}
+.inspector[data-codex-expanded="false"] .codex-tower-title h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inspector[data-codex-expanded="false"] .codex-tower-main{align-items:center;grid-template-columns:44px minmax(0,1fr)}
+.inspector[data-codex-expanded="false"] .codex-tower-portrait{height:55px}
+.inspector[data-codex-expanded="false"] .codex-tower-stats{flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;touch-action:pan-x}
+.inspector[data-codex-expanded="false"] .codex-tower-stats .codex-stat{flex:none;min-width:0}
+.inspector[data-codex-expanded="false"] .codex-aim{flex:none}
+.inspector[data-codex-expanded="false"] .codex-evolution-detail{margin:0}
+.inspector[data-codex-expanded="false"] .codex-evolution-strip{touch-action:pan-x}
+@container tower-compact (min-width:410px){
+ .tower-codex-card{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:7px}
+ .codex-evolution{border-top:0;border-left:1px solid #bca16c58;padding:0 0 0 7px;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+ .codex-evolution-detail,.codex-tower-hint{grid-column:1/-1}
+ .codex-evolution-head{margin-bottom:4px}
+}
+@container tower-compact (min-width:560px){
+ .tower-codex-card{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:9px}
+ .codex-evolution{padding-left:9px}
+}
+@container tower-compact (max-width:409px){
+ .tower-codex-card{gap:3px}
+ .codex-evolution{padding-top:2px}
+ .codex-evolution-head{margin-bottom:1px}
+}
+@media(max-height:450px) and (orientation:landscape){
+ .action-dock .inspector[data-tower-view="true"][data-codex-expanded="false"]:not([data-view="recipes"]){max-width:780px;max-height:43dvh;padding:4px 6px}
+ .inspector[data-codex-expanded="false"] .codex-tower-main{grid-template-columns:40px minmax(0,1fr)}
+ .inspector[data-codex-expanded="false"] .codex-tower-portrait{height:51px}
+ .inspector[data-codex-expanded="false"] .codex-tower-description{font-size:10px}
+}

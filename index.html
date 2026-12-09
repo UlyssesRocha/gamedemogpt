@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=shallow-hud1">
+  <link rel="stylesheet" href="./style.css?v=round-damage1">
   <script type="importmap">
     {
       "imports": {
@@ -51,6 +51,10 @@
           <button id="nextWaveToggle" class="next-wave-heading" type="button" aria-expanded="false" aria-controls="nextWaveRows" title="Expand next wave"><strong>Next wave</strong><span id="nextWaveCount" class="next-wave-count"></span><span class="next-wave-chevron" aria-hidden="true"></span></button>
           <span id="nextWaveNumber" class="next-wave-number" hidden>Chapter 01</span>
           <div id="nextWaveRows" class="next-wave-rows" hidden></div>
+        </section>
+        <section id="damageRanking" class="damage-ranking" aria-label="Tower damage ranking" hidden>
+          <button id="damageToggle" class="damage-toggle" type="button" aria-expanded="false" aria-controls="damageBody" title="Show tower damage ranking"><span aria-hidden="true">▥</span><strong>Damage</strong><span id="damageTotal">0</span><span class="damage-chevron" aria-hidden="true">⌄</span></button>
+          <div id="damageBody" hidden><div id="damageRound" class="damage-round"></div><div id="damageRows" class="damage-rows" role="region" aria-label="Towers ranked by damage" tabindex="0"></div></div>
         </section>
         <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
       </div>
@@ -166,6 +170,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=shallow-hud1"></script>
+  <script type="module" src="./src/app.js?v=round-damage1"></script>
 </body>
 </html>

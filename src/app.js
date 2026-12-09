@@ -1,6 +1,6 @@
 import { towerProfile, inspectorRecipeState } from "./tower-inspector.js?v=codex-hud1";
 import { requestTowerPortrait } from "./tower-portrait.js?v=codex-hud1";
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview } from "./logic.js?v=compact-binding1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage } from "./logic.js?v=round-damage1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=atlas-powers1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=atlas-powers1";
@@ -450,7 +450,47 @@ function renderWavePreview(){
   }));
   syncUpcomingSelection();
 }
+let damageExpanded=false,damageShown=null,damageRevision=-1,damageState="";
+const damageFormat=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+function setDamageExpanded(expanded){
+  damageExpanded=expanded;
+  $("damageToggle").setAttribute("aria-expanded",String(expanded));
+  $("damageToggle").title=expanded?"Hide tower damage ranking":"Show tower damage ranking";
+  $("damageBody").hidden=!expanded;
+  if(expanded)setWavePreviewExpanded(false);
+  damageShown=null;renderDamageRanking();
+}
+$("damageToggle").addEventListener("click",()=>setDamageExpanded(!damageExpanded));
+nextWaveToggle.addEventListener("click",()=>{if(nextWaveToggle.getAttribute("aria-expanded")==="true"&&damageExpanded)setDamageExpanded(false);});
+function renderDamageRanking(){
+  const round=game.roundDamage,panel=$("damageRanking");
+  panel.hidden=!round||["select","attune"].includes(game.phase);
+  if(panel.hidden){damageShown=null;return;}
+  const state=game.phase==="combat"?"Live":game.phase==="gameover"?"Ended":"Last";
+  const heading="Round "+round.wave+" · "+state;
+  if(damageShown===round&&damageRevision===round.revision&&damageState===state)return;
+  damageShown=round;damageRevision=round.revision;damageState=state;
+  $("damageRound").textContent=heading;
+  $("damageTotal").textContent=damageFormat.format(round.total);
+  if(!damageExpanded)return;
+  const rows=rankedRoundDamage(game),list=$("damageRows"),scroll=list.scrollTop;
+  list.replaceChildren(...rows.map((t,i)=>{
+    const row=makeNode("div","damage-row");
+    const rank=makeNode("span","damage-rank",String(i+1));
+    const info=makeNode("div","damage-info");
+    const label=makeNode("span","damage-name",t.name??elementInfo(t.type)?.name??t.type);
+    label.title=label.textContent+" · tile "+(t.x+1)+", "+(t.z+1);
+    const track=makeNode("span","damage-track"),fill=makeNode("span","damage-fill");
+    fill.style.width=(rows[0]?.damage>0?t.damage/rows[0].damage*100:0)+"%";
+    fill.style.background=towerIdentity(t.type,elementInfo(t.type)).color;
+    track.append(fill);info.append(label,track);
+    const value=makeNode("b","damage-value",damageFormat.format(t.damage));
+    row.append(rank,towerIcon(t.type),info,value);return row;
+  }));
+  list.scrollTop=scroll;
+}
 function updateHud(){
+  renderDamageRanking();
   $("wave").textContent=String(game.wave).padStart(2,"0");
   const integrity=game.lives;
   $("lives").textContent=String(integrity);$("kills").textContent=game.kills;

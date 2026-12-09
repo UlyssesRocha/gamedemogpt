@@ -1,5 +1,5 @@
 import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=42";
-import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=atlas100";
+import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=round-damage1";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
 // Crossing layout inspired by the classic Gem TD waypoint geography.
@@ -535,10 +535,29 @@ export function waveStats(wave){
   return {count,hp:Math.ceil(normal.count*average*1.15/count),
     speed:Math.round(normal.speed*.85*100)/100,spawnInterval:1.8,boss:true};
 }
+// Store the just-started round until the next solo round starts; snapshot tower identity.
+export function beginDamageRound(game){
+  game.roundDamage={wave:game.wave,revision:0,total:0,rows:Object.fromEntries(game.towers.map(t=>[t.id,{id:t.id,type:t.type,name:t.name,x:t.x,z:t.z,damage:0}]))};
+}
+export function recordRoundDamage(game,towerId,hpBefore,amount){
+  const round=game.roundDamage,row=round?.rows[towerId];
+  if(!row||game.race)return;
+  const applied=Math.min(Math.max(0,hpBefore),Math.max(0,amount));
+  if(!Number.isFinite(applied)||applied<=0)return;
+  row.damage+=applied;round.total+=applied;round.revision++;
+}
+export function rankedRoundDamage(game){
+  return Object.values(game.roundDamage?.rows??{}).sort((a,b)=>b.damage-a.damage||a.id-b.id);
+}
+function damageEnemy(game,towerId,enemy,amount){
+  recordRoundDamage(game,towerId,enemy.hp,amount);
+  enemy.hp-=amount;
+}
 export function startCombat(game,rng=Math.random) {
   if (game.phase!=="ready") return "Complete placement and select a keeper first.";
   prepareWavePlans(game,rng);
   game.phase="combat";
+  beginDamageRound(game);
   game.waveFrontier=-1;
   game.spawned=0;
   game.spawnTotal=game.wavePlans[0].roster.length;
@@ -708,10 +727,10 @@ function attack(game,t,e,amount,mult=1,show=true,untargeted=false){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
  const hit=Math.max(0,amount*mult*fraction*(1+Math.max(e.erosion??0,e.curse??0)));
- e.hp-=hit;
+ damageEnemy(game,t.id,e,hit);
  if(t.abilities?.includes("erosion")){e.erosion=Math.min(.4,.10+(t.grade??1)*.025+(t.stage??0)*.045);e.erosionTime=2.5;}
  if(t.abilities?.includes("link")){e.linkTime=2.5;e.linkShare=.18+stageOf(t)*.04;}
- if(hit>0&&e.linkTime>0)for(const other of game.enemies.filter(x=>x!==e&&targetable(t,x,true)&&x.linkTime>0&&dist(x,e)<=2.3).slice(0,2))other.hp-=hit*(e.linkShare??.2)*rootFraction(t,other);
+ if(hit>0&&e.linkTime>0)for(const other of game.enemies.filter(x=>x!==e&&targetable(t,x,true)&&x.linkTime>0&&dist(x,e)<=2.3).slice(0,2))damageEnemy(game,t.id,other,hit*(e.linkShare??.2)*rootFraction(t,other));
  // A fully immune element cannot apply its associated damage-over-time status.
  const statusTower={...t,abilities:(t.abilities??[]).filter(a=>a!=="burn"||!(e.elementImmunities??[]).includes("coal")).filter(a=>a!=="corrosion"||!(e.elementImmunities??[]).includes("poison")).filter(a=>a!=="freeze"||!(e.elementImmunities??[]).includes("water"))};
  applyTowerStatuses(e,statusTower);
@@ -758,7 +777,7 @@ function combatTowers(game,dt,rng){
    e.possessed=Math.max(0,e.possessed-dt);e.mobAttackClock=(e.mobAttackClock??0)-dt;
    if(e.mobAttackClock<=0&&isAlly(e)){
     const victim=game.enemies.filter(v=>v!==e&&living(v)&&!isAlly(v)&&dist(v,e)<=1.35).sort((a,b)=>dist(a,e)-dist(b,e))[0];
-    if(victim){victim.hp-=e.possessionDamage*(1+(victim.curse??0));e.hp-=Math.min(e.maxHp*.04,victim.maxHp*.025);e.mobAttackClock=.65;}
+    if(victim){damageEnemy(game,e.possessedBy,victim,e.possessionDamage*(1+(victim.curse??0)));damageEnemy(game,e.possessedBy,e,Math.min(e.maxHp*.04,victim.maxHp*.025));e.mobAttackClock=.65;}
    }
   }
  }
@@ -825,7 +844,7 @@ function combatTowers(game,dt,rng){
     for(const e of candidates.slice(0,t.special.includes("possess")?Math.min(3,s):Math.min(5,s+1))){controlEnemy(game,t,e);shotEvent(game,t,e);}
    }else attack(game,t,target,dmg);
   }else if(power==="executioner"){
-   attack(game,t,target,dmg);if(!target.boss&&rootFraction(t,target)>0&&target.hp>0&&target.hp/target.maxHp<=Math.min(.12,.03+s*.02))target.hp=0;
+   attack(game,t,target,dmg);if(!target.boss&&rootFraction(t,target)>0&&target.hp>0&&target.hp/target.maxHp<=Math.min(.12,.03+s*.02))damageEnemy(game,t.id,target,target.hp);
   }else if(power==="beam"){
    t.beamCharge=t.beamTarget===target.id?Math.min(1,(t.beamCharge??0)+interval/2):0;t.beamTarget=target.id;attack(game,t,target,dmg*(.7+t.beamCharge*.95));
   }else if(power==="multi"){
@@ -866,7 +885,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   const routes=game.race?new Map(game.activeWaves.map(w=>[w.wave,w.route])):null;
   for(const enemy of game.enemies) {
     const route=routes?.get(enemy.wave)??game.route;
-    enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt);
+    enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>recordRoundDamage(game,source,hpBefore,amount));
     if(enemy.hp<=0)continue;
     enemy.progress+=(enemy.possessed??0)>0?0:distance;
     // Remember the furthest live creature even if it dies or exits later this tick.

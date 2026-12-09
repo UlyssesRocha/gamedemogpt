@@ -808,3 +808,16 @@ html,body{background:#24150e}
  .inspector[data-codex-expanded="false"] .codex-tower-portrait{height:51px}
  .inspector[data-codex-expanded="false"] .codex-tower-description{font-size:10px}
 }
+
+/* Round damage: compact disclosure in the existing left HUD stack. */
+.damage-ranking{width:clamp(184px,21vw,226px);max-width:100%;padding:2px 7px;border:1px solid #b98c4f;border-radius:8px;background:linear-gradient(155deg,#242321cc,#171716cc);box-shadow:0 3px 12px #10090580;pointer-events:auto}
+.damage-toggle{width:100%;display:flex;align-items:center;gap:6px;min-height:36px;padding:0;border:0;background:none;text-align:left;border-radius:3px}
+.damage-toggle>span:first-child{color:var(--gold);font-size:18px}.damage-toggle strong{font:700 13px Georgia,serif;color:#f6deb1}
+#damageTotal{margin-left:auto;font-size:11px;font-variant-numeric:tabular-nums;color:#e3cda9}.damage-chevron{color:var(--gold);font-size:14px}.damage-toggle[aria-expanded="true"] .damage-chevron{transform:rotate(180deg)}
+.damage-round{font-size:10px;color:#c9bda5;padding:1px 0 4px}
+.damage-rows{max-height:min(24dvh,240px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;padding-bottom:3px}
+.damage-row{display:grid;grid-template-columns:15px 22px minmax(0,1fr) auto;align-items:center;gap:4px;min-height:29px;border-top:1px solid #d9b77e26;padding:3px 0}
+.damage-rank{font-size:10px;color:#d4b578;text-align:center;font-variant-numeric:tabular-nums}.damage-row .tower-icon{width:22px;height:22px;min-width:0}
+.damage-info{min-width:0;display:grid;gap:3px}.damage-name{font-size:10px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.damage-track{height:3px;background:#f0d7a31a;border-radius:2px;overflow:hidden}.damage-fill{display:block;height:100%;border-radius:2px}.damage-value{font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-height:450px) and (orientation:landscape){.damage-ranking{width:clamp(176px,24vw,192px);padding:1px 6px}.damage-toggle{min-height:40px}.damage-rows{max-height:min(20dvh,100px)}.damage-row{min-height:25px}.damage-row .tower-icon{width:19px;height:19px}}

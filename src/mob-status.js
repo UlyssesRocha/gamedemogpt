@@ -32,7 +32,14 @@ export function towerStatusIds(tower){
   return ids;
 }
 export function applyTowerStatuses(enemy,tower){
-  for(const id of towerStatusIds(tower)){if(id==="stun"&&tower.root==="wax"&&!tower.stage&&tower.hitCount%3!==0)continue;if(applyMobStatus(enemy,id)&&tower.abilities){const grade=tower.grade??1,stage=tower.stage??0;if(id==="burn"||id==="corrosion"){enemy.dotPower??={};enemy.dotPower[id]=Math.max(enemy.dotPower[id]??0,(id==="burn"?3:5)*[1,1.6,2.8,4.5,7,10][grade-1]*(1+stage*.8));}}}
+  for(const id of towerStatusIds(tower)){if(id==="stun"&&tower.root==="wax"&&!tower.stage&&tower.hitCount%3!==0)continue;if(applyMobStatus(enemy,id)&&(id==="burn"||id==="corrosion")){
+    const grade=tower.grade??1,stage=tower.stage??0;
+    const power=(id==="burn"?3:5)*[1,1.6,2.8,4.5,7,10][grade-1]*(1+stage*.8);
+    enemy.dotSource??={};
+    // Same effect refreshes, strongest power wins; equal/weaker refreshes keep its owner.
+    if(tower.abilities){enemy.dotPower??={};if(!(id in enemy.dotPower)||power>enemy.dotPower[id]||enemy.dotSource[id]==null)enemy.dotSource[id]=tower.id;enemy.dotPower[id]=Math.max(enemy.dotPower[id]??0,power);}
+    else if(enemy.dotSource[id]==null)enemy.dotSource[id]=tower.id;
+  }}
 }
 function slowFactor(enemy){return enemy.boss?.75:.55;}
 export const MOB_ACCEL_SECONDS=3;
@@ -55,7 +62,7 @@ export function effectiveMobSpeed(enemy){
   return enemy.speed*mobAcceleration(enemy.age)*(statusTime(enemy,"slow")>0?slowFactor(enemy):1);
 }
 // Return movement distance in the tick, integrating partial expiry exactly.
-export function advanceMobStatuses(enemy,dt){
+export function advanceMobStatuses(enemy,dt,onDamage){
   const frozen=Math.min(dt,Math.max(statusTime(enemy,"freeze"),statusTime(enemy,"stun")));
   const moving=dt-frozen;
   const slowed=Math.min(moving,Math.max(0,statusTime(enemy,"slow")-frozen));
@@ -65,10 +72,10 @@ export function advanceMobStatuses(enemy,dt){
   for(const [id,spec] of Object.entries(MOB_STATUS)){
     const remaining=statusTime(enemy,id);
     if(!remaining)continue;
-    if(spec.dps)enemy.hp-=(enemy.dotPower?.[id]??spec.dps)*Math.min(dt,remaining);
+    if(spec.dps){const amount=(enemy.dotPower?.[id]??spec.dps)*Math.min(dt,remaining);onDamage?.(enemy.dotSource?.[id],enemy.hp,amount);enemy.hp-=amount;}
     const next=remaining-dt;
     if(next>1e-9)enemy.statuses[id]=next;
-    else {delete enemy.statuses[id];if(enemy.dotPower)delete enemy.dotPower[id];}
+    else {delete enemy.statuses[id];if(enemy.dotPower)delete enemy.dotPower[id];if(enemy.dotSource)delete enemy.dotSource[id];}
   }
   enemy.controlLock=Math.max(0,(enemy.controlLock??0)-dt);
   if(enemy.controlLock<1e-9)enemy.controlLock=0;

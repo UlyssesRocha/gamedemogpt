@@ -38,16 +38,14 @@ test("tower families have the intended statuses without changing direct damage",
   assert.deepEqual(towerStatusIds(elementInfo("frost-seal")),["slow","stun"]);
   assert.deepEqual(towerStatusIds(MATERIALS.feather),[]);
 });
-test("a Frost Quill attack freezes a live enemy and the next tick stops progress",()=>{
-  const g=createGame(()=>0);g.phase="ready";startCombat(g);
-  const p=g.route[0];
-  g.spawned=g.spawnTotal;g.enemies=[{...creature(),...p,id:500,progress:0}];
-  g.towers=[{...elementInfo("frost-quill"),id:501,type:"frost-quill",x:p.x+1,z:p.z,cooldown:0}];
-  stepCombat(g,.05,()=>0);
-  assert.equal(g.enemies[0].hp,100-elementInfo("frost-quill").damage);
-  assert.ok(statusTime(g.enemies[0],"freeze")>0);
-  const progress=g.enemies[0].progress;stepCombat(g,.05,()=>0);
-  approx(g.enemies[0].progress,progress);
+test("Frost Quill launches delayed artillery, then freezes its target",()=>{
+ const g=createGame(()=>0);g.phase="ready";startCombat(g);const p=g.route[0];
+ g.spawned=g.spawnTotal;g.enemies=[{...creature(),...p,id:500,progress:0,hp:5000,maxHp:5000,speed:0}];
+ const t=elementInfo("frost-quill");g.towers=[{...t,id:501,type:"frost-quill",x:p.x+1,z:p.z,cooldown:0}];
+ stepCombat(g,.05,()=>0);assert.equal(g.enemies[0].hp,5000);assert.ok(g.towers[0].pendingImpact);
+ for(let i=0;i<12;i++)stepCombat(g,.05,()=>0);
+ assert.ok(g.enemies[0].hp<5000);assert.ok(statusTime(g.enemies[0],"freeze")>0);
+ g.enemies[0].speed=4;const progress=g.enemies[0].progress;stepCombat(g,.05,()=>0);approx(g.enemies[0].progress,progress);
 });
 test("damage-over-time kills before movement and does not lose lives",()=>{
   const g=createGame(()=>0);g.phase="ready";startCombat(g);

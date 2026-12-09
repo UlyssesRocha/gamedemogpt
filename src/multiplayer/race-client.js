@@ -1,7 +1,8 @@
-import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe} from "../logic.js";
+import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe,recipeAccepts} from "../logic.js";
 import {recipeEntries,craftingSuggestions} from "../recipe-tracker.js";
 let view3d=null,loading3d=false,failed3d=false,recipeOpen=false,draftKey="",recipesKey="";
 const $=id=>document.getElementById(id),title=s=>s.charAt(0).toUpperCase()+s.slice(1);
+let aimId=null;
 let session=null,state=null,busy=false,polling=false,selected=[],tile=null,banVote=null,loadout=[],lastChapter=-1,phase=null,revision=0;
 const notice=s=>{$("notice").textContent=s;};
 async function api(path,data){
@@ -57,6 +58,7 @@ function render(){
         b.onclick=()=>{if(state.phase==="ban")banVote=root;else if(loadout.includes(root))loadout=loadout.filter(x=>x!==root);else if(loadout.length<5)loadout.push(root);render();};
         $("choices").append(b);
       }
+      if(state.phase==="draft"){const note=document.createElement("details");const summary=document.createElement("summary");const families=availableBindings({scrollRoots:loadout}).filter(r=>r.stage===1);summary.textContent=families.length+" available families";note.append(summary);for(const f of families){const row=document.createElement("div");row.textContent=f.name+" · "+f.powerLabel;note.append(row);} $("choices").append(note);}
     }
     }
     $("lock").hidden=!["ban","draft"].includes(state.phase)||locked;
@@ -97,7 +99,8 @@ function render(){
   selected=selected.filter(id=>[...b.towers,...b.placements].some(p=>p.id===id));
   $("chapter").textContent=state.phase==="finished"?(state.draw?"Draw":state.players[state.winner].name+" wins the Atlas Race"):"Global chapter "+state.chapter+" · Prepare "+b.wave+" · "+b.used+"/5 placed"+(state.lastSeal!==null?" · Last seal: "+state.players[state.lastSeal].name:"");
   const pieces=[...b.towers,...b.placements].filter(p=>selected.includes(p.id));
-  $("selection").textContent=pieces.length?pieces.map(p=>p.name+" ("+p.damage+" dmg)").join(" + "):b.message;
+  let aim=$("aimTarget");if(!aim){aim=document.createElement("button");aim.id="aimTarget";aim.type="button";$("bind").after(aim);aim.onclick=()=>{aimId=aimId===selected[0]?null:selected[0];notice(aimId!==null?"Tap a tile within the selected tower range.":"Targeting cancelled.");render();};}const aimable=pieces.length===1&&b.towers.some(t=>t.id===pieces[0].id)&&(pieces[0].fixed||["trap","directional"].includes(pieces[0].power));aim.hidden=!aimable||state.phase!=="race"||b.lives<=0;aim.textContent=aimId!==null?"Cancel aim":"Set target";
+  $("selection").textContent=pieces.length?pieces.map(p=>p.name+" · "+(p.powerLabel??"Attack")).join(" + "):b.message;
   const inactive=state.phase!=="race"||b.lives<=0;
   $("keep").disabled=inactive||b.phase!=="choose"||selected.length!==1||!b.placements.some(p=>p.id===selected[0]);
   const match=findRecipe(...pieces.map(p=>p.type));
@@ -106,7 +109,7 @@ function render(){
   $("destroy").disabled=inactive||!tile||!b.olderTiles?.includes(tile.x+","+tile.z);
   $("seal").disabled=inactive||!b.canSeal;
   $("recipesToggle").setAttribute("aria-expanded",String(recipeOpen));$("raceRecipes").hidden=!recipeOpen;
-  if(recipeOpen){const pool=[...b.towers,...b.placements],key=JSON.stringify([pool.map(p=>[p.id,p.type]),selected]);if(key===recipesKey)return;recipesKey=key;const recipes=availableBindings({scrollRoots:own.roots}),entries=recipeEntries(recipes,pool,selected[0]);const context=pieces[0]?.type;const relevant=context?entries.filter(e=>e.recipe.ingredients.includes(context)&&!e.recipe.refinement):entries;
+  if(recipeOpen){const pool=[...b.towers,...b.placements],key=JSON.stringify([pool.map(p=>[p.id,p.type]),selected]);if(key===recipesKey)return;recipesKey=key;const recipes=availableBindings({scrollRoots:own.roots}),entries=recipeEntries(recipes,pool,selected[0]);const context=pieces[0]?.type;const relevant=context?entries.filter(e=>recipeAccepts(e.recipe,context)&&!e.recipe.refinement):entries;
     const suggestions=craftingSuggestions(relevant.length?relevant:entries,new Set(),context,5);$("raceRecipes").replaceChildren(...suggestions.map(e=>{const line=document.createElement("div");line.className="recipe-line"+(e.complete?" ready":"");line.textContent=e.recipe.name+" · "+e.ingredients.map(i=>(i.piece?"✓ ":"")+elementInfo(i.type).name).join(" + ");if(e.complete){const btn=document.createElement("button");btn.textContent="Select";btn.onclick=()=>{selected=e.pieces.map(p=>p.id);tile={x:e.pieces[0].x,z:e.pieces[0].z};render();};line.append(" ",btn);}return line;}));}
 }
 function clickBoard(event,canvas,b){
@@ -116,6 +119,7 @@ function clickBoard(event,canvas,b){
 }
 function selectTile(x,z){
   const b=state.players[state.seat].board;if(state.phase!=="race"||b.lives<=0||x<0||z<0||x>=SIZE||z>=SIZE)return;
+  if(aimId!==null){const id=aimId;aimId=null;action("aim",{id,x,z});return;}
   const p=[...b.towers,...b.placements].find(t=>t.x===x&&t.z===z);
   if(p){selected=selected.includes(p.id)?selected.filter(id=>id!==p.id):[...selected.slice(-2),p.id];tile={x,z};render();}
   else if(b.walls.includes(x+","+z)){tile={x,z};selected=[];render();}

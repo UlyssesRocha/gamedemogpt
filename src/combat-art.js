@@ -127,7 +127,7 @@ export function animateTower(root,now,reduced=false,context={}){
  const pose=towerPose(family,grade,stage,interval,t,age,context.cooldown,!!context.target,reduced),{idle,charge,kick,settle,heat,phase}=pose;
  const power=pose.power??1,aim=context.target??(age<.28?u.lastTarget:null),dt=context.dt??.016;
  if(core&&rest){
-  if(aim&&!reduced){const angle=Math.atan2(aim.x-(u.tile?.x??0),aim.z-(u.tile?.z??0));u.motionYaw=angleStep(u.motionYaw,angle+(["bird","kite","phoenix"].includes(family)?Math.PI:0),dt);}
+  if(aim&&!reduced&&!["area","pulse","boost","vision","curse"].includes(u.motionPower)){const angle=Math.atan2(aim.x-(u.tile?.x??0),aim.z-(u.tile?.z??0));u.motionYaw=angleStep(u.motionYaw,angle+(["bird","kite","phoenix"].includes(family)?Math.PI:0),dt);}
   else if(!reduced)u.motionYaw=angleStep(u.motionYaw,rest.ry,dt,2);
   else u.motionYaw=rest.ry;
   core.position.set(rest.x,rest.y,rest.z);core.rotation.set(rest.rx,u.motionYaw,rest.rz);core.scale.set(rest.sx,rest.sy,rest.sz);
@@ -145,6 +145,7 @@ export function animateTower(root,now,reduced=false,context={}){
   if(o.material?.transparent)o.material.opacity=m.opacity;
   if(reduced)continue;
   switch(kind){
+   case "recoil":o.position.y-=.08*kick;o.position.z-=.08*kick;break;
    case "page":o.rotation.z+=.18*s+.48*charge-1.02*kick+.16*settle;o.rotation.x+=.04*w;break;
    case "rune":o.position.y+=idle*.7+.16*charge+.22*kick;o.rotation.y+=phase;o.scale.multiplyScalar(.75+.45*heat);break;
    case "quill":o.rotation.z+=s*.12-.35*charge+.52*kick-.10*settle;o.rotation.x+=.12*charge-.18*kick;break;
@@ -152,7 +153,7 @@ export function animateTower(root,now,reduced=false,context={}){
    case "float":o.position.y+=s*.045*power+.07*charge+.09*kick;o.rotation.y+=phase*.55;break;
    case "vessel":o.rotation.x+=-.16*charge+.24*kick;o.scale.y*=1-.055*charge+.055*kick;break;
    case "liquid":o.scale.y*=1+.10*s+.19*charge-.23*kick;o.scale.x*=1-.05*s-.09*charge+.11*kick;o.scale.z*=1-.05*s-.09*charge+.11*kick;o.material.emissiveIntensity=m.emissive+heat*.45;break;
-   case "bubble":{const p=(t*.65+m.phase)%1;o.position.y=.12+p*.32;o.position.x=m.x+.025*Math.sin(p*7+m.phase);o.scale.multiplyScalar((.65+.4*Math.sin(p*Math.PI))*(1+.4*charge));break;}
+   case "bubble":{const p=(t*.65+m.phase)%1;o.position.y=m.y+(p-.5)*.18;o.position.x=m.x+.025*Math.sin(p*7+m.phase);o.scale.multiplyScalar((.65+.4*Math.sin(p*Math.PI))*(1+.4*charge));break;}
    case "vapor":{const p=(t*.40+m.phase)%1;o.position.y=m.y+p*.23;o.position.x=m.x+.08*Math.sin(p*4+m.phase);o.scale.multiplyScalar(.55+p*.9);o.material.opacity=m.opacity*(1-p)*(.5+heat);break;}
    case "flame":o.scale.y*=1+s*.18+.4*charge+.55*kick;o.scale.x*=1-s*.09-.14*charge+.2*kick;if(o.material?.emissive)o.material.emissiveIntensity=m.emissive+heat*.65;break;
    case "coalChunk":o.position.y+=idle*.45+.025*s+.06*kick;o.rotation.z+=.045*s+.09*kick;break;
@@ -172,7 +173,7 @@ export function animateTower(root,now,reduced=false,context={}){
    case "waterOrbit":o.rotation.z+=phase*.68+m.phase;o.rotation.y+=s*.35;o.scale.multiplyScalar(1+.08*charge+.17*kick);break;
    case "waterBead":o.position.x=Math.cos(phase*2+m.phase)*.30;o.position.z=Math.sin(phase*2+m.phase)*.30;o.position.y+=.06*w;break;
    case "hourglass":o.rotation.z+=.065*s-.13*charge+.23*kick;break;
-   case "sandGrain":{const p=(t*.7+m.phase)%1;o.position.y=.16-.32*p;o.position.x=.018*Math.sin(p*15+m.phase);o.scale.multiplyScalar(.8+.3*charge);break;}
+   case "sandGrain":{const p=(t*.7+m.phase)%1;o.position.y=m.y-.22*p;o.position.x=.018*Math.sin(p*15+m.phase);o.scale.multiplyScalar(.8+.3*charge);break;}
    case "arm":o.rotation.x+=-.10*charge+.32*kick;o.rotation.z+=m.side*.06*s;break;
   }
  }

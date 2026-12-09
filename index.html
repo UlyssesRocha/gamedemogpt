@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=clean-hud1">
+  <link rel="stylesheet" href="./style.css?v=codex-hud1">
   <script type="importmap">
     {
       "imports": {
@@ -74,6 +74,7 @@
         <div id="inspectDetail">Choose a tile. Its random element is revealed when placed.</div>
         <div id="inspectExtra"></div>
         <div id="combatHud" class="combat-hud" hidden></div>
+        <div id="towerCodexCard" class="tower-codex-card" hidden></div>
         <button id="inspectGuide" type="button" class="inspect-guide" hidden aria-controls="recipeHud" aria-label="Show selected tower combinations"><span>▤</span> Combinations <span aria-hidden="true">›</span></button>
         <aside id="recipeHud" class="recipe-hud" aria-label="Recipe tracker" hidden>
           <button id="recipeToggle" class="recipe-toggle" type="button" aria-expanded="true" aria-controls="recipeHud" title="Return to details"><span>▤ Recipes</span><small id="recipeSummary">0 ready</small><span class="recipe-chevron" aria-hidden="true">×</span></button>
@@ -166,6 +167,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=atlas-powers1"></script>
+  <script type="module" src="./src/app.js?v=codex-hud1"></script>
 </body>
 </html>

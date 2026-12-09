@@ -1,3 +1,5 @@
+import { towerProfile, inspectorRecipeState } from "./tower-inspector.js?v=codex-hud1";
+import { requestTowerPortrait } from "./tower-portrait.js?v=codex-hud1";
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combine, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts } from "./logic.js?v=atlas-powers1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower, recipeHudSelectionState } from "./recipe-tracker.js?v=atlas-powers1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
@@ -17,6 +19,7 @@ const effects={dart:"Direct attack",ink:"Poison damage over time",ember:"Burn da
 let game=createGame(Math.random,null),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
+let cardTowerId=null,cardUpgradeId=null;
 let lessonDismissed=false,catalogueMode="run";
 let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=false,recipePhase=game.phase,recipeSelectedOnly=false,recipeSelectedId=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
@@ -35,7 +38,7 @@ function placementError(x,z){
 }
 function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearSelection(){
-  closeStatInfo();combatTower=null;upcomingInspection=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
+  closeStatInfo();combatTower=null;upcomingInspection=null;cardTowerId=null;cardUpgradeId=null;targetingTower=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
   recipeFocus=null;recipeDestination=null;recipeSelectedOnly=false;recipeSelectedId=null;recipeOpen=false;game.recipeHighlightIds=[];
 }
@@ -59,7 +62,7 @@ function confirmPlacement(){
 function inspect(title,tag,detail,extra="",icon="✦",type=null){
   closeStatInfo();inspectedType=type;
   $("inspector").classList.toggle("expandable",!!type&&(build()||game.phase==="combat"));
-  $("inspectGuide").hidden=!type||!(build()||game.phase==="combat");
+  $("inspectGuide").hidden=true;
   $("inspector").setAttribute("aria-label",type?title+" details and combinations":"Selection and wave information");
   $("inspectTitle").textContent=title;$("inspectTag").textContent=tag;$("inspectTag").style.color="";
   $("inspectDetail").replaceChildren(detail);$("inspectExtra").textContent=extra;
@@ -69,7 +72,109 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
   $("inspectIcon").replaceChildren(type?towerIcon(type):makeNode("span","",icon));
   $("inspectTitle").style.color=type?towerIdentity(type,elementInfo(type)).color:"";
   $("inspectIcon").classList.toggle("has-tower",!!type);
+  if(type){const selected=recipeSelection()?.tower;renderTowerCard(selected?.type===type?selected:{...elementInfo(type),type},tag,extra);}else hideTowerCard();
 }
+
+function hideTowerCard(){
+ const card=$("towerCodexCard");card.hidden=true;
+ $("inspector").removeAttribute("data-tower-view");cardTowerId=null;cardUpgradeId=null;
+}
+function portraitFrame(t,profile){
+ const frame=makeNode("div","codex-tower-portrait");
+ const fallback=towerIcon(t.type??t.id);frame.append(fallback);
+ const rank=makeNode("span","codex-tower-rank",t.stage?["","I","II","III","IV"][t.stage]:(["","I","II","III","IV","V","VI"][t.grade??1]));
+ frame.append(rank);frame.title=profile.rank;
+ requestTowerPortrait(t,url=>{if(!url||!frame.isConnected)return;const img=makeNode("img","codex-tower-image");img.alt="";img.src=url;img.onload=()=>{if(frame.isConnected){fallback.hidden=true;frame.classList.add("has-portrait");}};frame.prepend(img);});
+ return frame;
+}
+function renderTowerCard(t,tag,hint){
+ const card=$("towerCodexCard"),type=t.type??t.id;
+ if(!type){hideTowerCard();return;}
+ const identity=t.id??type;
+ if(cardTowerId!==identity){cardTowerId=identity;cardUpgradeId=null;}
+ const profile=towerProfile(t);
+ card.hidden=false;$("inspector").dataset.towerView="true";
+ card.style.setProperty("--tower-accent",towerIdentity(type,t).color);
+ const main=makeNode("div","codex-tower-main"),portrait=portraitFrame(t,profile),body=makeNode("div","codex-tower-body");
+ const header=makeNode("div","codex-tower-title");
+ header.append(makeNode("h2","",t.name),makeNode("span","codex-tower-state",tag));
+ const meta=makeNode("div","codex-tower-meta");
+ meta.append(makeNode("strong","",profile.power),makeNode("span","",profile.style),makeNode("span","",profile.rank));
+ const desc=makeNode("p","codex-tower-description",profile.description+(profile.detail?" "+profile.detail:""));
+ const flavor=makeNode("p","codex-tower-lore",profile.lore);
+ const traits=makeNode("div","codex-tower-traits");
+ const elements=makeNode("span","codex-tower-elements");
+ for(const root of profile.elements){const e=towerIcon(root);e.title=elementInfo(root)?.name??root;elements.append(e);}
+ if(profile.elements.length)traits.append(elements);
+ for(const text of profile.tags.filter(x=>x!==profile.power&&x!==profile.style)){
+  traits.append(makeNode("span","codex-tower-trait",text));
+ }
+ const stats=makeNode("div","codex-tower-stats");
+ for(const item of profile.stats){
+  const c=statControl(item.icon,{label:item.label,value:item.value,description:item.explanation});
+  c.button.classList.add("codex-stat");c.button.append(makeNode("small","codex-stat-label",item.label));stats.append(c.button);
+ }
+ if(build()&&game.towers.some(x=>x.id===t.id)&&(t.fixed||["trap","directional"].includes(t.power))){
+  const aim=makeNode("button","codex-aim",targetingTower===t.id?"Cancel aim":"Set target");aim.type="button";
+  aim.onclick=()=>{targetingTower=targetingTower===t.id?null:t.id;game.message=targetingTower===null?"Targeting cancelled.":"Tap a tile inside the tower range.";renderInspector();};
+  stats.append(aim);
+ }
+ body.append(header,meta,desc,flavor,traits,stats);main.append(portrait,body);
+ const evolutions=makeNode("div","codex-evolution");
+ const selected=recipeSelection();
+ const pool=selected?.pool??trackerPool();
+ const entries=rankRecipes(recipeEntries(availableBindings(game).filter(r=>recipeAccepts(r,type)),pool,selected?.tower.id),recipePins,type);
+ const heading=makeNode("div","codex-evolution-head");
+ heading.append(makeNode("b","","Evolves into"),makeNode("span","",entries.length?entries.length+" paths":t.stage===4||t.grade===6?"Final form":"No paths in this loadout"));
+ const strip=makeNode("div","codex-evolution-strip");strip.setAttribute("aria-label","Available tower upgrade paths");
+ const detail=makeNode("div","codex-evolution-detail");detail.hidden=true;
+ function expand(entry,chip){
+  const opening=cardUpgradeId!==entry.recipe.id;cardUpgradeId=opening?entry.recipe.id:null;
+  strip.querySelectorAll("button").forEach(b=>b.setAttribute("aria-expanded",String(opening&&b===chip)));
+  detail.hidden=!opening;detail.replaceChildren();
+  if(!opening)return;
+  const target=elementInfo(entry.recipe.id),next=towerProfile(target);
+  const title=makeNode("div","codex-upgrade-title");title.append(towerName(entry.recipe.id),makeNode("span","",next.power+" · "+entry.progress+"/"+entry.ingredients.length+" pieces"));
+  const equation=makeNode("div","codex-upgrade-ingredients");
+  for(const i of entry.ingredients){
+   const p=makeNode("span","codex-ingredient"+(i.piece?" owned":" missing"));
+   p.append(towerIcon(i.piece?.type??i.type),makeNode("span","",(i.piece?"✓ ":"")+elementInfo(i.piece?.type??i.type).name));equation.append(p);
+  }
+  const line=makeNode("div","codex-upgrade-actions");
+  const pin=makeNode("button","codex-upgrade-button",recipePins.has(entry.recipe.id)?"Untrack":"Track");pin.type="button";
+  pin.onclick=()=>{toggleRecipePin(entry.recipe.id);pin.textContent=recipePins.has(entry.recipe.id)?"Untrack":"Track";};
+  const path=makeNode("button","codex-upgrade-button","Full path ↗");path.type="button";path.onclick=()=>openRecipePath(entry.recipe.id,false);
+  line.append(pin,path);
+  if(canBindEntry(entry)&&entry.pieces.some(p=>p.id===selected?.tower.id)){
+   const bind=makeNode("button","codex-upgrade-button ready","Bind here");bind.type="button";
+   bind.onclick=()=>{const current=recipeEntries([entry.recipe],bindingPool(game),selected.tower.id)[0];if(!canBindEntry(current)||current.pieces[0]?.id!==selected.tower.id){toast("Ingredients are no longer available.");return;}executeBinding(...current.pieces.map(p=>p.id));};line.append(bind);
+  }
+  detail.append(title,makeNode("p","",next.description),equation,line);
+ }
+ for(const entry of entries){
+  const chip=makeNode("button","codex-upgrade-chip"+(entry.complete?" ready":""));chip.type="button";
+  chip.setAttribute("aria-expanded","false");
+  chip.setAttribute("aria-label",entry.recipe.name+", "+entry.progress+" of "+entry.ingredients.length+" pieces. Show upgrade details.");
+  const icon=towerIcon(entry.recipe.id),label=makeNode("span","codex-chip-text");label.append(makeNode("b","",entry.recipe.name),makeNode("small","",entry.recipe.refinement?"Refine":entry.recipe.powerLabel??"Craft"));
+  const progress=makeNode("span","codex-chip-progress");progress.append(makeNode("small","",entry.progress+"/"+entry.ingredients.length));
+  const dots=makeNode("span","codex-progress-dots");dots.setAttribute("aria-hidden","true");
+  entry.ingredients.forEach(i=>dots.append(makeNode("i",i.piece?"owned":"")));progress.append(dots);
+  chip.append(icon,label,progress);chip.onclick=()=>expand(entry,chip);strip.append(chip);
+  if(cardUpgradeId===entry.recipe.id){cardUpgradeId=null;expand(entry,chip);}
+ }
+ if(!entries.length)cardUpgradeId=null;
+ const nav=makeNode("div","codex-evolution-nav");
+ if(entries.length){
+  const prev=makeNode("button","codex-scroll-button","‹"),next=makeNode("button","codex-scroll-button","›");
+  prev.type=next.type="button";prev.setAttribute("aria-label","Previous upgrades");next.setAttribute("aria-label","More upgrades");
+  prev.onclick=()=>strip.scrollBy({left:-180,behavior:"smooth"});next.onclick=()=>strip.scrollBy({left:180,behavior:"smooth"});
+  nav.append(prev,strip,next);
+ }
+ evolutions.append(heading,nav,detail);
+ const usefulHint=hint&&(/Bind|keeper|selected/.test(hint))?makeNode("p","codex-tower-hint",hint):null;
+ card.replaceChildren(main,evolutions);if(usefulHint)card.append(usefulHint);
+}
+
 function towerDetail(t,interactive=false){
   const row=makeNode("span","stat-strip tower-stat-strip");
   if(t.powerLabel){const label=makeNode("span","stat-value",t.powerLabel);label.title=t.activation??"";row.append(label);}
@@ -222,7 +327,7 @@ function renderInspector(){
       inspect(tower.name,"Defending",towerDetail(tower,true),"",symbol[tower.type],tower.type);
       return;
     }
-    combatTower=null;inspectedType=null;
+    combatTower=null;inspectedType=null;hideTowerCard();
     $("inspector").classList.remove("expandable","stat-compact-inspector");
     $("inspectGuide").hidden=true;
     $("inspector").setAttribute("aria-label","Live wave and creature inspection");
@@ -233,7 +338,7 @@ function renderInspector(){
   if(build()&&upcomingInspection){
     const plan=upcomingWave(game),row=plan?.wave===upcomingInspection.wave?summarizeWave(plan).find(m=>m.id===upcomingInspection.id):null;
     if(row){
-      inspectedType=null;$("inspector").classList.remove("expandable","stat-compact-inspector");
+      inspectedType=null;hideTowerCard();$("inspector").classList.remove("expandable","stat-compact-inspector");
       $("inspectGuide").hidden=true;$("inspector").setAttribute("aria-label","Upcoming creature inspection");
       combatHud.renderPreview(previewMob(row,plan.wave),game);return;
     }
@@ -385,8 +490,6 @@ let targetingTower=null;
 function handleTile(x,z,mobId=null){
   if(targetingTower!==null){const id=targetingTower;targetingTower=null;if(x!=null&&z!=null&&setTowerTarget(game,id,x,z)){game.message="Target set.";scene.update(game);renderUI();}else{game.message="Choose a target inside the tower range.";renderUI();}return;}
   if(!landscape())return;
-  const reopeningRecipes=recipeOpen===false;
-  if(reopeningRecipes)recipeSelectedId=null;
   recipeFocus=null;recipeDestination=null;game.recipeHighlightIds=[];
   if(game.phase==="combat"){
     closeStatInfo();
@@ -408,7 +511,7 @@ function handleTile(x,z,mobId=null){
   clearPreview();game.inspectedTile={x,z};game.selectedPlaced=null;
   if(piece||tower){
     const item=piece??tower,ids=chosenTowers().map(t=>t.id),idx=ids.indexOf(item.id);
-    if(idx>=0){if(!reopeningRecipes)game.selectedTowers=ids.filter(id=>id!==item.id);}
+    if(idx>=0){game.selectedTowers=ids.filter(id=>id!==item.id);}
     else if(ids.length&&canSelectBinding(game,...ids,item.id)){game.selectedTowers=[...ids,item.id];}
     else game.selectedTowers=[item.id];
     const remaining=chosenTowers();
@@ -480,10 +583,10 @@ function renderRecipeHud(){
  const phaseChanged=recipePhase!==game.phase;
  if(phaseChanged){recipePhase=game.phase;recipeFocus=null;recipeDestination=null;}
  const selected=recipeSelection(),selectedId=selected?.tower.id??null;
- const state=recipeHudSelectionState(recipeOpen,recipeSelectedId,selectedId,phaseChanged);
+ const state=inspectorRecipeState(recipeOpen,recipeSelectedId,selectedId,phaseChanged);
  recipeOpen=state.open;
  if(state.changed){
-  recipeSelectedId=selectedId;recipeSelectedOnly=!!selected;recipeFocus=null;recipeDestination=null;
+  recipeSelectedId=selectedId;recipeSelectedOnly=false;recipeFocus=null;recipeDestination=null;
   $("recipeHud").querySelector(".recipe-scroll").scrollTop=0;
  }
  if(!selected){recipeSelectedOnly=false;if(state.changed)recipeOpen=false;}
@@ -495,7 +598,7 @@ function renderRecipeHud(){
  filter.setAttribute("aria-pressed",String(recipeSelectedOnly&&expanded));
  if(selected){
   filter.replaceChildren(towerIcon(selected.type),makeNode("span","recipe-filter-label","Build with "+elementInfo(selected.type).name),makeNode("b","recipe-filter-count",String(matching.length)),makeNode("span","recipe-filter-switch",recipeSelectedOnly&&expanded?"All":"Show"));
-  filter.title=recipeSelectedOnly&&expanded?"Return to all recipe suggestions":"Show every combination that uses this exact tower grade";
+  filter.title=recipeSelectedOnly&&expanded?"Return to all recipe suggestions":"Show every combination that accepts this tower";
  }
  $("recipeTowerFilter").onclick=()=>{
   if(!recipeSelection())return;
@@ -515,7 +618,7 @@ function renderRecipeHud(){
  const active=entries.find(e=>e.recipe.id===recipeFocus);
  if(expanded&&active&&!visible.includes(active))visible.push(active);
  const list=$("recipeTrackList");list.replaceChildren(...visible.map(e=>compactRecipeRow(e)));
- if(expanded&&!visible.length)list.append(makeNode("p","recipe-empty",recipeSelectedOnly?"No crafted combination uses "+elementInfo(context).name+" with your chosen scrolls. "+(MATERIALS[context]?.grade<6?"Refine to the next grade to explore other recipes.":""):(game.scrollRoots.length===5?"No crafted combinations are available for these scrolls. Basic refinement is still possible.":"Choose your scrolls to reveal combinations.")));
+ if(expanded&&!visible.length)list.append(makeNode("p","recipe-empty",recipeSelectedOnly?"No crafted combination accepts "+elementInfo(context).name+" with your chosen scrolls. "+(MATERIALS[context]?.grade<6?"Refine to the next grade to explore other recipes.":""):(game.scrollRoots.length===5?"No crafted combinations are available for these scrolls. Basic refinement is still possible.":"Choose your scrolls to reveal combinations.")));
  $("recipeScope").hidden=!expanded;
  const detail=$("recipeTrackDetail");detail.replaceChildren();detail.hidden=!expanded||!active;
  game.recipeHighlightIds=expanded&&active?active.pieces.map(p=>p.id):[];
@@ -646,7 +749,7 @@ $("dismissRecipeLesson").onclick=()=>{lessonDismissed=true;renderRecipeHud();};
 $("recipeSearch").oninput=renderAtlas;
 function toggleRecipeHud(){
  recipeOpen=recipeOpen!==true;
- if(recipeOpen)closeStatInfo();
+ if(recipeOpen){recipeSelectedOnly=false;closeStatInfo();}
  if(!recipeOpen){recipeFocus=null;recipeDestination=null;}
  renderRecipeHud();scene.update(game);
  if(!recipeOpen)$("recipeDockToggle").focus({preventScroll:true});

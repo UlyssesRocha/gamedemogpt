@@ -842,3 +842,39 @@ html,body{background:#24150e}
  .hud-right .damage-rows{max-height:min(22dvh,100px)}
  .hud-right .damage-row{min-height:24px}
 }
+
+/* Live combat roster: a single shallow, content-sized strip. Keep detail and recipe views independent. */
+.action-dock .inspector[data-combat-view="roster"]:not([data-view="recipes"]){
+  width:fit-content;max-width:min(100%,760px);min-height:0;padding:3px 6px;
+}
+.inspector[data-combat-view="roster"] .combat-hud{
+  display:flex;align-items:center;gap:7px;min-width:0;
+}
+.inspector[data-combat-view="roster"] .combat-header{
+  flex:none;margin:0;gap:5px;
+}
+.inspector[data-combat-view="roster"] .combat-title{font-size:12px;line-height:1.15}
+.inspector[data-combat-view="roster"] .combat-summary:empty{display:none}
+.inspector[data-combat-view="roster"] .wave-remaining{width:30px;height:30px;padding:2px}
+.inspector[data-combat-view="roster"] .wave-remaining-value{font-size:9px}
+.inspector[data-combat-view="roster"] .combat-overview{flex:1 1 auto;min-width:0}
+.inspector[data-combat-view="roster"] .combat-roster{
+  gap:3px;padding:0 1px;scrollbar-width:none;
+}
+.inspector[data-combat-view="roster"] .combat-roster::-webkit-scrollbar{display:none}
+.inspector[data-combat-view="roster"] .combat-mob-card{
+  flex:0 0 40px;min-width:40px;min-height:44px;height:44px;
+  padding:2px 3px;gap:2px;border-radius:5px;
+}
+.inspector[data-combat-view="roster"] .combat-mob-card .mob-icon{width:30px;height:30px}
+.inspector[data-combat-view="roster"] .combat-card-health{height:4px;flex:none}
+.inspector[data-combat-view="roster"] .combat-mob-card:focus-visible{outline:2px solid #e8c88c;outline-offset:-2px}
+.inspector[data-combat-view="roster"] .combat-empty{
+  margin:0;padding:0 2px;font-size:10px;line-height:1.2;
+}
+@media(max-width:730px) and (orientation:landscape){
+  .action-dock .inspector[data-combat-view="roster"]:not([data-view="recipes"]){padding:2px 4px}
+  .inspector[data-combat-view="roster"] .combat-hud{gap:4px}
+  .inspector[data-combat-view="roster"] .combat-header{gap:4px}
+  .inspector[data-combat-view="roster"] .combat-title{font-size:10px}
+}

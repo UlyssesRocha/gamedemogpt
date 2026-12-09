@@ -1,4 +1,4 @@
-import { ingredientMatches, recipeAccepts } from "./logic.js?v=tower-combat3";
+import { ingredientMatches, recipeAccepts, isStarterOffence } from "./logic.js?v=damage-first1";
 // Exact-grade progress against the visible phase-eligible roster only.
 export function recipeEntries(recipes,pool,preferredId=null){
  const ordered=[...pool].sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
@@ -12,7 +12,7 @@ export function recipeEntries(recipes,pool,preferredId=null){
 }
 
 export function rankRecipes(entries,pinned,context){
- return [...entries].sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(pinned.has(b.recipe.id))-Number(pinned.has(a.recipe.id))||Number(recipeAccepts(b.recipe,context))-Number(recipeAccepts(a.recipe,context))||(b.progress/b.ingredients.length)-(a.progress/a.ingredients.length)||b.progress-a.progress||a.recipe.name.localeCompare(b.recipe.name));
+ return [...entries].sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(pinned.has(b.recipe.id))-Number(pinned.has(a.recipe.id))||Number(recipeAccepts(b.recipe,context))-Number(recipeAccepts(a.recipe,context))||(b.progress/b.ingredients.length)-(a.progress/a.ingredients.length)||b.progress-a.progress||Number(isStarterOffence(b.recipe))-Number(isStarterOffence(a.recipe))||a.recipe.name.localeCompare(b.recipe.name));
 }
 
 export function visibleRecipes(entries,pinned,context,limit=3){
@@ -47,7 +47,7 @@ export function craftingLesson(phase,used,hasReady){
 export function craftingSuggestions(entries,pinned,context,limit=3){
  const crafted=entries.filter(e=>!e.recipe.refinement);
  const visible=visibleRecipes(crafted,pinned,context,limit);
- const fallback=[...crafted].sort((a,b)=>a.recipe.stage-b.recipe.stage||a.recipe.ingredients.reduce((s,t)=>s+gradeCost(t),0)-b.recipe.ingredients.reduce((s,t)=>s+gradeCost(t),0)||a.recipe.name.localeCompare(b.recipe.name));
+ const fallback=[...crafted].sort((a,b)=>Number(isStarterOffence(b.recipe))-Number(isStarterOffence(a.recipe))||a.recipe.stage-b.recipe.stage||a.recipe.ingredients.reduce((s,t)=>s+gradeCost(t),0)-b.recipe.ingredients.reduce((s,t)=>s+gradeCost(t),0)||a.recipe.name.localeCompare(b.recipe.name));
  for(const e of fallback){if(visible.length>=limit)break;if(!visible.includes(e))visible.push(e);}
  return visible;
 }

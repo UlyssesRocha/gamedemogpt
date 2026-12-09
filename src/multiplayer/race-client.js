@@ -1,5 +1,5 @@
-import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe,recipeAccepts} from "../logic.js";
-import {recipeEntries,craftingSuggestions} from "../recipe-tracker.js";
+import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe,recipeAccepts} from "../logic.js?v=damage-first1";
+import {recipeEntries,craftingSuggestions} from "../recipe-tracker.js?v=damage-first1";
 let view3d=null,loading3d=false,failed3d=false,recipeOpen=false,draftKey="",recipesKey="";
 const $=id=>document.getElementById(id),title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let aimId=null;
@@ -69,7 +69,7 @@ function render(){
   selected=selected.filter(id=>[...own.board.towers,...own.board.placements].some(p=>p.id===id));
   if(!view3d&&!loading3d&&!failed3d){
     loading3d=true;
-    import("./race-scene.js?v=atlas-powers1").then(({RaceScene})=>{
+    import("./race-scene.js?v=damage-first1").then(({RaceScene})=>{
       const c=document.createElement("canvas");c.setAttribute("aria-label","Four live Atlases on a shared 3D table");
       $("table").replaceChildren(c);$("table").classList.add("race3d");
       view3d=new RaceScene(c,(x,z)=>selectTile(x,z));loading3d=false;render();

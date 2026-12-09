@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MATERIALS,RECIPES,SCROLL_ROOTS,createGame,enableRace,stepCombat,availableBindings,elementInfo,findRecipe,recipeRoots,setTowerTarget} from "../src/logic.js";
+import {MATERIALS,RECIPES,SCROLL_ROOTS,createGame,enableRace,stepCombat,availableBindings,elementInfo,findRecipe,recipeRoots,setTowerTarget,isStarterOffence,starterBindings} from "../src/logic.js";
 const combinations=(a,n)=>n===0?[[]]:a.flatMap((v,i)=>combinations(a.slice(i+1),n-1).map(r=>[v,...r]));
-const utility=t=>["boost","curse","vision"].includes(t.power);
-const early=r=>r.ingredients.every(id=>MATERIALS[id]?.grade===1);
 function board(types,enemyCount=2){
  const g=enableRace(createGame(()=>.2));g.phase="combat";const p=g.route[0];
  g.towers=types.map((type,i)=>({...elementInfo(type),type,id:100+i,x:p.x+1,z:p.z,cooldown:0}));
@@ -11,13 +9,15 @@ function board(types,enemyCount=2){
  return g;
 }
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)stepCombat(g,.05,()=>.5);};
-test("all 56 scroll loadouts have 10 entry families, early offence and early utility",()=>{
+test("all 56 scroll loadouts have 10 entry families and at least three early ground-damage options",()=>{
  const loadouts=combinations(SCROLL_ROOTS,5);
  assert.equal(loadouts.length,56);
  assert.equal(RECIPES.filter(r=>r.stage===1).length,56);
  assert.equal(new Set([...Object.values(MATERIALS),...RECIPES].map(r=>r.power)).size,19);
  for(const roots of loadouts){const rs=availableBindings({scrollRoots:roots}).filter(r=>r.stage===1);
-  assert.equal(rs.length,10,roots.join(","));assert.ok(rs.filter(r=>early(r)&&!utility(r)).length>=2,roots.join(","));assert.ok(rs.some(r=>early(r)&&utility(r)),roots.join(","));
+  assert.equal(rs.length,10,roots.join(","));const starters=rs.filter(isStarterOffence);assert.ok(starters.length>=3,roots.join(","));
+  for(const root of roots)assert.ok(starters.some(r=>recipeRoots(r.id).includes(root)),root+" in "+roots.join(","));
+  assert.ok(starterBindings({scrollRoots:roots}).filter(r=>!r.refinement).every(isStarterOffence));
   assert.ok(rs.every(r=>recipeRoots(r.id).every(root=>roots.includes(root))));
  }
 });
@@ -51,4 +51,21 @@ test("fixed artillery can be aimed only at integer tiles in range during buildin
  const g=board(["ash-kite"],1),t=g.towers[0];g.phase="place";
  assert.equal(setTowerTarget(g,t.id,t.x,t.z),true);assert.equal(setTowerTarget(g,t.id,t.x+.5,t.z),false);assert.equal(setTowerTarget(g,t.id,16,16),false);
  g.phase="combat";assert.equal(setTowerTarget(g,t.id,t.x,t.z),false);
+});
+
+test("entry curses require Grade II and III; specialists never bind from three Grade I pieces",()=>{
+ const specialist=r=>["curse","control","trap","summoner","executioner","nuker"].includes(r.power)||r.fixed||r.special.includes("contagion")||r.power==="boost"&&/range|critical|overcharge/.test(r.special);
+ for(const r of RECIPES.filter(r=>r.stage===1&&specialist(r))){
+  const grades=r.ingredients.map(id=>MATERIALS[id].grade);
+  assert.ok(Math.max(...grades)>=2,r.name);
+  if(r.power==="curse"){assert.ok(grades.includes(3)&&grades.includes(2),r.name);assert.equal(r.damage,0);assert.equal(r.utility,.18);}
+  assert.notEqual(findRecipe(...r.ingredients.map(id=>MATERIALS[id].root))?.id,r.id);
+  assert.equal(findRecipe(...r.ingredients)?.id,r.id);
+ }
+});
+test("early attacks evolve into specialist effects only after further binding",()=>{
+ for(const [base,advanced,power] of [["living-manuscript","glyph-loom","trap"],["blight-loom","venom-sieve","trap"],["silt-snare","silt-snare-ascendant","trap"],["venom-font","blight-font","trap"],["venom-stamp","toxic-sigil","executioner"]]){
+  assert.ok(isStarterOffence(elementInfo(base)),base);
+  assert.equal(elementInfo(advanced).power,power);assert.ok(elementInfo(advanced).ingredients.includes(base));
+ }
 });

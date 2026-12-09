@@ -1,9 +1,10 @@
+import { ingredientMatches, recipeAccepts } from "./logic.js?v=tower-combat3";
 // Exact-grade progress against the visible phase-eligible roster only.
 export function recipeEntries(recipes,pool,preferredId=null){
  const ordered=[...pool].sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
  return recipes.map(recipe=>{
   const used=new Set();
-  const ingredients=recipe.ingredients.map(type=>{const piece=ordered.find(t=>t.type===type&&!used.has(t.id))??null;if(piece)used.add(piece.id);return {type,piece};});
+  const ingredients=recipe.ingredients.map(type=>{const piece=ordered.find(t=>ingredientMatches(recipe,type,t.type)&&!used.has(t.id))??null;if(piece)used.add(piece.id);return {type,piece};});
   const pieces=ingredients.flatMap(i=>i.piece?[i.piece]:[]);
   if(preferredId!=null)pieces.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
   return {recipe,ingredients,pieces,progress:pieces.length,complete:pieces.length===ingredients.length};
@@ -11,7 +12,7 @@ export function recipeEntries(recipes,pool,preferredId=null){
 }
 
 export function rankRecipes(entries,pinned,context){
- return [...entries].sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(pinned.has(b.recipe.id))-Number(pinned.has(a.recipe.id))||Number(b.recipe.ingredients.includes(context))-Number(a.recipe.ingredients.includes(context))||(b.progress/b.ingredients.length)-(a.progress/a.ingredients.length)||b.progress-a.progress||a.recipe.name.localeCompare(b.recipe.name));
+ return [...entries].sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(pinned.has(b.recipe.id))-Number(pinned.has(a.recipe.id))||Number(recipeAccepts(b.recipe,context))-Number(recipeAccepts(a.recipe,context))||(b.progress/b.ingredients.length)-(a.progress/a.ingredients.length)||b.progress-a.progress||a.recipe.name.localeCompare(b.recipe.name));
 }
 
 export function visibleRecipes(entries,pinned,context,limit=3){
@@ -37,7 +38,7 @@ export function guidedRecipes(entries,pinned,context,starters=[],limit=3){
 export function craftingLesson(phase,used,hasReady){
  if(phase==="place")return used===0?"Place five random pieces from your chosen scrolls.":hasReady?"Recipe ready! Bind now using new or retained pieces.":"Place "+Math.max(0,5-used)+" more. Bind whenever ingredients match.";
  if(phase==="choose")return hasReady?"Recipe ready! Bind new and retained pieces, then keep one new defender.":"Keep one new defender for a future recipe. Other new candidates become barriers.";
- if(phase==="ready")return "Bind retained ingredients of the exact grades shown.";
+ if(phase==="ready")return "Bind retained ingredients of the minimum grades shown.";
  return "";
 }
 
@@ -59,7 +60,7 @@ export function upgradePath(recipes,target){
  }
  visit(target);return path;
 }
-export function nextUpgrades(recipes,type){return recipes.filter(r=>!r.refinement&&r.ingredients.includes(type));}
+export function nextUpgrades(recipes,type){return recipes.filter(r=>!r.refinement&&recipeAccepts(r,type));}
 
 // All visible pieces share a planning pool. Only building permits binding.
 export function selectedRecipeContext(game){
@@ -74,7 +75,7 @@ export function selectedRecipeContext(game){
 }
 export function recipesUsingTower(entries,type){
  if(!type)return [];
- return entries.filter(e=>!e.recipe.refinement&&e.recipe.ingredients.includes(type));
+ return entries.filter(e=>!e.recipe.refinement&&recipeAccepts(e.recipe,type));
 }
 
 // A new tower selection always reopens the tracker; normal rerenders do not.

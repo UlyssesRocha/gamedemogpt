@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {AtlasScene} from "../scene.js?v=race3d1";
+import {AtlasScene} from "../scene.js?v=atlas-powers1";
 import {makeWritingDesk} from "../desk-art.js?v=2";
 import {makeInkEndpoint} from "../corruption-art.js?v=parchment-floor1";
-import {inside,MATERIALS} from "../logic.js?v=scroll-balance1";
+import {inside,MATERIALS} from "../logic.js?v=atlas-powers1";
 import {raceSeatTransform} from "./race-layout.js";
 const colors=[0x8eb9e6,0x9ab98b,0xcd996f,0xb49ed6];
 function labelTexture(text,color){

@@ -472,7 +472,12 @@ export function makeAtlasTower(t){
  else{
   const recipe=t.design?{design:t.design,roots:t.damageRoots}:designFamilies[t.type];
   const design=recipe?.design??t.type;
-  if(design==="ash-kite"||design==="frost-quill")mortarSculpt(core,design==="ash-kite"?materials.coal:materials.water,stage);
+  if(t.power==="nuker"&&design==="venom-tide"){reservoir(core,materials.poison,stage);for(const s of [-1,1])nozzle(node(core,s*.16,-.09,0),materials.poison,stage,-.22);}
+  else if(design==="ash-kite"||design==="frost-quill")mortarSculpt(core,design==="ash-kite"?materials.coal:materials.water,stage);
+  else if(design==="steam-geyser"&&t.power==="boost"){fanSculpt(core,materials.water,stage);for(const s of [-1,1])tube(core,[[s*.23,.24,0],[s*.31,.48,0],[s*.14,.71,0]],.035,materials.water);}
+  else if(design==="venom-stamp"&&t.power==="executioner"){const q=node(core,0,.26,0);frame(q,brass,.78,.25);blade(node(q,0,.10,.09,"recoil"),.64,.15,materials.poison,.09);ingredient(q,"wax",0,.42,.16,.60);}
+  else if(t.power==="boost"&&design==="paper-lantern")capacitorSculpt(core,0xf4c17e,stage,0);
+  else if(t.power==="curse"&&design==="toxic-furnace")altarSculpt(core,materials.poison,stage,0);
   else if(t.power==="vision"){lens(core,0xcce7f4,stage);for(const s of [-1,1])blade(node(core,s*.20,.24,0),.62,.10,ivory,s*.08);}
   else if(!buildNewCraft(core,design,stage,c))buildCraft(core,design,stage,c);
   // Three source materials read as functional fittings around the main structure.

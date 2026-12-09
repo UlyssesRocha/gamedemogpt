@@ -32,7 +32,7 @@ function imageFor(t){
 }
 export function requestTowerPortrait(t,callback){
  const id=t.type??t.id;if(!id||unavailable)return;
- if(cache.has(id)){callback(cache.get(id));return;}
+ if(cache.has(id)){const url=cache.get(id);requestAnimationFrame(()=>callback(url));return;}
  if(pending.has(id)){pending.get(id).push(callback);return;}
  pending.set(id,[callback]);
  // Render after the current UI update; fallback emblem remains visible immediately.

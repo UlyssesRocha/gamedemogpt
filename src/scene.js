@@ -360,28 +360,42 @@ export class AtlasScene {
   syncPowerVisuals(game,now){
     const active=new Set(),draw=(key,x,z,r,color,opacity,kind="ring")=>{
       active.add(key);let m=this.powerVisualMap.get(key);
-      if(!m){const geo=kind==="unit"?new THREE.ConeGeometry(.13,.31,3):kind==="field"?new THREE.CircleGeometry(1,40):new THREE.RingGeometry(.91,1,40);
-       m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide}));if(kind!=="unit")m.rotation.x=-Math.PI/2;this.powerVisuals.add(m);this.powerVisualMap.set(key,m);}
-      m.position.set(x-8,kind==="unit"?.43:.105,z-8);m.scale.setScalar(r);m.material.opacity=opacity;m.material.color.setHex(color);if(kind==="unit")m.rotation.z=Math.sin(now*.01)*.25;
+      if(!m){let geo;
+       if(kind==="unit"){geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute([0,.10,-.18,-.21,0,.08,0,.02,.05,0,.10,-.18,0,.02,.05,.21,0,.08,-.04,.03,.04,0,.02,.19,.04,.03,.04],3));geo.computeVertexNormals();}
+       else if(kind==="field")geo=new THREE.CircleGeometry(1,40);
+       else if(kind==="flame")geo=new THREE.ConeGeometry(.11,.32,5);
+       else if(kind==="grain")geo=new THREE.IcosahedronGeometry(.055,0);
+       else if(kind==="toxin")geo=new THREE.SphereGeometry(.08,8,5);
+       else if(kind==="ripple")geo=new THREE.RingGeometry(.75,1,20);
+       else if(kind==="trap")geo=new THREE.RingGeometry(.68,1,4);
+       else geo=new THREE.RingGeometry(.91,1,40);
+       m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide}));if(!["unit","flame","grain","toxin"].includes(kind))m.rotation.x=-Math.PI/2;this.powerVisuals.add(m);this.powerVisualMap.set(key,m);}
+      m.position.set(x-8,kind==="unit"?.43:kind==="flame"?.20:kind==="grain"?.15:kind==="toxin"?.14:.105,z-8);m.scale.setScalar(r);m.material.opacity=opacity;m.material.color.setHex(color);if(kind==="unit")m.rotation.z=Math.sin(now*.01)*.25;
     };
     const combat=game.phase==="combat"||!!game.race;
     for(const t of game.towers){
       const c=t.color??0xe7c784;
       if(t.power==="area")draw(t.id+":field",t.x,t.z,Math.min(t.range,t.effectRadius),c,.09+.025*Math.sin(now*.003),"field");
-      if(t.power==="area")draw(t.id+":edge",t.x,t.z,Math.min(t.range,t.effectRadius),c,.24);
+      if(t.power==="area"){
+        const radius=Math.min(t.range,t.effectRadius);
+        const kind=t.root==="coal"?"flame":t.root==="poison"?"toxin":t.root==="sand"?"grain":"ripple";
+        for(let i=0;i<7;i++){const angle=i*2.399+now*.00020,rr=radius*(.43+(i%3)*.20);
+         draw(t.id+":motif:"+i,t.x+Math.cos(angle)*rr,t.z+Math.sin(angle)*rr,kind==="ripple"?.18:1+Math.sin(now*.006+i)*.20,c,.35+.12*Math.sin(now*.005+i),kind);}
+       }
       if(t.pendingImpact)draw(t.id+":impact",t.pendingImpact.x,t.pendingImpact.z,t.effectRadius,c,.48);
-      if(t.trap)draw(t.id+":trap",t.trap.x,t.trap.z,t.effectRadius,0xc8a76d,.48);
+      if(t.trap)draw(t.id+":trap",t.trap.x,t.trap.z,t.effectRadius,0xc8a76d,.48,"trap");
       else if(t.fixedTarget&&game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z)draw(t.id+":aim",t.fixedTarget.x,t.fixedTarget.z,t.effectRadius??.45,0xffdb83,.40);
       if(t.vortex)draw(t.id+":vortex",t.vortex.x,t.vortex.z,1.1,c,.35,"field");
       if(t.power==="boost")for(const n of game.towers.filter(n=>n.id!==t.id&&!["boost","curse","vision"].includes(n.power)&&Math.hypot(n.x-t.x,n.z-t.z)<=t.range)){
         draw(t.id+":boost:"+n.id,n.x,n.z,.43,0x7bc4a1,.35);
+        if(game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z){const key=t.id+":link:"+n.id;active.add(key);let line=this.powerVisualMap.get(key);if(!line){line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x7bc4a1,transparent:true,opacity:.55}));this.powerVisualMap.set(key,line);this.powerVisuals.add(line);}const pos=line.geometry.attributes.position;pos.setXYZ(0,t.x-8,.45,t.z-8);pos.setXYZ(1,n.x-8,.45,n.z-8);pos.needsUpdate=true;line.frustumCulled=false;}
       }
       if(t.power==="vision")draw(t.id+":vision",t.x,t.z,t.detection,0xeacb7c,.16);
       (t.summons??[]).forEach((u,i)=>draw(t.id+":summon:"+i,u.x,u.z,1,c,.9,"unit"));
     }
     for(const e of game.enemies){
       if(e.curse>0)draw("curse:"+e.id,e.x,e.z,.35,0xa879d2,.52);
-      if(e.possessed>0)draw("ally:"+e.id,e.x,e.z,.40,0x8bdeb6,.65);
+      if(e.possessed>0){draw("ally:"+e.id,e.x,e.z,.40,0x8bdeb6,.65);const t=game.towers.find(t=>t.id===e.possessedBy);if(t){const key="puppet:"+e.id;active.add(key);let line=this.powerVisualMap.get(key);if(!line){line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x82cfad,transparent:true,opacity:.8}));this.powerVisualMap.set(key,line);this.powerVisuals.add(line);}const pos=line.geometry.attributes.position;pos.setXYZ(0,t.x-8,1.05,t.z-8);pos.setXYZ(1,e.x-8,.45,e.z-8);pos.needsUpdate=true;line.frustumCulled=false;}}
     }
     for(const [key,m] of this.powerVisualMap)if(!active.has(key)){this.powerVisuals.remove(m);m.geometry.dispose();m.material.dispose();this.powerVisualMap.delete(key);}
   }

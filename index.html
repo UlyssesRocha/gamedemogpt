@@ -117,7 +117,7 @@
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2 id="codexTitle">Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
       <div id="codexScrolls" class="scroll-loadout"></div>
       <p id="codexCount" class="codex-count"></p>
-      <p class="codex-rule">Combine three distinct pieces to craft a new tower. Grades and ingredient types must match exactly.</p>
+      <p class="codex-rule">Combine three distinct pieces to craft a new tower. Material grades may exceed the listed minimum. Crafted components and refinements require an exact match.</p>
       <details id="craftingTutorial" class="crafting-tutorial">
         <summary>Learn with your scrolls</summary>
         <p>Place five random pieces. Bind three matching pieces or refine two identical grades as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
@@ -142,7 +142,7 @@
         <h1 id="scrollQuestion">Which scrolls will you take into this fight?</h1>
         <p>Choose five of the eight elements. Only these may be drawn during this battle.</p>
         <div id="scrollChoices" class="scroll-choices"></div>
-        <div class="scroll-footer"><div class="scroll-selection-stats"><b id="scrollCount" aria-live="polite">0 / 5 selected</b><small id="scrollRecipeCount"></small></div><button id="allTowersOpen" class="all-towers-link" type="button" aria-haspopup="dialog">All towers &amp; combinations ↗</button><button id="beginFight" class="primary" type="button" disabled>Seal the Atlas <span aria-hidden="true">›</span></button></div>
+        <details style="max-height:140px;overflow:auto;font-size:.8rem;margin:.35rem 0"><summary>Available tower families</summary><div id="scrollFamilyPreview" style="columns:2;line-height:1.5"></div></details><div class="scroll-footer"><div class="scroll-selection-stats"><b id="scrollCount" aria-live="polite">0 / 5 selected</b><small id="scrollRecipeCount"></small></div><button id="allTowersOpen" class="all-towers-link" type="button" aria-haspopup="dialog">All towers &amp; combinations ↗</button><button id="beginFight" class="primary" type="button" disabled>Seal the Atlas <span aria-hidden="true">›</span></button></div>
       </div>
     </section>
     <div id="scrollRitual" class="scroll-ritual" role="status" hidden>Attuning the five seals…</div>

@@ -137,7 +137,7 @@ function powerInfo(power,special,roots,stage,budget,interval,root,design,entry){
  const abilities=special.split(",").filter(Boolean),s=Math.max(1,stage);
  const fixed=abilities.includes("fixed")||design==="meridian-mortar"||design==="ash-kite";
  const radius=power==="area"?1.85+s*.19:power==="pulse"?2.25+s*.20:power==="nuker"?2.1+s*.24:power==="artillery"?1.1+s*.20:power==="trap"?.85+s*.11:1.1;
- const delay=power==="nuker"?Math.max(8,15-s):power==="artillery"?Math.max(3,6-s*.5):power==="trap"?3.5:power==="summoner"?3:power==="beam"||power==="area"?.25:interval;
+ const delay=design==="tempest-engine"?.25:power==="nuker"?Math.max(8,15-s):power==="artillery"?Math.max(3,6-s*.5):power==="trap"?3.5:power==="summoner"?3:power==="beam"||power==="area"?.25:interval;
  const multiplier=({multi:.65,piercing:.85,chain:.8,beam:.8,area:.40,pulse:.55,directional:.60,splash:.8,trap:.85,artillery:.9,nuker:1.05,executioner:.65,summoner:.9,"anti-air":1.5,control:.4})[power]??1;
  return {power,powerLabel:POWER_LABELS[power]??power,special,damageRoots:roots,design,entry,activation:fixed?"fixed":power==="area"||power==="beam"?"continuous":power==="boost"||power==="vision"?"passive":power==="trap"?"triggered":power==="summoner"?"autonomous":power==="nuker"?"charged":"targeted",air:power==="anti-air"||(!["trap","area","artillery","pulse"].includes(power)&&roots.some(r=>AIR_ROOTS.has(r))),ground:power!=="anti-air",detection:power==="vision"?4+s*.45:stage>0&&roots.some(r=>VISION_ROOTS.has(r))?.0:0,effectRadius:radius,budgetDps:budget,interval:delay,damage:utilityPower(power)?0:Math.max(1,Math.round(budget*delay*multiplier)),utility:[.12,.18,.25,.35][s-1],targetLimit:Math.min(7,2+s),fixed};
 }
@@ -730,13 +730,14 @@ function impactPoint(t,route){
 }
 export function setTowerTarget(game,id,x,z){
  const t=game.towers.find(v=>v.id===id);
- if(!t||(!t.fixed&&t.power!=="trap"&&t.power!=="directional")||!inside(x,z)||dist(t,{x,z})>t.range||!["place","choose","ready"].includes(game.phase))return false;
- t.fixedTarget={x,z};return true;
+ if(!t||(!t.fixed&&t.power!=="trap"&&t.power!=="directional")||!Number.isInteger(x)||!Number.isInteger(z)||!inside(x,z)||dist(t,{x,z})>t.range||!["place","choose","ready"].includes(game.phase))return false;
+ t.fixedTarget={x,z};if(t.power==="trap")t.trap=null;return true;
 }
 function controlEnemy(game,t,e){
  const s=stageOf(t),special=t.special??"";
  if((e.controlLock??0)>0||e.controlImmune||!rootFraction(t,e))return;
- if(special.includes("possess")&&!e.boss){e.possessed=1.7+s*.7;e.possessionDamage=Math.min(e.maxHp*.13,(t.budgetDps??20)*1.4);e.controlLock=e.possessed+3;e.mobAttackClock=0;return;}
+ if(special.includes("possess")&&e.boss){applyTowerStatuses(e,{...t,abilities:["slow"]});e.controlLock=3;return;}
+ if(special.includes("possess")&&!e.boss){if(game.enemies.filter(x=>x.possessedBy===t.id&&isAlly(x)&&living(x)).length>=Math.min(3,s))return;e.possessed=1.7+s*.7;e.possessedBy=t.id;e.possessionDamage=Math.min(e.maxHp*.13,(t.budgetDps??20)*1.4);e.controlLock=e.possessed+3;e.mobAttackClock=0;return;}
  if(special.includes("rewind")){e.progress=Math.max(0,e.progress-(e.boss?.5:1)*(.65+s*.55));e.controlLock=2.8;return;}
  if(special.includes("freeze")){applyTowerStatuses(e,{...t,abilities:["freeze"]});}
  else applyTowerStatuses(e,{...t,abilities:["stun"],hitCount:3});

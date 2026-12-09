@@ -123,7 +123,8 @@ function renderTowerCard(t,tag,hint){
   aim.onclick=()=>{targetingTower=targetingTower===t.id?null:t.id;game.message=targetingTower===null?"Targeting cancelled.":"Tap a tile inside the tower range.";renderInspector();};
   stats.append(aim);
  }
- body.append(header,meta,desc,flavor,traits,stats);main.append(portrait,body);
+ const summary=makeNode("div","codex-tower-summary");summary.append(meta,desc);
+ body.append(header,summary,flavor,traits,stats);main.append(portrait,body);
  const evolutions=makeNode("div","codex-evolution");
  const selected=recipeSelection();
  const pool=selected?.pool??trackerPool();
@@ -174,9 +175,9 @@ function renderTowerCard(t,tag,hint){
   prev.onclick=()=>strip.scrollBy({left:-180,behavior:"smooth"});next.onclick=()=>strip.scrollBy({left:180,behavior:"smooth"});
   nav.append(prev,strip,next);
  }
- evolutions.append(heading,nav,detail);
+ evolutions.append(heading,nav);
  const usefulHint=hint&&(/Bind|keeper|selected/.test(hint))?makeNode("p","codex-tower-hint",hint):null;
- card.replaceChildren(main,evolutions);strip.scrollLeft=previousScroll;if(usefulHint)card.append(usefulHint);
+ card.replaceChildren(main,evolutions,detail);strip.scrollLeft=previousScroll;if(usefulHint)card.append(usefulHint);
 }
 
 function towerDetail(t,interactive=false){

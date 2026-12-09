@@ -42,7 +42,7 @@ export function towerProfile(t){
  default:break;
  }
  const applied=["boost","vision"].includes(power)?[]:power==="curse"?special.includes("slow")?["slow"]:[]:power==="control"&&special.includes("possess")?[]:power==="control"&&special.includes("rewind")?[]:a.filter(k=>effects[k]&&k!=="contagion");
- if(applied.length&&power!=="curse"&&!(power==="control"&&special.includes("freeze")))description+=" "+(applied.map(k=>effects[k]).join(" · "))+".";
+ if(applied.length&&power!=="curse"&&!(power==="control"&&special.includes("freeze")))description+=" Applies "+applied.map(k=>effects[k].toLowerCase()).join(", ")+ ".";
  const tags=[labels[power]??title(power),style,...(power==="boost"?["Allied towers"]:power==="vision"?["Hidden enemies"]:t.air&&t.ground!==false?["Ground + air"]:t.air?["Air only"]:["Ground"]),...applied.map(k=>effects[k])];
  const stats=[];
  const add=(label,value,icon,explanation)=>stats.push({label,value:String(value),icon,explanation});

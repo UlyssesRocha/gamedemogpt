@@ -95,7 +95,7 @@ export class AtlasScene {
     STOPS.forEach((p,i)=>{
       const g=makeChapterSeal(i);g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
     });
-    this.objects=group();this.scene.add(this.objects);this.towerObjects=new Map();
+    this.objects=group();this.scene.add(this.objects);this.towerObjects=new Map();this.powerVisuals=group();this.scene.add(this.powerVisuals);this.powerVisualMap=new Map();
     this.bindMarkers=group();this.scene.add(this.bindMarkers);
     this.bindMarkerMap=new Map();this.bindSignature="";
 
@@ -320,7 +320,8 @@ export class AtlasScene {
       }
       const visual=this.enemyMap.get(e.id);
       if(this.embedded){if(!visual.userData.networkTarget)visual.position.set(e.x-8,.10,e.z-8);visual.userData.networkTarget=new THREE.Vector3(e.x-8,.10,e.z-8);}
-      else visual.position.set(e.x-8,.10,e.z-8);
+      else visual.position.set(e.x-8,e.flying?.60:.10,e.z-8);
+      visual.visible=!e.invisible||!!e.revealed;
       this.mobLifecycle.observe(visual,e,game.shots,now,reduced);
     }
     // Consume deaths once, including creatures killed on their first simulation tick.
@@ -353,8 +354,38 @@ export class AtlasScene {
       const tower=this.towerObjects.get(id);if(tower){tower.userData.firedAt=now;tower.userData.lastTarget=target;}
     });
     if(this.embedded){this.impacts=MAX_PURITY-game.lives;const loss=Math.max(0,Math.min(1,1-game.lives/MAX_PURITY));this.corruption.set(loss);this.markers.children.at(-1).userData.endpoint.setCorruption(loss);}
-    this.updateRoute();this.updateRange();
+    this.syncPowerVisuals(game,now);this.updateRoute();this.updateRange();
   }
+
+  syncPowerVisuals(game,now){
+    const active=new Set(),draw=(key,x,z,r,color,opacity,kind="ring")=>{
+      active.add(key);let m=this.powerVisualMap.get(key);
+      if(!m){const geo=kind==="unit"?new THREE.ConeGeometry(.13,.31,3):kind==="field"?new THREE.CircleGeometry(1,40):new THREE.RingGeometry(.91,1,40);
+       m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide}));if(kind!=="unit")m.rotation.x=-Math.PI/2;this.powerVisuals.add(m);this.powerVisualMap.set(key,m);}
+      m.position.set(x-8,kind==="unit"?.43:.105,z-8);m.scale.setScalar(r);m.material.opacity=opacity;m.material.color.setHex(color);if(kind==="unit")m.rotation.z=Math.sin(now*.01)*.25;
+    };
+    const combat=game.phase==="combat"||!!game.race;
+    for(const t of game.towers){
+      const c=t.color??0xe7c784;
+      if(t.power==="area")draw(t.id+":field",t.x,t.z,Math.min(t.range,t.effectRadius),c,.09+.025*Math.sin(now*.003),"field");
+      if(t.power==="area")draw(t.id+":edge",t.x,t.z,Math.min(t.range,t.effectRadius),c,.24);
+      if(t.pendingImpact)draw(t.id+":impact",t.pendingImpact.x,t.pendingImpact.z,t.effectRadius,c,.48);
+      if(t.trap)draw(t.id+":trap",t.trap.x,t.trap.z,t.effectRadius,0xc8a76d,.48);
+      else if(t.fixedTarget&&game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z)draw(t.id+":aim",t.fixedTarget.x,t.fixedTarget.z,t.effectRadius??.45,0xffdb83,.40);
+      if(t.vortex)draw(t.id+":vortex",t.vortex.x,t.vortex.z,1.1,c,.35,"field");
+      if(t.power==="boost")for(const n of game.towers.filter(n=>n.id!==t.id&&!["boost","curse","vision"].includes(n.power)&&Math.hypot(n.x-t.x,n.z-t.z)<=t.range)){
+        draw(t.id+":boost:"+n.id,n.x,n.z,.43,0x7bc4a1,.35);
+      }
+      if(t.power==="vision")draw(t.id+":vision",t.x,t.z,t.detection,0xeacb7c,.16);
+      (t.summons??[]).forEach((u,i)=>draw(t.id+":summon:"+i,u.x,u.z,1,c,.9,"unit"));
+    }
+    for(const e of game.enemies){
+      if(e.curse>0)draw("curse:"+e.id,e.x,e.z,.35,0xa879d2,.52);
+      if(e.possessed>0)draw("ally:"+e.id,e.x,e.z,.40,0x8bdeb6,.65);
+    }
+    for(const [key,m] of this.powerVisualMap)if(!active.has(key)){this.powerVisuals.remove(m);m.geometry.dispose();m.material.dispose();this.powerVisualMap.delete(key);}
+  }
+
   bindingEffect(pieces,result){if(!result)return;const now=performance.now();this.attacks.bind(pieces,result,now,result.color);const visual=this.towerObjects.get(result.id);if(visual)visual.userData.boundAt=now;}
   updateRange(){
     const g=this.game;if(!g)return;
@@ -478,7 +509,7 @@ export class AtlasScene {
     this.animateSeals(t,reduced);this.animateScrollRitual(t);
     const combat=this.game?.phase==="combat"||!!this.game?.race&&this.game.enemies.length>0,enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
     for(const [id,tower] of this.towerObjects){const state=states.get(id);let target=null;
-      if(combat&&state&&!state.temp){for(const e of enemies)if(inAttackRange(state,e.x,e.z)&&(!target||e.progress>target.progress))target=e;}
+      if(combat&&state&&!state.temp&&!["boost","vision","area","pulse"].includes(state.power)){for(const e of enemies)if(inAttackRange(state,e.x,e.z)&&(!target||e.progress>target.progress))target=e;}
       animateTower(tower,t,reduced,{dt,target,cooldown:state?.cooldown,interval:state?.interval});
     }
     for(const e of this.game?.enemies??[]){

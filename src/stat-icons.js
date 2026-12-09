@@ -41,6 +41,9 @@ export function statValue(id,value,unit="",description=STAT_ICONS[id]?.label){
 }
 // Nominal direct DPS excludes damage from statuses and secondary chain hits.
 export function towerStatValues(t){
+  if(t.power==="boost"||t.power==="curse")return [["range",t.range,"","Influence radius (tiles)"],["attack",Math.round((t.utility??0)*100),"%",t.power==="boost"?"Amplification":"Vulnerability"]];
+  if(t.power==="vision")return [["range",t.detection,"","Detection radius (tiles)"]];
+  if(t.power==="control"&&!t.damage)return [["range",t.range,"","Control range (tiles)"],["attackSpeed",t.interval.toFixed(2),"s","Ability interval"]];
   return [["attack",t.damage,"","Damage per hit"],["range",t.range,"","Range (tiles)"],
     ["attackSpeed",t.interval.toFixed(2),"s","Attack interval"],
     ["dps",Number((t.damage/t.interval).toFixed(1)),"","Base direct damage per second"]];

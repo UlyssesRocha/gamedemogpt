@@ -821,3 +821,24 @@ html,body{background:#24150e}
 .damage-info{min-width:0;display:grid;gap:3px}.damage-name{font-size:10px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .damage-track{height:3px;background:#f0d7a31a;border-radius:2px;overflow:hidden}.damage-fill{display:block;height:100%;border-radius:2px}.damage-value{font-size:11px;font-variant-numeric:tabular-nums}
 @media(max-height:450px) and (orientation:landscape){.damage-ranking{width:clamp(176px,24vw,192px);padding:1px 6px}.damage-toggle{min-height:40px}.damage-rows{max-height:min(20dvh,100px)}.damage-row{min-height:25px}.damage-row .tower-icon{width:19px;height:19px}}
+
+/* Damage lives beside the top-right menu, outside the left HUD stack. */
+#app{--damage-panel-width:clamp(184px,21vw,226px);--damage-menu-gap:7px;--damage-menu-width:44px}
+.hud-right{align-items:flex-start;gap:var(--damage-menu-gap);pointer-events:none}
+.hud-right>.hud-btn,.hud-right>.damage-ranking{pointer-events:auto}
+.hud-right>.hud-btn{flex:0 0 var(--damage-menu-width)}
+.hud-right .damage-ranking{width:var(--damage-panel-width);flex:none}
+.hud-right .damage-ranking:has(.damage-toggle[aria-expanded="false"]){width:clamp(138px,17vw,176px)}
+.hud-right .damage-toggle{min-height:38px}
+.hud-right .damage-row{min-height:26px}
+.hud-right .damage-rows{max-height:min(26dvh,220px)}
+/* If the optional minimap is visible, keep it alongside the expanded ranking,
+   clear of the menu/camera column. The collapsed button fits above the map. */
+#app:has(#damageRanking:not([hidden]) .damage-toggle[aria-expanded="true"]) .minimap{right:calc(var(--right) + var(--damage-menu-width) + var(--damage-menu-gap) + var(--damage-panel-width) + 8px)}
+@media(max-height:450px) and (orientation:landscape){
+ #app{--damage-panel-width:clamp(166px,23vw,192px);--damage-menu-gap:4px}
+ .hud-right .damage-ranking:has(.damage-toggle[aria-expanded="false"]){width:138px}
+ .hud-right .damage-toggle{min-height:40px}
+ .hud-right .damage-rows{max-height:min(22dvh,100px)}
+ .hud-right .damage-row{min-height:24px}
+}

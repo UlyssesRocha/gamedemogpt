@@ -457,11 +457,9 @@ function setDamageExpanded(expanded){
   $("damageToggle").setAttribute("aria-expanded",String(expanded));
   $("damageToggle").title=expanded?"Hide tower damage ranking":"Show tower damage ranking";
   $("damageBody").hidden=!expanded;
-  if(expanded)setWavePreviewExpanded(false);
   damageShown=null;renderDamageRanking();
 }
 $("damageToggle").addEventListener("click",()=>setDamageExpanded(!damageExpanded));
-nextWaveToggle.addEventListener("click",()=>{if(nextWaveToggle.getAttribute("aria-expanded")==="true"&&damageExpanded)setDamageExpanded(false);});
 function renderDamageRanking(){
   const round=game.roundDamage,panel=$("damageRanking");
   panel.hidden=!round||["select","attune"].includes(game.phase);

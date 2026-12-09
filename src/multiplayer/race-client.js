@@ -69,7 +69,7 @@ function render(){
   selected=selected.filter(id=>[...own.board.towers,...own.board.placements].some(p=>p.id===id));
   if(!view3d&&!loading3d&&!failed3d){
     loading3d=true;
-    import("./race-scene.js?v=race3d1").then(({RaceScene})=>{
+    import("./race-scene.js?v=atlas-powers1").then(({RaceScene})=>{
       const c=document.createElement("canvas");c.setAttribute("aria-label","Four live Atlases on a shared 3D table");
       $("table").replaceChildren(c);$("table").classList.add("race3d");
       view3d=new RaceScene(c,(x,z)=>selectTile(x,z));loading3d=false;render();

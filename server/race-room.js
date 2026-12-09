@@ -1,4 +1,4 @@
-import {SCROLL_ROOTS,validScrolls,createGame,enableRace,raceCleared,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combine,demolishTile} from "../src/logic.js";
+import {SCROLL_ROOTS,validScrolls,createGame,enableRace,raceCleared,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combine,demolishTile,setTowerTarget} from "../src/logic.js";
 
 export function weightedBan(votes,rng=Math.random){
   if(votes.length!==4||votes.some(v=>!SCROLL_ROOTS.includes(v)))throw Error("Four valid ban votes required.");
@@ -52,6 +52,7 @@ export class RaceRoom{
         if(!Array.isArray(action.ids)||action.ids.length<2||action.ids.length>3||action.ids.some(id=>!Number.isSafeInteger(id)))throw Error("Select two or three ingredients.");
         error=combine(g,...action.ids);break;
       case "destroy":error=demolishTile(g,action.x,action.z);break;
+      case "aim":if(!setTowerTarget(g,action.id,action.x,action.z))error="Target must be inside the selected tower range.";break;
       case "seal":return this.seal(seat);
       default:throw Error("Unknown action.");
     }

@@ -699,3 +699,72 @@ html,body{background:#24150e}
  .codex-upgrade-chip{min-height:30px!important;flex-basis:132px}.codex-scroll-button{min-height:27px!important;min-width:18px}
 }
 @media(max-width:730px) and (orientation:landscape){.codex-tower-title h2{font-size:13px}.codex-tower-state{font-size:8px}.codex-tower-main{grid-template-columns:48px minmax(0,1fr)}.codex-tower-portrait{height:65px}.codex-tower-stats{gap:2px}.codex-tower-stats .codex-stat{padding-inline:3px}}
+
+
+/* Compact by default; disclosure restores the full codex without covering the board. */
+.action-dock .inspector[data-tower-view="true"][data-codex-expanded="false"]:not([data-view="recipes"]){max-width:390px;padding:5px 7px;min-height:0;max-height:43dvh;overflow:auto;overscroll-behavior:contain}
+.codex-disclosure{flex:none;padding:2px 5px!important;min-height:24px!important;font-size:10px;color:#edcf96;border:1px solid #ad8b565e;border-radius:4px;background:#31291e;white-space:nowrap}
+.inspector[data-codex-expanded="false"] .codex-tower-main{grid-template-columns:48px minmax(0,1fr);gap:6px}
+.inspector[data-codex-expanded="false"] .codex-tower-portrait{height:64px;border-radius:6px 6px 13px 13px}
+.inspector[data-codex-expanded="false"] .codex-tower-portrait>.tower-icon{width:30px;height:40px}
+.inspector[data-codex-expanded="false"] .codex-tower-rank{font-size:9px;min-width:15px;padding:1px 3px}
+.inspector[data-codex-expanded="false"] .codex-tower-title h2{font-size:15px}
+.inspector[data-codex-expanded="false"] .codex-tower-body{gap:2px}
+.inspector[data-codex-expanded="false"] .codex-tower-meta{font-size:10px;gap:3px}
+.inspector[data-codex-expanded="false"] .codex-tower-meta>span{display:none}
+.inspector[data-codex-expanded="false"] .codex-tower-description{font-size:11px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.inspector[data-codex-expanded="false"] :is(.codex-tower-lore,.codex-tower-traits,.codex-extra-stat,.codex-tower-hint,.codex-tower-state){display:none!important}
+.inspector[data-codex-expanded="false"] .codex-tower-stats .codex-stat{min-height:23px;padding:2px 4px;grid-template-rows:auto;grid-template-columns:12px auto auto;gap:3px;align-items:center}
+.inspector[data-codex-expanded="false"] .codex-stat .stat-icon{grid-row:1;width:12px;height:12px}
+.inspector[data-codex-expanded="false"] .codex-stat .stat-number{grid-row:1;grid-column:3;font-size:11px}
+.inspector[data-codex-expanded="false"] .codex-stat .codex-stat-label{grid-row:1;grid-column:2;font-size:9px}
+.inspector[data-codex-expanded="false"] .codex-evolution{padding-top:2px}
+.inspector[data-codex-expanded="false"] .codex-evolution-head{margin-bottom:1px}
+.inspector[data-codex-expanded="false"] .codex-upgrade-chip{min-height:28px!important;padding:2px 4px;grid-template-columns:18px minmax(0,1fr) auto;flex-basis:135px}
+.inspector[data-codex-expanded="false"] .codex-upgrade-chip>.tower-icon{width:18px;height:21px}
+.inspector[data-codex-expanded="false"] .codex-scroll-button{min-height:27px!important;min-width:16px}
+.action-dock .inspector[data-tower-view="true"][data-codex-expanded="true"]:not([data-view="recipes"]){max-height:64dvh;overflow:auto;overscroll-behavior:contain}
+
+/* Binding is a small result preview, not a full crafting catalogue. */
+#bindDialog.compact-bind-panel{margin:auto auto max(12px,env(safe-area-inset-bottom));width:min(410px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:10px 12px;background:linear-gradient(130deg,#30271ff7,#20272bf7);border:1px solid #c6a36c;border-radius:10px;box-shadow:0 6px 25px #0007;color:#efdfbf;overscroll-behavior:contain}
+#bindDialog::backdrop{background:#12171b24}
+#bindDialog .panel-heading{margin-bottom:5px;gap:5px}
+#bindDialog .panel-heading h2{margin:0;font:700 17px/1.1 Georgia,serif;color:#f1d7a3}
+#bindDialog .panel-heading button{min-width:28px;min-height:28px;padding:2px 5px}
+#bindChoices{gap:5px}
+.bind-option-select{width:100%;min-height:30px;padding:4px 6px;border:1px solid #ad905f;background:#252b2b;color:#f0dfc0;border-radius:5px;font:11px system-ui}
+.bind-result-panel{display:grid;gap:6px}
+.bind-result-hero{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center}
+.bind-result-hero .codex-tower-portrait{height:80px}
+.bind-result-hero .codex-tower-portrait>.tower-icon{width:42px;height:50px}
+.bind-result-copy{min-width:0;display:grid;gap:2px}
+.bind-result-eyebrow{font-size:9px;letter-spacing:1px;color:#bea67e}
+.bind-result-copy h3{margin:0;font:700 19px/1.05 Georgia,serif;color:#f4dfb8}
+.bind-result-role{font-size:10px;color:#e0bb7e}
+#bindDialog .bind-result-copy p{font-size:11px;line-height:1.25;color:#e6ded0;margin:0}
+.bind-result-stats{display:flex;flex-wrap:wrap;gap:4px}
+.bind-result-stat{padding:3px 6px;border:1px solid #ad905f66;background:#171c20a0;border-radius:5px;display:grid;gap:1px}
+.bind-result-stat small{font-size:9px;color:#d2bb92}
+.bind-result-stat b{font-size:12px;font-weight:650;color:#f3dfb7}
+.bind-stat-change{font-weight:400;color:#b8ad99}
+.bind-ingredients-label{border-top:1px solid #a68d6166;padding-top:4px;font-size:10px;color:#dec59b}
+.bind-ingredients{display:flex;gap:4px;flex-wrap:wrap}
+.bind-piece{flex:1 1 98px;min-width:0;display:flex;gap:4px;align-items:center;padding:3px 4px;border:1px solid #ab94644d;background:#1a2226a3;border-radius:5px}
+.bind-piece.destination{border-color:#bca16c;background:#55452b66}
+.bind-piece>.tower-icon{width:21px;height:25px;flex:none}
+.bind-piece-copy{display:grid;gap:2px;min-width:0}
+.bind-piece-copy b{font-size:11px;line-height:1.1;overflow-wrap:anywhere}
+.bind-piece-copy small{font-size:9px;color:#c5b59b;line-height:1.15}
+#bindDialog .bind-keeper-note{font-size:10px;color:#dbbf8b;line-height:1.2;margin:0}
+.bind-result-actions{display:flex;gap:6px;justify-content:flex-end}
+.bind-result-actions button{min-height:33px;padding:5px 10px;font-size:12px;border-radius:6px}
+.bind-result-actions .bind-cancel{background:#292c2d;color:#ddc8a4;border:1px solid #a88b5d}
+.bind-result-actions .bind-confirm{flex:1;background:#d7b574;color:#282117;border:1px solid #efd198;font-weight:750}
+@media(max-height:450px) and (orientation:landscape){
+ .action-dock .inspector[data-tower-view="true"][data-codex-expanded="false"]:not([data-view="recipes"]){max-width:360px;max-height:47dvh;padding:4px 5px}
+ .inspector[data-codex-expanded="false"] .codex-tower-title h2{font-size:13px}
+ .inspector[data-codex-expanded="false"] .codex-tower-portrait{height:58px}
+ #bindDialog.compact-bind-panel{padding:7px 9px;width:min(380px,calc(100vw - 24px))}
+ .bind-result-hero{grid-template-columns:48px minmax(0,1fr);gap:5px}.bind-result-hero .codex-tower-portrait{height:60px}
+ .bind-result-copy h3{font-size:16px}.bind-result-panel{gap:4px}.bind-result-actions button{min-height:30px}
+}

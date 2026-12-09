@@ -482,18 +482,24 @@ export function recipeGuide(game,type){
   return {recipe,ingredients,owned,progress,available,temporaryAvailable:ingredients.every(i=>i.placed),scope:"board",canBind:available&&building,crafted:pool.filter(t=>t.type===recipe.id).length};
  }).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.progress-a.progress);
 }
-export function combine(game,...ids){
- if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
- const pool=bindingPool(game),pieces=selectedPieces(pool,ids);
- if(!pieces||pieces.length<2)return "Select distinct pieces already on the board.";
- const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available recipe matches these materials and minimum grades.";
- const [a,...consumed]=pieces,result={...elementInfo(recipe.id),id:++game.nextId,x:a.x,z:a.z,type:recipe.id,cooldown:0};
+// Read-only preview uses the same crafting premium as the actual result.
+export function bindingResultPreview(recipe,pieces){
+ const result={...elementInfo(recipe.id),type:recipe.id};
  if(!recipe.refinement){
   const nominal=recipe.ingredients.reduce((sum,id)=>sum+(elementInfo(id).budgetDps??0),0);
   const invested=pieces.reduce((sum,t)=>sum+(t.budgetDps??elementInfo(t.type).budgetDps??0),0);
   const premium=nominal>0?Math.min(1.4,Math.max(1,1+(invested/nominal-1)*.25)):1;
   result.damage=Math.round(result.damage*premium);result.budgetDps*=premium;
  }
+ return result;
+}
+
+export function combine(game,...ids){
+ if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
+ const pool=bindingPool(game),pieces=selectedPieces(pool,ids);
+ if(!pieces||pieces.length<2)return "Select distinct pieces already on the board.";
+ const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available recipe matches these materials and minimum grades.";
+ const [a,...consumed]=pieces,result={...bindingResultPreview(recipe,pieces),id:++game.nextId,x:a.x,z:a.z,cooldown:0};
  // Any new ingredient uses this round's keeper slot, regardless of destination.
  const temporary=game.placements.some(t=>ids.includes(t.id));
  if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);

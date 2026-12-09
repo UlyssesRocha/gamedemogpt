@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=codex-hud1">
+  <link rel="stylesheet" href="./style.css?v=compact-binding1">
   <script type="importmap">
     {
       "imports": {
@@ -98,9 +98,8 @@
         <button id="retry" class="primary" hidden>Play again</button>
       </div>
     </footer>
-    <dialog id="bindDialog" class="overlay-panel guide-panel" aria-labelledby="bindTitle">
-      <div class="panel-heading"><div><span class="eyebrow">ATLAS · BINDING</span><h2 id="bindTitle">Choose ingredients</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
-      <p>Bind compatible new or retained pieces on the selected tile. Other ingredient tiles become barriers. Results using new pieces must be kept at the end of the round.</p>
+    <dialog id="bindDialog" class="overlay-panel compact-bind-panel" aria-labelledby="bindTitle">
+      <div class="panel-heading"><div><h2 id="bindTitle">Binding</h2></div><button data-close="bindDialog" aria-label="Close binding choices">✕</button></div>
       <div id="bindChoices" class="bind-choices"></div>
     </dialog>
     <dialog id="guideDialog" class="overlay-panel guide-panel" aria-labelledby="guideTitle">
@@ -167,6 +166,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=codex-hud1"></script>
+  <script type="module" src="./src/app.js?v=compact-binding1"></script>
 </body>
 </html>

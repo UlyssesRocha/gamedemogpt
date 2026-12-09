@@ -183,7 +183,7 @@ function foot(g,c,grade,stage){
  cyl(g,.35,.35,.035,brass,0,.119,0,n,{metalness:.25,roughness:.48});
  cyl(g,.325,.337,.028,0xdac59f,0,.151,0,n);
  for(let i=0;i<(stage||grade);i++){
-  const a=(i-(stage||grade-1)*.5)*.25;
+  const a=(i-((stage||grade)-1)*.5)*.25;
   const p=cube(g,.035,.026,.028,c,.30*Math.sin(a),.175,.30*Math.cos(a));p.rotation.y=a;
  }
 }
@@ -363,15 +363,118 @@ function buildCraft(g,design,stage,c){
  default:sculpt.paper(g,stage+1);
  }
 }
+
+function mortarSculpt(g,c,stage,heavy=false){
+ const cradle=node(g,0,.32,0);cyl(cradle,.23,.31,.17,dark,0,0,0,8);
+ for(const s of [-1,1]){const p=node(g,s*.20,.25,0);tube(p,[[0,0,-.19],[0,.15,-.12],[0,.35,.02],[0,.30,.20]],.052,brass);}
+ const count=stage>=3&&!heavy?2:1;
+ for(let i=0;i<count;i++){const p=node(g,(i-(count-1)/2)*.22,.53,-.03,"recoil");p.rotation.x=-.70;const rad=heavy?.18:.115;
+ cyl(p,rad,rad*1.23,.42+stage*.045,dark,0,.15,0,10);
+ cyl(p,rad*1.18,rad*1.18,.075,brass,0,.40+stage*.025,0,10);
+ cyl(p,rad*.70,rad*.70,.013,0x241e24,0,.444+stage*.025,0,10);
+ cyl(p,rad*1.10,rad*1.10,.055,c,0,.04,0,10);
+ }
+ if(heavy){const p=node(g,0,.35,-.20);coalSculpture(p,stage+1);p.scale.setScalar(.57);}
+}
+function controlRig(g,c,stage,rewind=false){
+ if(rewind){sandSculpture(g,stage+2);for(const s of [-1,1])tube(g,[[s*.29,.20,0],[s*.35,.49,0],[s*.25,.83,0],[0,1.04,0]],.028,materials.water);return;}
+ const n=stage>=3?3:2;for(let i=0;i<n;i++){const a=(i-(n-1)/2)*1.7,p=node(g,0,.21,0);p.rotation.y=a;
+ const arm=node(p,0,0,0,"arm");arm.userData.side=i%2?1:-1;
+ tube(arm,[[.12,0,0],[.29,.32,0],[.20,.65,0],[.04,.85,0],[-.18,.80,0]],.046,brass);
+ for(const x of [-.18,-.07,.04])beam(arm,[x,.80,0],[x+.035,.42,.045],.008,materials.thread);
+ ingredient(arm,"wax",-.11,.39,0,.55);
+ }
+ const p=node(g,0,.28,0);reservoir(p,c,stage);p.scale.setScalar(.62);
+}
+function fanSculpt(g,c,stage,vertical=true){
+ const p=node(g,0,.68,0,"spool");if(!vertical)p.rotation.x=Math.PI/2;
+ cyl(g,.10,.22,.48,dark,0,.44,0,8);
+ for(let i=0;i<3+stage;i++){const a=i*Math.PI*2/(3+stage),q=node(p,0,0,0);q.rotation.z=a;blade(q,.29,.105,i%2?c:ivory,.08);}
+ orb(p,.095,brass,0,0,.05);ring(p,.31,.018,brass,0,0,0,true);
+}
+function bloomSculpt(g,c,stage){
+ cyl(g,.26,.30,.10,dark,0,.24,0,8);cyl(g,.24,.24,.025,c,0,.303,0,12,shine(c,.25));
+ for(let i=0;i<4+stage;i++){const a=i*Math.PI*2/(4+stage),p=node(g,0,.32,0);p.rotation.y=a;
+ tube(p,[[.12,0,0],[.28,.17,0],[.23,.37,.03],[.15,.50,.03]],.025,0x516c41);
+ const petal=node(p,.13,.28,.03,"page");petal.userData.phase=i*.8;petal.rotation.z=-.65;blade(petal,.35,.13,i%2?c:ivory,.10);
+ }
+ const seed=mesh(g,new THREE.SphereGeometry(.14,10,8),c,0,.53,0,shine(c,.36));seed.scale.y=1.45;moving(seed,"liquid");
+}
+function ballistaSculpt(g,c,stage,air=false){
+ const p=node(g,0,.54,0);p.rotation.x=air?-.55:.06;
+ cube(p,.13,.11,.51,dark,0,0,0);
+ for(const s of [-1,1])tube(p,[[0,0,.12],[s*.24,.07,.10],[s*.32,.09,-.07]],.032,brass);
+ beam(p,[-.32,.09,-.07],[.32,.09,-.07],.009,materials.thread);
+ const bolt=node(p,0,.08,.03,"recoil");bolt.rotation.x=Math.PI/2;blade(bolt,.48,.075,c,.01);
+ for(const s of [-1,1])beam(g,[s*.22,.22,0],[s*.07,.52,0],.034,brass);
+ if(stage>=2)for(const s of [-1,1])ingredient(g,air?"feather":"paper",s*.23,.33,-.12,.65);
+}
+function altarSculpt(g,c,stage,kind=0){
+ const p=node(g,0,.21,0);cyl(p,.25,.30,.09,dark,0,0,0,6);
+ if(kind===0){for(let i=0;i<3;i++){const q=node(p,0,0,0);q.rotation.y=i*2.094;const s=node(q,.23,.12,0);blade(s,.65,.105,c,-.09);}const q=node(p,0,.48,0,"stamp");const d=cyl(q,.18,.18,.07,c,0,0,0,12);d.rotation.x=Math.PI/2;ring(q,.13,.016,brass,0,0,.048,true);}
+ else if(kind===1){const q=node(p,0,-.12,0);openArchive(q,c,stage);for(const s of [-1,1])tube(p,[[s*.25,.02,0],[s*.29,.34,0],[s*.1,.69,0]],.024,brass);}
+ else {frame(p,brass,.72,.25);for(let i=0;i<3+stage;i++){const x=(i-(2+stage)/2)*.09;beam(p,[x,.69,0],[x*.6,.23,.10],.011,c);}const q=node(p,0,.43,.10,"spool");cyl(q,.13,.14,.20,c,0,0,0,8).rotation.z=Math.PI/2;}
+}
+function capacitorSculpt(g,c,stage,kind=0){
+ if(kind===0){openArchive(g,ivory,stage);const p=node(g,0,.28,-.20);coalSculpture(p,stage+1);p.scale.setScalar(.55);for(const s of [-1,1])tube(g,[[s*.24,.33,0],[s*.30,.60,0],[s*.11,.84,0]],.018,materials.thread);}
+ else if(kind===1){fanSculpt(g,c,stage);for(const s of [-1,1])ingredient(g,"coal",s*.23,.22,0,.7);}
+ else if(kind===2){compass(g,c);for(const s of [-1,1])ingredient(g,"wax",s*.24,.25,.05,.6);}
+ else if(kind===3){reservoir(g,c,stage);for(const s of [-1,1])tube(g,[[s*.22,.22,0],[s*.32,.48,0],[s*.15,.78,0]],.036,brass);}
+ else {sandSculpture(g,stage+1);for(const s of [-1,1])tube(g,[[s*.22,.22,0],[s*.30,.48,0],[s*.12,.85,0]],.025,materials.thread);}
+}
+function trapSculpt(g,c,stage,kind=0){
+ if(kind===0){const p=node(g,0,.24,0);for(let i=0;i<3;i++){const q=node(p,0,0,i*.10-.1);q.rotation.x=.25;folded(q,[[-.27,.03,0],[.27,.03,0],[.22,.38,.02],[-.22,.38,.02],[0,.19,.10]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],i%2?c:ivory);}press(node(g,0,-.16,-.10),c,stage);}
+ else {frame(g,brass,.79,.28);for(const s of [-1,1])beam(g,[s*.27,.76,0],[-s*.23,.27,.12],.018,c);cyl(g,.20,.27,.12,c,0,.25,0,6);blade(node(g,0,.34,0),.47,.09,ivory,.05);}
+}
+function buildNewCraft(g,design,stage,c){
+ switch(design){
+ case "solar-bombard":mortarSculpt(g,0xf6a34d,stage,true);break;
+ case "puppet-master":controlRig(g,materials.poison,stage);break;
+ case "chronos-engine":controlRig(g,materials.sand,stage,true);break;
+ case "patient-zero":bloomSculpt(g,materials.poison,stage);for(const s of [-1,1])tube(g,[[s*.22,.23,0],[s*.33,.53,.03],[s*.10,.79,.08]],.015,materials.thread);break;
+ case "stasis-sanctuary":{for(let i=0;i<3;i++){const p=node(g,0,.22,0);p.rotation.y=i*2.094;blade(node(p,.20,0,0),.72+stage*.06,.16,0xc4e7f2,-.11);}const p=node(g,0,.32,0);waxSculpture(p,stage);p.scale.setScalar(.62);break;}
+ case "tempest-engine":fanSculpt(g,0xa0d6eb,stage,false);for(const s of [-1,1])tube(g,[[s*.20,.25,0],[s*.33,.44,.08],[0,.77,.15]],.046,materials.water);break;
+ case "sealbolt-ballista":ballistaSculpt(g,ivory,stage);break;
+ case "silk-sluice":nozzle(g,materials.water,stage,-1.1);spoolFrame(node(g,0,-.19,-.18),materials.thread,1);break;
+ case "incandescent-loom":spoolFrame(g,0xf3a34c,stage);lens(node(g,0,-.15,.18),0xffc57e,stage);break;
+ case "suture-quill":ballistaSculpt(g,materials.thread,stage);for(const s of [-1,1])tube(g,[[s*.25,.25,0],[s*.27,.58,0],[0,.79,0]],.017,materials.poison);break;
+ case "skipping-droplet":{const p=node(g,0,.20,0);for(let i=0;i<3;i++){const a=i*2.094,q=node(p,0,.08,0);q.rotation.y=a;const n=node(q,.18,.15,0);n.rotation.z=-.38;waterSculpture(n,1,materials.water);n.scale.setScalar(.53);}}break;
+ case "steam-coil":{nozzle(g,0xace1e9,stage,-.12);for(let i=0;i<4+stage;i++){const q=node(g,0,.35+i*.075,0);ring(q,.18,.025,brass,0,0,0);}}break;
+ case "venom-ricochet":fanSculpt(g,materials.poison,stage);ingredient(g,"sand",0,.22,.20,.72);break;
+ case "blot-garden":bloomSculpt(g,materials.poison,stage);break;
+ case "kiln-mortar":mortarSculpt(g,materials.sand,stage);break;
+ case "signal-rocket":{const p=node(g,0,.27,0);p.rotation.z=-.28;cyl(p,.11,.15,.62,materials.wax,0,.34,0,8);cone(p,.12,.23,brass,0,.75,0,8);for(const s of [-1,1])blade(node(p,s*.1,.12,0),.28,.10,materials.feather,s*.04);}break;
+ case "tide-stamp":press(g,materials.water,stage);cyl(g,.30,.30,.06,materials.water,0,.24,0,12,shine(materials.water));break;
+ case "spore-rocket":{reservoir(g,materials.poison,stage);for(const s of [-1,1])nozzle(node(g,s*.18,-.04,0),materials.poison,1,-.55);break;}
+ case "silt-snare":trapSculpt(g,materials.sand,stage,1);break;
+ case "solar-codex":capacitorSculpt(g,0xf5bf72,stage,0);break;
+ case "overcharge-spindle":capacitorSculpt(g,0xdba05f,stage,1);break;
+ case "fortune-seal":capacitorSculpt(g,materials.wax,stage,2);break;
+ case "far-reaching-quill":lens(g,materials.water,stage);for(const s of [-1,1]){const p=node(g,s*.24,.25,0);p.rotation.z=-s*.30;blade(p,.65,.10,materials.feather,s*.08);}break;
+ case "catalytic-reactor":capacitorSculpt(g,materials.poison,stage,3);break;
+ case "enduring-script":openArchive(g,0xc5d299,stage);ingredient(g,"sand",0,.68,.16,.95);break;
+ case "mark-of-ruin":altarSculpt(g,materials.wax,stage,0);ingredient(g,"poison",0,.22,.24,.8);break;
+ case "binding-testament":altarSculpt(g,materials.thread,stage,1);break;
+ case "miasma-crucible":{reservoir(g,materials.poison,stage);for(let i=0;i<3;i++){const a=i*2.094,p=node(g,Math.sin(a)*.22,.21,Math.cos(a)*.22);coalSculpture(p,1);p.scale.setScalar(.40);}break;}
+ case "tension-clock":capacitorSculpt(g,materials.sand,stage,4);break;
+ case "dune-harrier":ballistaSculpt(g,materials.feather,stage,true);break;
+ default:return false;
+ }
+ return true;
+}
+
 export function makeAtlasTower(t){
  const g=new THREE.Group(),stage=t.stage??0,grade=t.grade??Number(t.type?.match(/-([2-6])$/)?.[1]??1);
  const root=t.root??t.type?.replace(/-[2-6]$/,"")??"paper",family=stage?t.family:root,c=t.color??materials[root]??brass;
  foot(g,c,grade,stage);
- const core=node(g);g.userData.motionCore=core;g.userData.motionFamily=family;g.userData.motionGrade=grade;g.userData.motionStage=stage;g.userData.motionInterval=t.interval??.9;
+ const core=node(g);g.userData.motionCore=core;g.userData.motionFamily=family;g.userData.motionGrade=grade;g.userData.motionStage=stage;g.userData.motionInterval=t.interval??.9;g.userData.motionPower=t.power;
  if(!stage){(sculpt[root]??sculpt.paper)(core,grade);}
  else{
-  const recipe=designFamilies[t.type];
-  buildCraft(core,recipe?.design??t.type,stage,c);
+  const recipe=t.design?{design:t.design,roots:t.damageRoots}:designFamilies[t.type];
+  const design=recipe?.design??t.type;
+  if(design==="ash-kite"||design==="frost-quill")mortarSculpt(core,design==="ash-kite"?materials.coal:materials.water,stage);
+  else if(t.power==="vision"){lens(core,0xcce7f4,stage);for(const s of [-1,1])blade(node(core,s*.20,.24,0),.62,.10,ivory,s*.08);}
+  else if(!buildNewCraft(core,design,stage,c))buildCraft(core,design,stage,c);
   // Three source materials read as functional fittings around the main structure.
   (recipe?.roots??[root]).forEach((r,i)=>{
     const a=i*Math.PI*2/3+.3;const p=ingredient(core,r,Math.sin(a)*.25,.20,Math.cos(a)*.25,.54+(stage-1)*.04);p.rotation.y=a;

@@ -588,24 +588,31 @@ html,body{background:#24150e}
  .recipe-hud .recipe-glyph .tower-icon{width:15px;height:18px}
 }
 
-/* Board-first HUD: one stable status card, one compact wave disclosure and one contextual dock. */
-#chapterStats{display:grid;gap:6px;width:clamp(184px,21vw,226px);padding:7px 9px;pointer-events:auto}
-#chapterStats .scroll-integrity{min-width:0;padding:2px 3px;gap:5px}
-#chapterStats .integrity-heading{font-size:12px;font-weight:650;gap:5px}
-#chapterStats #lives{font:700 22px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+/* Board-first HUD: shallow status card and compact wave disclosure. */
+#app .hud-left{gap:3px;--solo-status-width:clamp(160px,18vw,180px)}
+#chapterStats{display:grid;gap:3px;width:var(--solo-status-width);padding:4px 7px;pointer-events:auto}
+#chapterStats .scroll-integrity{min-width:0;padding:0;gap:2px}
+#chapterStats .integrity-heading{font-size:11px;font-weight:650;gap:4px}
+#chapterStats #lives{font:700 17px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:26px}
 #chapterStats .integrity-track{height:6px}
-.chapter-line{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 3px 0;border-top:1px solid #b98c4f40}
+.chapter-line{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 0 0;border-top:1px solid #b98c4f40;font-size:10px;line-height:1.2}
 .chapter-line>span:first-child{white-space:nowrap;color:#e3cda9}
+#chapterStats .chapter-line b{font-size:12px}
 .chapter-line .phase{font-size:9px;letter-spacing:0;text-transform:none;text-shadow:none;text-align:right}
 #introBrand strong{font-size:clamp(16px,2vw,24px)}
 #introBrand small{display:none}
-.next-wave,.next-wave[data-expanded="false"]{display:grid;gap:3px;width:clamp(184px,21vw,226px);max-width:100%;padding:4px 7px;min-height:44px}
-.next-wave .next-wave-heading,.next-wave[data-expanded="false"] .next-wave-heading{display:flex;width:100%;min-width:0;min-height:36px;justify-content:space-between;align-items:center;gap:5px}
-.next-wave .next-wave-heading strong,.next-wave[data-expanded="false"] .next-wave-heading strong{display:block;white-space:nowrap;font-size:13px}
-.next-wave .next-wave-count,.next-wave[data-expanded="false"] .next-wave-count{display:block;margin:0 2px 0 auto;white-space:nowrap;font-size:10px}
+#app .next-wave{display:grid;gap:3px;width:clamp(184px,21vw,226px);max-width:100%;padding:3px 6px;min-height:0}
+#app .next-wave[data-expanded="false"]{width:var(--solo-status-width);padding:0 6px;min-height:0}
+.next-wave .next-wave-heading,.next-wave[data-expanded="false"] .next-wave-heading{display:flex;width:100%;min-width:0;min-height:30px;justify-content:space-between;align-items:center;gap:4px}
+.next-wave .next-wave-heading strong,.next-wave[data-expanded="false"] .next-wave-heading strong{display:block;white-space:nowrap;font-size:12px}
+.next-wave .next-wave-count,.next-wave[data-expanded="false"] .next-wave-count{display:block;margin:0 1px 0 auto;white-space:nowrap;font-size:10px}
 .next-wave-number{font-size:10px;color:#c9bda5}
 .next-wave[data-expanded="false"] .next-wave-rows{display:none}
 .next-wave[data-expanded="true"] .next-wave-rows{max-height:min(26dvh,210px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+/* Maintain an accessible touch target without adding outer vertical padding. */
+@media(pointer:coarse){
+ .next-wave .next-wave-heading,.next-wave[data-expanded="false"] .next-wave-heading{min-height:44px}
+}
 .action-dock .actions:not(:has(button:not([hidden]))){display:none}
 .action-dock .recipe-dock-toggle{width:clamp(52px,6vw,64px);height:52px}
 .menu-section-title{font-size:12px;font-weight:650;color:var(--gold);margin:14px 0 6px}
@@ -618,14 +625,11 @@ html,body{background:#24150e}
 .menu-help{font-size:12px;margin:12px 0;color:var(--ivory)}
 .menu-help summary{cursor:pointer;min-height:30px}
 @media(max-height:450px) and (orientation:landscape){
- #chapterStats,.next-wave,.next-wave[data-expanded="false"]{width:clamp(176px,24vw,192px)}
- #chapterStats{padding:4px 6px;gap:3px}
- #chapterStats .integrity-heading{font-size:11px}
- #chapterStats #lives{font-size:19px}
+ #app .hud-left{--solo-status-width:clamp(160px,20vw,172px)}
+ #chapterStats{padding:3px 6px;gap:2px}
  #chapterStats .integrity-track{height:5px}
- .chapter-line{padding-top:2px}
- .next-wave,.next-wave[data-expanded="false"]{padding:2px 6px}
- .next-wave .next-wave-heading,.next-wave[data-expanded="false"] .next-wave-heading{min-height:40px}
+ #app .next-wave[data-expanded="true"]{width:clamp(176px,24vw,192px)}
+ #app .next-wave[data-expanded="false"]{padding:0 6px}
  .action-dock .recipe-dock-toggle{height:44px;width:48px}
 }
 

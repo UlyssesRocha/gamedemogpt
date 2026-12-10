@@ -23,3 +23,11 @@ test("next wave defaults to compact summary and disclosure toggles the detailed 
  assert.match(app,/function setWavePreviewExpanded\(expanded\)\{[\s\S]*?\$\("nextWaveRows"\)\.hidden=!expanded/);
  assert.match(app,/setWavePreviewExpanded\(false\)/);
 });
+
+test("solo status and collapsed next wave share a reduced width, with full touch targets",()=>{
+ const css=read("style.css");
+ assert.match(css,/--solo-status-width:clamp\(160px,18vw,180px\)/);
+ assert.match(css,/#chapterStats\{[^}]*width:var\(--solo-status-width\)/);
+ assert.match(css,/#app \.next-wave\[data-expanded="false"\]\{width:var\(--solo-status-width\);padding:0 6px;min-height:0\}/);
+ assert.match(css,/@media\(pointer:coarse\)\{\s*[^}]+min-height:44px/);
+});

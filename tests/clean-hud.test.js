@@ -24,10 +24,14 @@ test("next wave defaults to compact summary and disclosure toggles the detailed 
  assert.match(app,/setWavePreviewExpanded\(false\)/);
 });
 
-test("solo status and collapsed next wave share a reduced width, with full touch targets",()=>{
- const css=read("style.css");
- assert.match(css,/--solo-status-width:clamp\(160px,18vw,180px\)/);
+test("solo health, chapter and wave disclosure share a single compact frame",()=>{
+ const html=read("index.html"),css=read("style.css");
+ const panel=html.match(/<div id="chapterStats"[\s\S]*?<\/section>\s*<\/div>/)[0];
+ for(const id of ["scrollIntegrity","wave","phase","nextWave","nextWaveToggle"])assert.ok(panel.includes('id="'+id+'"'));
+ assert.match(css,/--solo-status-width:clamp\(132px,16vw,152px\)/);
  assert.match(css,/#chapterStats\{[^}]*width:var\(--solo-status-width\)/);
- assert.match(css,/#app \.next-wave\[data-expanded="false"\]\{width:var\(--solo-status-width\);padding:0 6px;min-height:0\}/);
+ assert.match(css,/#chapterStats #nextWave\{[^}]*border:0;[^}]*background:none;box-shadow:none/);
+ assert.match(css,/#chapterStats #nextWave \.next-wave-heading\{[^}]*min-height:26px/);
  assert.match(css,/@media\(pointer:coarse\)\{\s*[^}]+min-height:44px/);
+ assert.match(css,/#chapterStats:has\(#nextWave\[data-expanded="true"\]:not\(\[hidden\]\)\)\{width:clamp/);
 });

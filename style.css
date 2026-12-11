@@ -588,30 +588,31 @@ html,body{background:#24150e}
  .recipe-hud .recipe-glyph .tower-icon{width:15px;height:18px}
 }
 
-/* Board-first HUD: shallow status card and compact wave disclosure. */
-#app .hud-left{gap:3px;--solo-status-width:clamp(160px,18vw,180px)}
-#chapterStats{display:grid;gap:3px;width:var(--solo-status-width);padding:4px 7px;pointer-events:auto}
-#chapterStats .scroll-integrity{min-width:0;padding:0;gap:2px}
-#chapterStats .integrity-heading{font-size:11px;font-weight:650;gap:4px}
-#chapterStats #lives{font:700 17px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:26px}
-#chapterStats .integrity-track{height:6px}
-.chapter-line{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 0 0;border-top:1px solid #b98c4f40;font-size:10px;line-height:1.2}
+/* Unified gameplay status: one frame, no branding, inline health and a wave disclosure. */
+#app .hud-left{gap:3px;--solo-status-width:clamp(132px,16vw,152px)}
+#chapterStats{display:grid;gap:2px;width:var(--solo-status-width);padding:3px 5px 0;pointer-events:auto}
+#chapterStats:has(#nextWave[data-expanded="true"]:not([hidden])){width:clamp(184px,21vw,226px)}
+#chapterStats:has(#nextWave[data-boss="true"]:not([hidden])){border-color:#efb958}
+#chapterStats .scroll-integrity{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;min-width:0;padding:0;gap:4px;min-height:18px}
+#chapterStats #integrityIcon{display:inline-flex;align-items:center;color:var(--integrity-color)}
+#chapterStats #integrityIcon .stat-icon{width:13px;height:13px;color:var(--integrity-color);--stat-color:var(--integrity-color)!important}
+#chapterStats #lives{font:700 16px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--integrity-color);min-width:24px;text-align:right}
+#chapterStats .integrity-track{height:5px}
+.chapter-line{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:0 0 2px;font-size:10px;line-height:1.2;min-height:14px}
 .chapter-line>span:first-child{white-space:nowrap;color:#e3cda9}
-#chapterStats .chapter-line b{font-size:12px}
-.chapter-line .phase{font-size:9px;letter-spacing:0;text-transform:none;text-shadow:none;text-align:right}
-#introBrand strong{font-size:clamp(16px,2vw,24px)}
-#introBrand small{display:none}
-#app .next-wave{display:grid;gap:3px;width:clamp(184px,21vw,226px);max-width:100%;padding:3px 6px;min-height:0}
-#app .next-wave[data-expanded="false"]{width:var(--solo-status-width);padding:0 6px;min-height:0}
-.next-wave .next-wave-heading,.next-wave[data-expanded="false"] .next-wave-heading{display:flex;width:100%;min-width:0;min-height:30px;justify-content:space-between;align-items:center;gap:4px}
-.next-wave .next-wave-heading strong,.next-wave[data-expanded="false"] .next-wave-heading strong{display:block;white-space:nowrap;font-size:12px}
-.next-wave .next-wave-count,.next-wave[data-expanded="false"] .next-wave-count{display:block;margin:0 1px 0 auto;white-space:nowrap;font-size:10px}
+#chapterStats .chapter-line b{font-size:11px}
+.chapter-line .phase{font-size:9px;letter-spacing:0;text-transform:none;text-shadow:none;text-align:right;min-width:0}
+#chapterStats #nextWave{display:grid;gap:2px;width:100%;max-width:100%;min-height:0;padding:0 0 2px;border:0;border-top:1px solid #b98c4f40;border-radius:0;background:none;box-shadow:none}
+#chapterStats #nextWave .next-wave-heading{display:flex;width:100%;min-width:0;min-height:26px;justify-content:space-between;align-items:center;gap:3px}
+#chapterStats #nextWave .next-wave-heading strong{display:block;white-space:nowrap;font-size:11px}
+#chapterStats #nextWave .next-wave-count{display:block;margin:0 1px 0 auto;white-space:nowrap;font-size:10px}
+#chapterStats #nextWave .next-wave-chevron{width:6px;height:6px}
 .next-wave-number{font-size:10px;color:#c9bda5}
 .next-wave[data-expanded="false"] .next-wave-rows{display:none}
 .next-wave[data-expanded="true"] .next-wave-rows{max-height:min(26dvh,210px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-/* Maintain an accessible touch target without adding outer vertical padding. */
+/* The compact row retains a full 44px target on touchscreens. */
 @media(pointer:coarse){
- .next-wave .next-wave-heading,.next-wave[data-expanded="false"] .next-wave-heading{min-height:44px}
+ #chapterStats #nextWave .next-wave-heading{min-height:44px}
 }
 .action-dock .actions:not(:has(button:not([hidden]))){display:none}
 .action-dock .recipe-dock-toggle{width:clamp(52px,6vw,64px);height:52px}
@@ -625,11 +626,8 @@ html,body{background:#24150e}
 .menu-help{font-size:12px;margin:12px 0;color:var(--ivory)}
 .menu-help summary{cursor:pointer;min-height:30px}
 @media(max-height:450px) and (orientation:landscape){
- #app .hud-left{--solo-status-width:clamp(160px,20vw,172px)}
- #chapterStats{padding:3px 6px;gap:2px}
- #chapterStats .integrity-track{height:5px}
- #app .next-wave[data-expanded="true"]{width:clamp(176px,24vw,192px)}
- #app .next-wave[data-expanded="false"]{padding:0 6px}
+ #app .hud-left{--solo-status-width:clamp(132px,16vw,144px)}
+ #chapterStats:has(#nextWave[data-expanded="true"]:not([hidden])){width:clamp(176px,24vw,192px)}
  .action-dock .recipe-dock-toggle{height:44px;width:48px}
 }
 

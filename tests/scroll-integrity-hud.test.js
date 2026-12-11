@@ -21,15 +21,15 @@ test("player-facing corruption descriptions use integrity, not purity",()=>{
  }
 });
 
-test("the first chapter keeps compact branding and all chapters retain one stable health indicator",()=>{
+test("gameplay has no branding and retains one stable inline health indicator",()=>{
  const html=read("index.html"),app=read("src/app.js"),css=read("style.css");
- assert.match(html,/<div id="introBrand" class="brand">/);
- assert.match(html,/<div id="chapterStats" class="stats"><span id="scrollIntegrity"/);
+ const hud=html.match(/<header class="hud">[\s\S]*?<\/header>/)[0];
+ assert.doesNotMatch(hud,/introBrand|Mazequill/);
+ assert.match(html,/<section id="modeStart"[\s\S]*?MAZEQUILL/);
+ assert.match(hud,/<div id="chapterStats"[^>]*>\s*<div id="scrollIntegrity"[\s\S]*?id="integrityIcon"[\s\S]*?id="integrityBar"[\s\S]*?id="lives"/);
  assert.equal((html.match(/id="scrollIntegrity"/g)||[]).length,1);
- assert.match(app,/const intro=game\.wave===1/);
- assert.match(app,/brand\.hidden=!intro;/);
- assert.doesNotMatch(app,/headline\.append\(integrity\)|stats\.insertBefore\(integrity/);
- assert.match(app,/function renderUI\(\)\{\s*updateHudHeadline\(\)/);
+ assert.doesNotMatch(app,/introBrand|updateHudHeadline|headline\.append\(integrity\)|stats\.insertBefore\(integrity/);
  assert.match(app,/function restart\(\)\{[\s\S]*?game=createGame\(Math\.random,null\)[\s\S]*?renderUI\(\)/);
- assert.match(css,/#chapterStats \.integrity-track\{height:6px\}/);
+ assert.match(css,/#chapterStats \.scroll-integrity\{[^}]*grid-template-columns:14px minmax\(0,1fr\) auto/);
+ assert.match(css,/#chapterStats \.integrity-track\{height:5px\}/);
 });

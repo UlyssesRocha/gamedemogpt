@@ -502,12 +502,7 @@ function updateHud(){
   if(game.phase==="combat")renderInspector();
 }
 // Keep the live health indicator in a stable position throughout the run.
-function updateHudHeadline(){
-  const intro=game.wave===1,brand=$("introBrand");
-  brand.hidden=!intro;
-}
 function renderUI(){
-  updateHudHeadline();
   $("app").dataset.phase=game.phase;
   $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=elementBadge(root);el.title="Seal "+(i+1);return el;}));
   $("app").dataset.boss=String(isBossWave(game.wave));

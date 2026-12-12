@@ -13,7 +13,7 @@ test("all 56 scroll loadouts have 10 entry families and at least three early gro
  const loadouts=combinations(SCROLL_ROOTS,5);
  assert.equal(loadouts.length,56);
  assert.equal(RECIPES.filter(r=>r.stage===1).length,56);
- assert.equal(new Set([...Object.values(MATERIALS),...RECIPES].map(r=>r.power)).size,19);
+ assert.equal(new Set([...Object.values(MATERIALS),...RECIPES].map(r=>r.power)).size,17);
  for(const roots of loadouts){const rs=availableBindings({scrollRoots:roots}).filter(r=>r.stage===1);
   assert.equal(rs.length,10,roots.join(","));const starters=rs.filter(isStarterOffence);assert.ok(starters.length>=3,roots.join(","));
   for(const root of roots)assert.ok(starters.some(r=>recipeRoots(r.id).includes(root)),root+" in "+roots.join(","));
@@ -28,8 +28,9 @@ test("higher grades satisfy crafted requirements, but refinements remain exact",
 test("area hits multiple nearby mobs without an explicit target projectile",()=>{
  const g=board(["sand"],3);tick(g);assert.ok(g.enemies.every(e=>e.hp<5000));
 });
-test("boost has no direct damage and amplifies a neighboring tower",()=>{
+test("boost has no direct damage and amplifies a distant tower",()=>{
  const a=board(["feather"],1),b=board(["feather","solar-codex"],1),c=board(["solar-codex"],1);
+ b.towers[1].x=16;b.towers[1].z=16;
  tick(a);tick(b);tick(c);assert.equal(c.enemies[0].hp,5000);assert.ok(b.enemies[0].hp<a.enemies[0].hp);
 });
 test("curse does not directly damage enemies and amplifies later attacks",()=>{
@@ -63,8 +64,8 @@ test("entry curses require Grade II and III; specialists never bind from three G
   assert.equal(findRecipe(...r.ingredients)?.id,r.id);
  }
 });
-test("early attacks evolve into specialist effects only after further binding",()=>{
- for(const [base,advanced,power] of [["living-manuscript","glyph-loom","trap"],["blight-loom","venom-sieve","trap"],["silt-snare","silt-snare-ascendant","trap"],["venom-font","blight-font","trap"],["venom-stamp","toxic-sigil","executioner"]]){
+test("early attacks preserve their primary attack pattern after further binding",()=>{
+ for(const [base,advanced,power] of [["living-manuscript","glyph-loom","multi"],["blight-loom","venom-sieve","area"],["silt-snare","silt-snare-ascendant","splash"],["venom-font","blight-font","area"],["venom-stamp","toxic-sigil","multi"]]){
   assert.ok(isStarterOffence(elementInfo(base)),base);
   assert.equal(elementInfo(advanced).power,power);assert.ok(elementInfo(advanced).ingredients.includes(base));
  }

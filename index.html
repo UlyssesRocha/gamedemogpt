@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172331">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=binding-destination1">
+  <link rel="stylesheet" href="./style.css?v=stable-wave-hud3">
   <script type="importmap">
     {
       "imports": {
@@ -45,6 +45,7 @@
     <main class="canvas-wrap"><canvas id="world" aria-label="Interactive 17 by 17 3D maze"></canvas></main>
     <header class="hud">
       <div class="hud-left">
+        <div class="status-cluster">
         <div id="chapterStats" class="stats" aria-label="Chapter status">
           <div id="scrollIntegrity" class="scroll-integrity" data-health="healthy" title="Scroll Integrity — your remaining life. At 0 integrity, the game ends.">
             <span id="integrityIcon" aria-hidden="true"></span>
@@ -52,10 +53,14 @@
             <b id="lives">100</b>
           </div>
           <div class="chapter-line"><span>Chapter <b id="wave">01</b></span><span id="phase" class="phase">Placement</span></div>
+        </div>
           <section id="nextWave" class="next-wave" data-expanded="false" aria-label="Next wave preview">
-            <button id="nextWaveToggle" class="next-wave-heading" type="button" aria-expanded="false" aria-controls="nextWaveRows" title="Expand next wave"><strong>Next wave</strong><span id="nextWaveCount" class="next-wave-count"></span><span class="next-wave-chevron" aria-hidden="true"></span></button>
-            <span id="nextWaveNumber" class="next-wave-number" hidden>Chapter 01</span>
-            <div id="nextWaveRows" class="next-wave-rows" hidden></div>
+            <button id="nextWaveToggle" class="next-wave-heading" type="button" aria-label="Next wave preview" aria-expanded="false" aria-controls="nextWaveBody" title="Expand next wave"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h9M5 10h9M5 15h6M5 19h6M15 14l4 4-4 4M12 18h7"/></svg></button>
+            <div id="nextWaveBody" class="next-wave-body" hidden>
+              <div class="next-wave-summary"><strong>Next wave</strong><span id="nextWaveCount" class="next-wave-count"></span></div>
+              <span id="nextWaveNumber" class="next-wave-number" hidden>Chapter 01</span>
+              <div id="nextWaveRows" class="next-wave-rows" hidden></div>
+            </div>
           </section>
         </div>
         <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
@@ -179,6 +184,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=binding-destination1"></script>
+  <script type="module" src="./src/app.js?v=stable-wave-hud3"></script>
 </body>
 </html>

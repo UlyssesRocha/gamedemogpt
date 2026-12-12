@@ -588,11 +588,10 @@ html,body{background:#24150e}
  .recipe-hud .recipe-glyph .tower-icon{width:15px;height:18px}
 }
 
-/* Unified gameplay status: one frame, no branding, inline health and a wave disclosure. */
-#app .hud-left{gap:3px;--solo-status-width:clamp(132px,16vw,152px)}
-#chapterStats{display:grid;gap:2px;width:var(--solo-status-width);padding:3px 5px 0;pointer-events:auto}
-#chapterStats:has(#nextWave[data-expanded="true"]:not([hidden])){width:clamp(184px,21vw,226px)}
-#chapterStats:has(#nextWave[data-boss="true"]:not([hidden])){border-color:#efb958}
+/* Stable health frame with independent icon-only wave disclosure. */
+#app .hud-left{gap:3px;--solo-status-width:clamp(132px,16vw,152px);--wave-toggle-size:44px;--status-gap:4px}
+.status-cluster{display:flex;align-items:flex-start;gap:var(--status-gap);width:calc(var(--solo-status-width) + var(--wave-toggle-size) + var(--status-gap))}
+#chapterStats{display:grid;gap:2px;width:var(--solo-status-width);flex:0 0 var(--solo-status-width);padding:4px 5px;pointer-events:auto}
 #chapterStats .scroll-integrity{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;min-width:0;padding:0;gap:4px;min-height:18px}
 #chapterStats #integrityIcon{display:inline-flex;align-items:center;color:var(--integrity-color)}
 #chapterStats #integrityIcon .stat-icon{width:13px;height:13px;color:var(--integrity-color);--stat-color:var(--integrity-color)!important}
@@ -602,18 +601,18 @@ html,body{background:#24150e}
 .chapter-line>span:first-child{white-space:nowrap;color:#e3cda9}
 #chapterStats .chapter-line b{font-size:11px}
 .chapter-line .phase{font-size:9px;letter-spacing:0;text-transform:none;text-shadow:none;text-align:right;min-width:0}
-#chapterStats #nextWave{display:grid;gap:2px;width:100%;max-width:100%;min-height:0;padding:0 0 2px;border:0;border-top:1px solid #b98c4f40;border-radius:0;background:none;box-shadow:none}
-#chapterStats #nextWave .next-wave-heading{display:flex;width:100%;min-width:0;min-height:26px;justify-content:space-between;align-items:center;gap:3px}
-#chapterStats #nextWave .next-wave-heading strong{display:block;white-space:nowrap;font-size:11px}
-#chapterStats #nextWave .next-wave-count{display:block;margin:0 1px 0 auto;white-space:nowrap;font-size:10px}
-#chapterStats #nextWave .next-wave-chevron{width:6px;height:6px}
+#nextWave{display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:var(--wave-toggle-size);flex:0 0 var(--wave-toggle-size);max-width:none;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;pointer-events:none}
+#nextWaveToggle{display:grid;place-items:center;width:var(--wave-toggle-size);min-width:var(--wave-toggle-size);height:var(--wave-toggle-size);min-height:var(--wave-toggle-size);padding:0;color:var(--gold);background:linear-gradient(155deg,#242321cc,#171716cc);border:1px solid var(--border);border-radius:8px;box-shadow:0 3px 12px #10090580;pointer-events:auto}
+#nextWaveToggle[aria-expanded="true"]{background:#4b3b25dd;border-color:var(--gold)}
+#nextWave[data-boss="true"] #nextWaveToggle{color:#ffce73;border-color:#efb958;box-shadow:0 0 9px #d99a4955}
+#nextWaveBody{display:grid;gap:3px;align-self:flex-start;margin-left:calc(-1 * (var(--solo-status-width) + var(--status-gap)));width:clamp(184px,21vw,226px);padding:6px 7px;border:1px solid var(--border);border-radius:8px;background:linear-gradient(155deg,#242321e8,#171716e8);box-shadow:0 3px 12px #10090580;pointer-events:auto}
+#nextWave[data-boss="true"] #nextWaveBody{border-color:#efb958}
+.next-wave-summary{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.next-wave-summary strong{font:700 12px Georgia,serif;color:#f6deb1}
+#nextWave .next-wave-count{display:block;margin:0;white-space:nowrap;font-size:10px}
 .next-wave-number{font-size:10px;color:#c9bda5}
 .next-wave[data-expanded="false"] .next-wave-rows{display:none}
 .next-wave[data-expanded="true"] .next-wave-rows{max-height:min(26dvh,210px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-/* The compact row retains a full 44px target on touchscreens. */
-@media(pointer:coarse){
- #chapterStats #nextWave .next-wave-heading{min-height:44px}
-}
 .action-dock .actions:not(:has(button:not([hidden]))){display:none}
 .action-dock .recipe-dock-toggle{width:clamp(52px,6vw,64px);height:52px}
 .menu-section-title{font-size:12px;font-weight:650;color:var(--gold);margin:14px 0 6px}
@@ -627,7 +626,7 @@ html,body{background:#24150e}
 .menu-help summary{cursor:pointer;min-height:30px}
 @media(max-height:450px) and (orientation:landscape){
  #app .hud-left{--solo-status-width:clamp(132px,16vw,144px)}
- #chapterStats:has(#nextWave[data-expanded="true"]:not([hidden])){width:clamp(176px,24vw,192px)}
+ #nextWaveBody{width:clamp(176px,24vw,192px)}
  .action-dock .recipe-dock-toggle{height:44px;width:48px}
 }
 

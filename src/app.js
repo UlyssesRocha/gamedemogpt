@@ -399,6 +399,7 @@ function setWavePreviewExpanded(expanded){
   nextWaveToggle.setAttribute("aria-expanded",String(expanded));
   nextWavePanel.dataset.expanded=String(expanded);
   nextWaveToggle.title=expanded?"Collapse next wave":"Expand next wave";
+  $("nextWaveBody").hidden=!expanded;
   $("nextWaveRows").hidden=!expanded;
   $("nextWaveNumber").hidden=!expanded;
 }
@@ -408,6 +409,9 @@ nextWaveToggle.addEventListener("click",()=>{
 });
 nextWavePanel.addEventListener("keydown",event=>{
   if(event.key==="Enter"||event.key===" ")event.stopPropagation();
+  if(event.key==="Escape"&&nextWavePanel.dataset.expanded==="true"){
+    event.stopPropagation();setWavePreviewExpanded(false);nextWaveToggle.focus();
+  }
 });
 function syncUpcomingSelection(){
   const canInspect=build();
@@ -427,7 +431,7 @@ function inspectUpcoming(plan,row){
 function renderWavePreview(){
   const panel=nextWavePanel;
   panel.hidden=["gameover","select","attune"].includes(game.phase);
-  if(panel.hidden){shownPreview=null;return;}
+  if(panel.hidden){setWavePreviewExpanded(false);shownPreview=null;return;}
   const plan=upcomingWave(game);
   if(!plan)return;
   if(plan===shownPreview){syncUpcomingSelection();return;}

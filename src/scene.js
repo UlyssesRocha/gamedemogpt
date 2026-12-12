@@ -288,19 +288,21 @@ export class AtlasScene {
     // Floor seams are part of the parchment geometry; no separate grid material.
     this.tileHighlights.selection(game.inspectedTile);
     if(game.phase!=="place")this.tileHighlights.hover(null);
-    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>t.id),selected:game.selectedTowers,recipeHighlights:game.recipeHighlightIds??[],keeper:game.selectedPlaced,inspected:game.inspectedTile});
+    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>[t.id,t.x,t.z]),bindingMoveSites:game.bindingMoveSites??[],selected:game.selectedTowers,recipeHighlights:game.recipeHighlightIds??[],keeper:game.selectedPlaced,inspected:game.inspectedTile});
     if(this.signature!==signature) {
       const previousMotion=new Map([...this.towerObjects].map(([id,obj])=>[id,{firedAt:obj.userData.firedAt,lastTarget:obj.userData.lastTarget,motionYaw:obj.userData.motionYaw,boundAt:obj.userData.boundAt}]));
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
       const inspected=game.inspectedTile;
       // Use exactly the cells blocked by the pathfinder, including new draws.
       const mazeCells=occupiedCells(game);
-      const ringFor=(obj,height=.075)=>{
-        const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color:0xffd47a,side:THREE.DoubleSide}));
+      const ringFor=(obj,height=.075,color=0xffd47a)=>{
+        const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
         ring.rotation.x=-Math.PI/2;ring.position.y=height;obj.add(ring);
       };
       for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeParchmentWall(mazeCells,x,z,game.walls);obj.position.set(x-8,.05,z-8);obj.userData.tile={x,z};
-        if(inspected?.x===x&&inspected?.z===z)ringFor(obj);this.objects.add(obj);}
+        if(inspected?.x===x&&inspected?.z===z)ringFor(obj);
+        if(game.bindingMoveSites?.some(s=>s.x===x&&s.z===z))ringFor(obj,.34,0x45ead8);
+        this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
         // The foundation is static and stays in this tower's logical tile.

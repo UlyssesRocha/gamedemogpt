@@ -1,8 +1,8 @@
-import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe,recipeAccepts} from "../logic.js?v=damage-first1";
+import {SCROLL_ROOTS,STOPS,SIZE,MATERIALS,availableBindings,elementInfo,findRecipe,recipeAccepts,bindingDestinations} from "../logic.js?v=binding-destination1";
 import {recipeEntries,craftingSuggestions} from "../recipe-tracker.js?v=damage-first1";
 let view3d=null,loading3d=false,failed3d=false,recipeOpen=false,draftKey="",recipesKey="";
 const $=id=>document.getElementById(id),title=s=>s.charAt(0).toUpperCase()+s.slice(1);
-let aimId=null;
+let aimId=null,bindingDestinationId=null;
 let session=null,state=null,busy=false,polling=false,selected=[],tile=null,banVote=null,loadout=[],lastChapter=-1,phase=null,revision=0;
 const notice=s=>{$("notice").textContent=s;};
 async function api(path,data){
@@ -25,14 +25,17 @@ async function poll(){
 async function action(type,extra={}){
   if(busy||!state||!session)return;busy=true;revision++;notice("");
   const chapter=state.players[state.seat]?.board?.wave;
-  try{const r=await api("action",{...session,action:{type,chapter,...extra}});receive(r.state);}
+  try{const r=await api("action",{...session,action:{type,chapter,...extra}});
+    if(type==="bind"){const before=state.players[state.seat].board,dest=[...before.towers,...before.placements].find(t=>t.id===(extra.destinationId??extra.ids[0]));const b=r.state.players[r.state.seat].board,result=dest&&[...b.towers,...b.placements].find(t=>t.bindingWave===chapter&&t.x===dest.x&&t.z===dest.z);
+      if(result){selected=[result.id];tile={x:result.x,z:result.z};}bindingDestinationId=null;}
+    if(type==="moveBinding")tile={x:extra.x,z:extra.z};receive(r.state);}
   catch(e){notice(e.message);}finally{busy=false;}
 }
 $("create").onclick=()=>connect("create");$("join").onclick=()=>connect("join");
 $("leave").onclick=()=>{sessionStorage.removeItem("mazequill-race");location.reload();};
 $("lock").onclick=()=>state.phase==="ban"?action("vote",{root:banVote}):action("draft",{roots:loadout});
 $("keep").onclick=()=>action("keep",{id:selected[0]});
-$("bind").onclick=()=>action("bind",{ids:selected});
+$("bind").onclick=()=>action("bind",{ids:selected,destinationId:bindingDestinationId??selected[0]});
 $("destroy").onclick=()=>tile&&action("destroy",tile);
 $("seal").onclick=()=>action("seal");
 $("recipesToggle").onclick=()=>{recipeOpen=!recipeOpen;render();};
@@ -98,7 +101,7 @@ function render(){
   const b=own.board;
   selected=selected.filter(id=>[...b.towers,...b.placements].some(p=>p.id===id));
   $("chapter").textContent=state.phase==="finished"?(state.draw?"Draw":state.players[state.winner].name+" wins the Atlas Race"):"Global chapter "+state.chapter+" · Prepare "+b.wave+" · "+b.used+"/5 placed"+(state.lastSeal!==null?" · Last seal: "+state.players[state.lastSeal].name:"");
-  const pieces=[...b.towers,...b.placements].filter(p=>selected.includes(p.id));
+  const pool=[...b.towers,...b.placements],pieces=selected.map(id=>pool.find(p=>p.id===id)).filter(Boolean);
   let aim=$("aimTarget");if(!aim){aim=document.createElement("button");aim.id="aimTarget";aim.type="button";$("bind").after(aim);aim.onclick=()=>{aimId=aimId===selected[0]?null:selected[0];notice(aimId!==null?"Tap a tile within the selected tower range.":"Targeting cancelled.");render();};}const aimable=pieces.length===1&&b.towers.some(t=>t.id===pieces[0].id)&&(pieces[0].fixed||["trap","directional"].includes(pieces[0].power));aim.hidden=!aimable||state.phase!=="race"||b.lives<=0;aim.textContent=aimId!==null?"Cancel aim":"Set target";
   $("selection").textContent=pieces.length?pieces.map(p=>p.name+" · "+(p.powerLabel??"Attack")).join(" + "):b.message;
   const inactive=state.phase!=="race"||b.lives<=0;
@@ -106,6 +109,16 @@ function render(){
   const match=findRecipe(...pieces.map(p=>p.type));
   $("bind").disabled=inactive||!match||!availableBindings({scrollRoots:own.roots}).includes(match);
   $("bind").textContent=match?"Bind · "+match.name:"Bind";
+  let destinations=$("raceBindingSites");if(!destinations){destinations=document.createElement("div");destinations.id="raceBindingSites";destinations.setAttribute("role","group");$("bind").after(destinations);}
+  const eligible=!inactive&&match&&availableBindings({scrollRoots:own.roots}).includes(match);
+  const moveSites=!inactive&&pieces.length===1?bindingDestinations(b,pieces[0].id):[];
+  if(!pieces.some(p=>p.id===bindingDestinationId))bindingDestinationId=pieces[0]?.id??null;
+  destinations.hidden=!eligible&&!moveSites.length;
+  if(!destinations.hidden){
+    const label=document.createElement("small");label.textContent=eligible?"Result tile: ":"Move result: ";destinations.replaceChildren(label);
+    for(const site of eligible?pieces:moveSites){const btn=document.createElement("button");btn.type="button";btn.textContent=(site.x+1)+", "+(site.z+1);btn.title=elementInfo(site.type).name;
+      if(eligible){btn.setAttribute("aria-pressed",String(site.id===bindingDestinationId));btn.onclick=()=>{bindingDestinationId=site.id;render();};}else btn.onclick=()=>action("moveBinding",{id:pieces[0].id,x:site.x,z:site.z});destinations.append(btn);}
+  }
   $("destroy").disabled=inactive||!tile||!b.olderTiles?.includes(tile.x+","+tile.z);
   $("seal").disabled=inactive||!b.canSeal;
   $("recipesToggle").setAttribute("aria-expanded",String(recipeOpen));$("raceRecipes").hidden=!recipeOpen;

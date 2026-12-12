@@ -346,6 +346,7 @@ export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
 }
 function newHand(game, rng) {
   game.waveFrontier=-1;
+  for(const t of game.towers){delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
   game.hand = Array.from({length:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
@@ -498,12 +499,15 @@ export function bindingResultPreview(recipe,pieces){
  return result;
 }
 
-export function combine(game,...ids){
+export function combine(game,...ids){return combineAt(game,ids[0],...ids);}
+export function combineAt(game,destinationId,...ids){
  if(!["place","choose","ready"].includes(game.phase))return "Binding is available only during building.";
  const pool=bindingPool(game),pieces=selectedPieces(pool,ids);
  if(!pieces||pieces.length<2)return "Select distinct pieces already on the board.";
  const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available recipe matches these materials and minimum grades.";
- const [a,...consumed]=pieces,result={...bindingResultPreview(recipe,pieces),id:++game.nextId,x:a.x,z:a.z,cooldown:0};
+ const a=pieces.find(t=>t.id===destinationId);
+ if(!a)return "Choose a result tile occupied by one of the binding ingredients.";
+ const consumed=pieces.filter(t=>t.id!==a.id),result={...bindingResultPreview(recipe,pieces),id:++game.nextId,x:a.x,z:a.z,cooldown:0,bindingWave:game.wave,bindingSites:pieces.map(t=>({x:t.x,z:t.z,type:t.type}))};
  // Any new ingredient uses this round's keeper slot, regardless of destination.
  const temporary=game.placements.some(t=>ids.includes(t.id));
  if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);
@@ -513,6 +517,23 @@ export function combine(game,...ids){
  for(const t of pieces)game.olderTiles.delete(keyOf(t.x,t.z));
  game.selectedTowers=[result.id];game.selectedPlaced=temporary?result.id:null;
  game.route=calculateRoute(game);game.message=(recipe.refinement?"Refined ":"Crafted ")+recipe.name+(temporary?"! Select it as your keeper at the end of placement.":"!");return null;
+}
+// A merge swaps the result with its own newly created barriers, never with unrelated tiles.
+export function bindingDestinations(game,id){
+ const t=bindingPool(game).find(p=>p.id===id);
+ if(!t||t.bindingWave!==game.wave||!t.bindingSites||game.activeWaves?.length)return [];
+ const walls=game.walls instanceof Set?game.walls:new Set(game.walls);
+ return t.bindingSites.filter(s=>(s.x!==t.x||s.z!==t.z)&&walls.has(keyOf(s.x,s.z))&&!protectedTile(s.x,s.z));
+}
+export function moveBindingResult(game,id,x,z){
+ const t=bindingPool(game).find(p=>p.id===id);
+ if(!t||!bindingDestinations(game,id).some(s=>s.x===x&&s.z===z))return "Choose one of this chapter’s original binding tiles before the wave starts.";
+ const old=keyOf(t.x,t.z);game.walls.delete(keyOf(x,z));game.walls.add(old);
+ t.x=x;t.z=z;
+ if(t.fixedTarget&&Math.hypot(t.fixedTarget.x-x,t.fixedTarget.z-z)>t.range)delete t.fixedTarget;
+ delete t.trap;
+ game.selectedTowers=[id];game.selectedPlaced=game.placements.some(p=>p.id===id)?id:null;
+ game.inspectedTile={x,z};game.message="Binding result moved.";return null;
 }
 // Stronger waves reward repeated route coverage and staged crafting.
 export function normalWaveStats(wave) {

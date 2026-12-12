@@ -1,6 +1,7 @@
 // Shared original vector glyphs. Shape identifies the stat independently of colour.
 const entry=(label,color,art)=>Object.freeze({label,color,art});
 export const STAT_ICONS=Object.freeze({
+  boost:entry("Received boosts","#83d8ad",'<path d="M5 15l7-7 7 7M5 9l7-7 7 7M8 21h8" stroke-width="2"/>'),
   attack:entry("Attack damage","#dfb783",'<path d="M20 3 19 9 9 19 5 15 15 5Z" fill="currentColor" fill-opacity=".32"/><path d="m20 3-1 6L9 19m11-16-5 2L5 15m10-9-8 9M3 13l8 8M7 17l-4 4"/>'),
   defense:entry("Defence","#8ebbd4",'<path d="M12 3 20 6v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z" fill="currentColor" fill-opacity=".18"/><path d="M12 6v11m-4-6 4-4 4 4"/>'),
   armor:entry("Armour","#b4bccb",'<path d="m8 3 4 3 4-3 5 4-3 5-1 9H7l-1-9-3-5Z" fill="currentColor" fill-opacity=".22"/><path d="M8 3v6l4 3 4-3V3M8 15h8m-7 3h6"/>'),
@@ -99,7 +100,7 @@ function placeInfo(){
   const top=r.top-p.height-gap>=gap?r.top-p.height-gap:Math.min(window.innerHeight-p.height-gap,r.bottom+gap);
   panel.style.left=left+"px";panel.style.top=Math.max(gap,top)+"px";
 }
-export function statControl(id,{label=STAT_ICONS[id]?.label,description=DESCRIPTIONS[id]??label,value="",iconOnly=false,content=null}={}){
+export function statControl(id,{label=STAT_ICONS[id]?.label,description=DESCRIPTIONS[id]??label,value="",iconOnly=false,content=null,multiline=false}={}){
   const button=document.createElement("button");button.type="button";
   button.className="stat-control"+(iconOnly?" stat-control-icon":"");button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","statInfoPopover");
@@ -115,7 +116,8 @@ export function statControl(id,{label=STAT_ICONS[id]?.label,description=DESCRIPT
   function paint(){
     const panel=ensureInfoPanel(),title=document.createElement("strong"),body=document.createElement("span");
     title.textContent=label+(info.value?" · "+info.value:"");
-    body.textContent=description+(info.extra?" "+info.extra:"");
+    body.textContent=description+(description&&info.extra?" ":"")+info.extra;
+    panel.classList.toggle("stat-info-multiline",multiline);
     panel.replaceChildren(title,body);panel.hidden=false;placeInfo();
   }
   button.addEventListener("click",e=>{

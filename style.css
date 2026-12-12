@@ -885,3 +885,15 @@ button.bind-piece{cursor:pointer;text-align:left;color:#e9d9b9;min-height:38px;w
 button.bind-piece.destination{border-color:#e6c17a;box-shadow:inset 0 0 0 1px #e6c17a;background:#55452b99}
 button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45ead8;outline-offset:2px}
 #moveBinding[aria-pressed="true"]{border-color:#45ead8;color:#9af2e8}
+
+/* A separate popover keeps the compact inspector shallow. */
+.codex-tower-title h2{flex:1}
+.codex-boost-button{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;min-height:24px!important;padding:2px 5px!important;border:1px solid #a98b5e60;border-radius:4px;background:#201c17;color:#c9bc9e}
+.codex-boost-button .stat-icon{width:14px;height:14px;opacity:.55}
+.codex-boost-button .stat-number{font-size:10px;color:#c9bc9e}
+.codex-boost-button.has-boosts{border-color:#76c49c88;background:#173a2c80}
+.codex-boost-button.has-boosts .stat-icon{opacity:1}
+.codex-boost-button.has-boosts .stat-number,.codex-stat.is-boosted .stat-number{color:#92dfad}
+.codex-stat.is-boosted{border-color:#70c79b90!important}
+.stat-info-popover.stat-info-multiline{max-width:min(360px,calc(100vw - 16px));max-height:min(65dvh,420px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#211e19f5}
+.stat-info-multiline>span{white-space:pre-line;overflow-wrap:anywhere}

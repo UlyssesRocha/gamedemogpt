@@ -70,3 +70,39 @@ export function inspectorRecipeState(open,previousId,selectedId,phaseChanged=fal
  const changed=previousId!==selectedId;
  return {changed,open:changed||phaseChanged?false:open===true};
 }
+
+// Build a compact, live readout from the exact combat boost totals. No mutation of tower stats.
+export function towerBoostView(t,boost,sources,effective){
+ const power=t.power??"single",eligible=!["boost","curse","vision"].includes(power);
+ const usesDamage=t.damage>0,usesRange=!t.fixed&&power!=="trap",usesCrit=usesDamage&&power!=="summoner";
+ const applicable={power:usesDamage,speed:eligible,range:usesRange,critical:usesCrit};
+ const stats=towerProfile(t).stats;
+ const current=towerProfile({...t,damage:effective.damage,range:usesRange?effective.range:t.range,interval:effective.interval,effectRadius:["area","pulse"].includes(power)?t.effectRadius*(1+boost.range):t.effectRadius}).stats;
+ const values=stats.map((base,i)=>({...base,base:base.value,value:current[i]?.label===base.label?current[i].value:base.value}));
+ const labels={power:"Damage",speed:"Attack rate",range:"Attack range",critical:"Critical chance",overcharge:"Overcharge"};
+ const totals=Object.entries(boost).filter(([key,v])=>v>0&&applicable[key]);
+ const lines=totals.map(([key,v])=>labels[key]+" +"+pct(v));
+ const changed=values.filter(x=>x.value!==x.base);
+ const rows=changed.map(x=>x.label+": "+x.base+" → "+x.value);
+ if(power==="summoner"&&usesDamage){
+  const base=(t.budgetDps??t.damage/t.interval)*.8/Math.min(4,Math.max(1,t.stage??0))*.7;
+  if(boost.power)rows.push("Summon hit: "+round(base)+" → "+round(base*(1+boost.power)));
+  if(boost.speed)rows.push("Summon attack interval: 0.7s → "+round(.7/(1+boost.speed))+"s");
+ }
+ if(usesCrit&&boost.critical)rows.push("Critical hit: "+pct(boost.critical)+" chance · 1.65× damage");
+ const sourceLines=sources.map(s=>{
+  const status=!s.active?"inactive":!applicable[s.stat]?"not used":s.bonus<boost[s.stat]?"overridden":"strongest";
+  return (s.name??"Booster")+" · "+labels[s.kind]+" +"+pct(s.bonus)+" ("+status+")"+(Number.isInteger(s.x)&&Number.isInteger(s.z)?" · "+(s.x+1)+","+(s.z+1):"");
+ });
+ const sections=[];
+ if(!eligible)sections.push("This support tower does not receive friendly boosts.");
+ else if(!sources.length)sections.push("No global boosters on the board.");
+ else{
+  sections.push(lines.length?"ACTIVE BONUSES\n"+lines.join("\n"):"No applicable active bonuses.");
+  if(rows.length)sections.push("BASE → EFFECTIVE\n"+rows.join("\n"));
+  sections.push("SOURCES\n"+sourceLines.join("\n"));
+  sections.push("Strongest active bonus per stat applies; duplicates do not stack. Overcharge is active for 3s every 10s.");
+  if(!usesRange&&boost.range)sections.push("Fixed aim and trap trigger range are unchanged.");
+ }
+ return {count:totals.length,values,text:sections.join("\n\n")};
+}

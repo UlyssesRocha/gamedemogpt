@@ -764,16 +764,22 @@ function attack(game,t,e,amount,mult=1,show=true,untargeted=false){
  if(show)shotEvent(game,t,e);
  return hit;
 }
-export function boostsFor(t,towers,time){
+// Optionally collect the same source contributions used by combat for the inspector.
+export function boostsFor(t,towers,time,sources=null){
  const out={power:0,speed:0,range:0,critical:0};
  if(utilityPower(t.power))return out;
  for(const b of towers){if(b.id===t.id||b.power!=="boost")continue;
   const kind=(b.special??"power").split(",")[0],v=b.utility??.12;
-  if(kind==="overcharge"){if(time%10<3)out.power=Math.max(out.power,v*1.6);}
-  else if(Object.hasOwn(out,kind))out[kind]=Math.max(out[kind],v);
-  else out.power=Math.max(out.power,v);
+  const stat=Object.hasOwn(out,kind)?kind:"power",bonus=kind==="overcharge"?v*1.6:v;
+  const active=kind!=="overcharge"||time%10<3;
+  if(active)out[stat]=Math.max(out[stat],bonus);
+  if(sources)sources.push({id:b.id,name:b.name??elementInfo(b.type)?.name??b.type,x:b.x,z:b.z,kind,stat,bonus,active});
  }
  return out;
+}
+// Nominal values before critical rolls, target resistance, falloff and temporary enemy debuffs.
+export function boostedCombatStats(t,boost){
+ return {damage:t.damage*(1+boost.power),range:t.range*(1+boost.range),interval:t.interval/(1+boost.speed)};
 }
 function impactPoint(t,route){
  if(t.fixedTarget)return t.fixedTarget;
@@ -810,10 +816,10 @@ function combatTowers(game,dt,rng){
  for(const t of towers){
   const power=t.power??basePower[t.root]??"single",s=stageOf(t),boost=boostsFor(t,towers,game.time);
   if(power==="boost"||power==="vision")continue;
-  const range=t.range*(1+boost.range),interval=t.interval/(1+boost.speed);
+  const {range,interval,damage}=boostedCombatStats(t,boost);
   const candidates=game.enemies.filter(e=>targetable(t,e)&&dist(t,e)<=range).sort((a,b)=>b.progress-a.progress);
   const target=candidates[0];t.cooldown=(t.cooldown??0)-dt;
-  const dmg=t.damage*(1+boost.power)*(boost.critical>0&&rng()<boost.critical?1.65:1);
+  const dmg=damage*(boost.critical>0&&rng()<boost.critical?1.65:1);
   if(power==="summoner"){
    t.summons??=[];
    if(t.cooldown<=0&&t.summons.length<Math.min(4,s)){t.summons.push({x:t.x,z:t.z,life:12,clock:0});t.cooldown=interval;}

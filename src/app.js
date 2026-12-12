@@ -1,6 +1,6 @@
-import { towerProfile, inspectorRecipeState } from "./tower-inspector.js?v=global-boost1";
+import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 import { requestTowerPortrait } from "./tower-portrait.js?v=codex-hud1";
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage } from "./logic.js?v=global-boost1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=boost-hud1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=global-boost1";
@@ -10,7 +10,7 @@ import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
 import { CombatHud } from "./combat-hud.js?v=portraits1";
 import { previewMob } from "./mob-inspection.js?v=54";
-import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=global-boost1";
+import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=boost-hud1";
 
 const $=id=>document.getElementById(id);
 $("integrityIcon").append(statIcon("hp"));
@@ -19,7 +19,7 @@ const effects={dart:"Direct attack",ink:"Poison damage over time",ember:"Burn da
 let game=createGame(Math.random,null),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
-let cardTowerId=null,cardUpgradeId=null,targetingTower=null,cardExpanded=false,bindingMoveId=null;
+let cardTowerId=null,cardUpgradeId=null,targetingTower=null,cardExpanded=false,bindingMoveId=null,cardBoostRefresh=null;
 let lessonDismissed=false,catalogueMode="run";
 let recipePins=new Set(),recipeFocus=null,recipeDestination=null,recipeOpen=false,recipePhase=game.phase,recipeSelectedOnly=false,recipeSelectedId=null;
 const landscape=()=>window.matchMedia("(orientation: landscape)").matches;
@@ -78,7 +78,7 @@ function inspect(title,tag,detail,extra="",icon="✦",type=null){
 }
 
 function hideTowerCard(){
- const card=$("towerCodexCard");card.hidden=true;
+ const card=$("towerCodexCard");card.hidden=true;cardBoostRefresh=null;
  $("inspector").removeAttribute("data-tower-view");$("inspector").removeAttribute("data-codex-expanded");cardTowerId=null;cardUpgradeId=null;cardExpanded=false;
 }
 function portraitFrame(t,profile){
@@ -103,7 +103,9 @@ function renderTowerCard(t,tag,hint){
  const disclosure=makeNode("button","codex-disclosure",cardExpanded?"Less ▴":"Details ▾");
  disclosure.type="button";disclosure.setAttribute("aria-expanded",String(cardExpanded));disclosure.setAttribute("aria-label",cardExpanded?"Collapse tower details":"Expand tower details");
  disclosure.onclick=()=>{cardExpanded=!cardExpanded;$("inspector").dataset.codexExpanded=String(cardExpanded);disclosure.textContent=cardExpanded?"Less ▴":"Details ▾";disclosure.setAttribute("aria-expanded",String(cardExpanded));disclosure.setAttribute("aria-label",cardExpanded?"Collapse tower details":"Expand tower details");};
- header.append(makeNode("h2","",t.name),makeNode("span","codex-tower-state",tag),disclosure);
+ const boostControl=statControl("boost",{label:"Received boosts",description:"",value:"0",multiline:true});
+ boostControl.button.classList.add("codex-boost-button");boostControl.button.title="Show received global boosts";
+ header.append(makeNode("h2","",t.name),makeNode("span","codex-tower-state",tag),boostControl.button,disclosure);
  const meta=makeNode("div","codex-tower-meta");
  meta.append(makeNode("strong","",profile.power),makeNode("span","",profile.style),makeNode("span","",profile.rank));
  const desc=makeNode("p","codex-tower-description",profile.description+(profile.detail?" "+profile.detail:""));
@@ -115,10 +117,10 @@ function renderTowerCard(t,tag,hint){
  for(const text of profile.tags.filter(x=>x!==profile.power&&x!==profile.style)){
   traits.append(makeNode("span","codex-tower-trait",text));
  }
- const stats=makeNode("div","codex-tower-stats");
+ const stats=makeNode("div","codex-tower-stats"),statControls=[];
  for(const [index,item] of profile.stats.entries()){
   const c=statControl(item.icon,{label:item.label,value:item.value,description:item.explanation});
-  c.button.classList.add("codex-stat");if(index>=3)c.button.classList.add("codex-extra-stat");c.button.append(makeNode("small","codex-stat-label",item.label));stats.append(c.button);
+  c.button.classList.add("codex-stat");if(index>=3)c.button.classList.add("codex-extra-stat");c.button.append(makeNode("small","codex-stat-label",item.label));stats.append(c.button);statControls.push(c);
  }
  if(build()&&game.towers.some(x=>x.id===t.id)&&(t.fixed||["trap","directional"].includes(t.power))){
   const aim=makeNode("button","codex-aim",targetingTower===t.id?"Cancel aim":"Set target");aim.type="button";
@@ -180,6 +182,20 @@ function renderTowerCard(t,tag,hint){
  evolutions.append(heading,nav);
  const usefulHint=hint&&(/Bind|keeper|selected/.test(hint))?makeNode("p","codex-tower-hint",hint):null;
  card.replaceChildren(main,evolutions,detail);strip.scrollLeft=previousScroll;if(usefulHint)card.append(usefulHint);
+ // Update just the affected numbers and open popover, not the whole card during combat.
+ let lastSignature="";
+ cardBoostRefresh=()=>{
+  const sources=[],boost=boostsFor(t,game.towers,game.time,sources),view=towerBoostView(t,boost,sources,boostedCombatStats(t,boost));
+  const signature=JSON.stringify(view);if(signature===lastSignature)return;lastSignature=signature;
+  boostControl.update(String(view.count),view.text);
+  boostControl.button.classList.toggle("has-boosts",view.count>0);
+  for(const [i,v] of view.values.entries()){
+   const c=statControls[i];if(!c)continue;
+   const changed=v.value!==v.base;c.button.classList.toggle("is-boosted",changed);
+   c.update(v.value,changed?"Base: "+v.base+" → effective: "+v.value+" (global boosts).":"");
+  }
+ };
+ cardBoostRefresh();
 }
 
 function towerDetail(t,interactive=false){
@@ -329,7 +345,7 @@ function renderInspector(){
   if(game.phase==="combat"){
     const tower=game.inspectedTile&&game.towers.find(t=>at(t,game.inspectedTile.x,game.inspectedTile.z));
     if(tower){
-      if(combatTower===tower)return;
+      if(combatTower===tower){cardBoostRefresh?.();return;}
       combatHud.hide();combatTower=tower;
       inspect(tower.name,"Defending",towerDetail(tower,true),"",symbol[tower.type],tower.type);
       return;

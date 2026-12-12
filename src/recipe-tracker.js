@@ -1,4 +1,4 @@
-import { ingredientMatches, recipeAccepts, isStarterOffence } from "./logic.js?v=damage-first1";
+import { ingredientMatches, recipeAccepts, isStarterOffence } from "./logic.js?v=global-boost1";
 // Exact-grade progress against the visible phase-eligible roster only.
 export function recipeEntries(recipes,pool,preferredId=null){
  const ordered=[...pool].sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));

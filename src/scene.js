@@ -16,7 +16,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=atlas-powers1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=damage-first1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=global-boost1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -388,11 +388,11 @@ export class AtlasScene {
       if(t.trap)draw(t.id+":trap",t.trap.x,t.trap.z,t.effectRadius,0xc8a76d,.48,"trap");
       else if(t.fixedTarget&&game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z)draw(t.id+":aim",t.fixedTarget.x,t.fixedTarget.z,t.effectRadius??.45,0xffdb83,.40);
       if(t.vortex)draw(t.id+":vortex",t.vortex.x,t.vortex.z,1.1,c,.35,"field");
-      if(t.power==="boost")for(const n of game.towers.filter(n=>n.id!==t.id&&!["boost","curse","vision"].includes(n.power)&&Math.hypot(n.x-t.x,n.z-t.z)<=t.range)){
-        draw(t.id+":boost:"+n.id,n.x,n.z,.43,0x7bc4a1,.35);
-        if(game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z){const key=t.id+":link:"+n.id;active.add(key);let line=this.powerVisualMap.get(key);if(!line){line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x7bc4a1,transparent:true,opacity:.55}));this.powerVisualMap.set(key,line);this.powerVisuals.add(line);}const pos=line.geometry.attributes.position;pos.setXYZ(0,t.x-8,.45,t.z-8);pos.setXYZ(1,n.x-8,.45,n.z-8);pos.needsUpdate=true;line.frustumCulled=false;}
+      // Global support: show recipients only while inspecting this booster, without map-spanning links.
+      if(t.power==="boost"&&game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z){
+        for(const n of game.towers.filter(n=>n.id!==t.id&&!["boost","curse","vision"].includes(n.power)))draw(t.id+":boost:"+n.id,n.x,n.z,.43,0x7bc4a1,.35);
       }
-      if(t.power==="vision")draw(t.id+":vision",t.x,t.z,t.detection,0xeacb7c,.16);
+      if(t.detection>0&&(t.power==="vision"||t.power==="boost"))draw(t.id+":vision",t.x,t.z,t.detection,0xeacb7c,.16);
       (t.summons??[]).forEach((u,i)=>draw(t.id+":summon:"+i,u.x,u.z,1,c,.9,"unit"));
     }
     for(const e of game.enemies){
@@ -414,7 +414,7 @@ export class AtlasScene {
     const key=tower?[tower.x,tower.z,tower.type,tower.range].join(":"):"none";
     if(key===this.rangeKey)return;
     this.rangeKey=key;disposeChildren(this.rangeGroup);
-    if(!tower)return;
+    if(!tower||tower.power==="boost")return;
     const color=towerIdentity(tower.type,stats).color;
     // Outline each tile without obscuring route heat; the circle shows continuous reach.
     const points=[],wash=[];

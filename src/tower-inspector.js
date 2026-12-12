@@ -33,8 +33,8 @@ export function towerProfile(t){
   description=special.includes("possess")?"Makes up to "+Math.min(3,s)+" enemies attack one another for "+round(1.7+s*.7)+"s. Bosses are slowed instead.":special.includes("rewind")?"Pushes enemies back along their route by up to "+round(.65+s*.55)+" tiles.":special.includes("freeze")?"Freezes groups of enemies, briefly stopping their advance.":"Attacks and periodically stuns enemies.";
   break;
  case "boost":{
-  const k=special.split(",")[0];style="Friendly support";
-  description=k==="speed"?"Increases nearby offensive towers’ attack frequency by "+pct(v)+".":k==="range"?"Increases nearby offensive towers’ range by "+pct(v)+".":k==="critical"?"Grants nearby offensive towers "+pct(v)+" critical-hit chance.":k==="overcharge"?"Boosts nearby offensive damage by "+pct(v*1.6)+" for 3s every 10s.":"Increases nearby offensive towers’ damage by "+pct(v)+".";
+  const k=special.split(",")[0];style="Global support";
+  description=k==="speed"?"Increases all allied offensive towers’ attack frequency by "+pct(v)+".":k==="range"?"Increases all allied offensive towers’ range by "+pct(v)+".":k==="critical"?"Grants all allied offensive towers "+pct(v)+" critical-hit chance.":k==="overcharge"?"Boosts all allied offensive damage by "+pct(v*1.6)+" for 3s every 10s.":"Increases all allied offensive towers’ damage by "+pct(v)+".";
   detail="No direct damage.";break;
  }
  case "curse":style="Enemy support debuff";description="Makes affected enemies take "+pct(v)+" more damage from attacks for 2.3s.";if(special.includes("link"))description+=" Links their damage.";if(special.includes("slow"))description+=" Also slows.";if(special.includes("contagion"))description+=" Spreads weaker curses nearby.";detail="No direct damage.";break;
@@ -43,11 +43,11 @@ export function towerProfile(t){
  }
  const applied=["boost","vision"].includes(power)?[]:power==="curse"?special.includes("slow")?["slow"]:[]:power==="control"&&special.includes("possess")?[]:power==="control"&&special.includes("rewind")?[]:a.filter(k=>effects[k]&&k!=="contagion");
  if(applied.length&&power!=="curse"&&!(power==="control"&&special.includes("freeze")))description+=" Applies "+applied.map(k=>effects[k].toLowerCase()).join(", ")+ ".";
- const tags=[labels[power]??title(power),style,...(power==="boost"?["Allied towers"]:power==="vision"?["Hidden enemies"]:t.air&&t.ground!==false?["Ground + air"]:t.air?["Air only"]:["Ground"]),...applied.map(k=>effects[k])];
+ const tags=[labels[power]??title(power),style,...(power==="boost"?["Map-wide"]:power==="vision"?["Hidden enemies"]:t.air&&t.ground!==false?["Ground + air"]:t.air?["Air only"]:["Ground"]),...applied.map(k=>effects[k])];
  const stats=[];
  const add=(label,value,icon,explanation)=>stats.push({label,value:String(value),icon,explanation});
  if(power==="boost"){
-  const k=special.split(",")[0];add(k==="speed"?"Attack rate":k==="range"?"Range boost":k==="critical"?"Crit chance":k==="overcharge"?"Overcharge":"Damage boost","+"+pct(k==="overcharge"?v*1.6:v),"attack",description);add("Radius",round(t.range),"range","Influence radius in tiles.");
+  const k=special.split(",")[0];add(k==="speed"?"Attack rate":k==="range"?"Range boost":k==="critical"?"Crit chance":k==="overcharge"?"Overcharge":"Damage boost","+"+pct(k==="overcharge"?v*1.6:v),"attack",description);add("Scope","Global","range","Affects eligible towers anywhere on your board. The strongest active boost of each type applies.");
  }else if(power==="curse"){add("Vulnerability","+"+pct(v),"attack",description);add("Range",round(t.range),"range","Maximum curse application distance in tiles.");add("Duration","2.3s","attackSpeed","Duration of the vulnerability effect.");}
  else if(power==="vision"){add("Detection",round(t.detection),"range","Detection radius in tiles.");}
  else if(power==="summoner"){add("Summons",Math.min(4,s),"attack",description);add("Range",round(t.range+1),"range","Summon pursuit radius around the tower, in tiles.");add("Spawn",round(t.interval)+"s","attackSpeed","Time between spawning attempts.");}

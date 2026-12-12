@@ -1,16 +1,16 @@
-import { towerProfile, inspectorRecipeState } from "./tower-inspector.js?v=codex-hud1";
+import { towerProfile, inspectorRecipeState } from "./tower-inspector.js?v=global-boost1";
 import { requestTowerPortrait } from "./tower-portrait.js?v=codex-hud1";
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage } from "./logic.js?v=binding-destination1";
-import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=damage-first1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage } from "./logic.js?v=global-boost1";
+import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
-import { AtlasScene } from "./scene.js?v=binding-destination1";
+import { AtlasScene } from "./scene.js?v=global-boost1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=compact3";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
 import { CombatHud } from "./combat-hud.js?v=portraits1";
 import { previewMob } from "./mob-inspection.js?v=54";
-import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=atlas-powers1";
+import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=global-boost1";
 
 const $=id=>document.getElementById(id);
 $("integrityIcon").append(statIcon("hp"));
@@ -156,7 +156,7 @@ function renderTowerCard(t,tag,hint){
    const bind=makeNode("button","codex-upgrade-button ready","Bind here");bind.type="button";
    bind.onclick=()=>{const current=recipeEntries([entry.recipe],bindingPool(game),selected.tower.id)[0];if(!canBindEntry(current)||current.pieces[0]?.id!==selected.tower.id){toast("Ingredients are no longer available.");return;}openBindingOptions(current.pieces[0],current.pieces.map(p=>p.id),true);};line.append(bind);
   }
-  detail.append(title,makeNode("p","",next.description),equation,line);
+  detail.append(title,makeNode("p","",next.description+(t.damage>0&&target.damage===0?" Role change: no direct damage.":"")),equation,line);
  }
  for(const entry of entries){
   const chip=makeNode("button","codex-upgrade-chip"+(entry.complete?" ready":""));chip.type="button";
@@ -871,6 +871,7 @@ function openBindingOptions(source,required=[source.id],exact=false){
     const portrait=portraitFrame(result,profile);
     const copy=makeNode("div","bind-result-copy");
     copy.append(makeNode("small","bind-result-eyebrow",recipe.refinement?"REFINEMENT":"NEW CONSTRUCT"),makeNode("h3","",result.name),makeNode("span","bind-result-role",profile.power+" · "+profile.rank),makeNode("p","",profile.description));
+    if(!recipe.refinement&&recipe.stage===1&&pieces.some(p=>p.damage>0)&&result.damage===0)copy.append(makeNode("p","bind-keeper-note","Role change: consumes attacking pieces to create a support/control tower with no direct damage."));
     hero.append(portrait,copy);
     const stats=makeNode("div","bind-result-stats");
     for(const item of profile.stats){

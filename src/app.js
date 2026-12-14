@@ -414,7 +414,10 @@ const nextWavePanel=$("nextWave"),nextWaveToggle=$("nextWaveToggle");
 function setWavePreviewExpanded(expanded){
   nextWaveToggle.setAttribute("aria-expanded",String(expanded));
   nextWavePanel.dataset.expanded=String(expanded);
-  nextWaveToggle.title=expanded?"Collapse next wave":"Expand next wave";
+  const preview=nextWaveToggle.dataset.preview;
+  const label=(expanded?"Collapse":"Expand")+" next wave"+(preview?": "+preview:"");
+  nextWaveToggle.title=label;
+  nextWaveToggle.setAttribute("aria-label",label);
   $("nextWaveBody").hidden=!expanded;
   $("nextWaveRows").hidden=!expanded;
   $("nextWaveNumber").hidden=!expanded;
@@ -457,6 +460,18 @@ function renderWavePreview(){
   $("nextWaveNumber").textContent="Chapter "+String(plan.wave).padStart(2,"0");
   $("nextWaveCount").textContent=plan.roster.length+(boss?" boss":" mob")+(plan.roster.length===1?"":"s");
   const roster=summarizeWave(plan);
+  // summarizeWave ranks by count, with a deterministic roster-order tiebreak.
+  const dominant=roster[0];
+  if(dominant){
+    const portrait=mobIcon(dominant.id,dominant.tier);
+    portrait.setAttribute("aria-hidden","true");
+    nextWaveToggle.replaceChildren(portrait);
+    nextWaveToggle.dataset.preview="Chapter "+plan.wave+" · "+dominant.name+" ×"+dominant.count;
+  }else{
+    nextWaveToggle.textContent="›";
+    delete nextWaveToggle.dataset.preview;
+  }
+  setWavePreviewExpanded(panel.dataset.expanded==="true");
   panel.setAttribute("aria-label","Next wave, chapter "+plan.wave+(boss?", boss round":""));
   $("nextWaveRows").replaceChildren(...roster.map(mob=>{
     const row=makeNode("button","next-wave-row");row.type="button";row.dataset.mobId=mob.id;
@@ -464,9 +479,11 @@ function renderWavePreview(){
     row.setAttribute("aria-label","Inspect "+row.title);
     const name=makeNode("span","next-wave-name",mob.name);
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
-    const detail=makeNode("small","next-wave-stat",mob.category+" · ");detail.append(statValue("hp",mob.hp.toLocaleString()));
+    const detail=makeNode("small","next-wave-stat");
+    detail.append(makeNode("span","next-wave-category",mob.category),statValue("hp",mob.hp.toLocaleString()));
+    const copy=makeNode("span","next-wave-copy");copy.append(name,detail);
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
-    row.append(mobIcon(mob.id,mob.tier),name,detail,count);
+    row.append(mobIcon(mob.id,mob.tier),copy,count);
     row.addEventListener("click",()=>inspectUpcoming(plan,mob));
     return row;
   }));

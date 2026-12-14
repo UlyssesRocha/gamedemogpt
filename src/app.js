@@ -1,3 +1,4 @@
+import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 import { requestTowerPortrait } from "./tower-portrait.js?v=codex-hud1";
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=boost-hud1";
@@ -549,7 +550,7 @@ function renderUI(){
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
   const tile=game.inspectedTile;
-  const options=select.length&&!recipe?bindingOptions(game,select[0].id,select.map(t=>t.id)):[];
+  const options=select.length&&!recipe?bindingGroups(select[0],select.map(t=>t.id)):[];
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
   const moveTower=select.length===1?select[0]:null;
@@ -561,7 +562,7 @@ function renderUI(){
   $("combine").hidden=!recipe&&!options.length;
   $("combine").disabled=!recipe&&!options.length;
   $("combine").textContent=recipe?(recipe.refinement?"Refine now":"Bind 3 now"):select.length===2?"Choose third":"Bind ("+options.length+")";
-  $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" complete recipes or partner choices");
+  $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" distinct tower results");
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   $("retry").hidden=game.phase!=="gameover";
@@ -872,31 +873,45 @@ function executeBinding(destinationId,...ids){
   if(result)toast(game.placements.some(t=>t.id===result.id)?"Upgrade complete · keeper candidate.":"Upgrade complete.",result.type);
   scene.update(game);scene.bindingEffect(pieces,result);renderUI();
 }
+function bindingGroups(source,required=[source.id],exact=false){
+  return groupBindingOptions(bindingOptions(game,source.id,required),findRecipe,exact?required.length:null);
+}
 function openBindingOptions(source,required=[source.id],exact=false){
-  // Resolve each possible piece set to the actual recipe combine() will use.
-  function currentOptions(){
-    const seen=new Set();
-    return bindingOptions(game,source.id,required).filter(o=>{
-      if(exact&&o.pieces.length!==required.length)return false;
-      const actual=findRecipe(...o.pieces.map(p=>p.type));
-      const key=o.pieces.map(p=>p.id).sort((a,b)=>a-b).join(",");
-      if(actual?.id!==o.recipe.id||seen.has(key))return false;
-      seen.add(key);return true;
-    });
-  }
-  const options=currentOptions();
-  if(!options.length){toast("No complete binding recipe in this phase.");return;}
+  const currentGroups=()=>bindingGroups(source,required,exact);
+  const groups=currentGroups();
+  if(!groups.length){toast("No complete binding recipe in this phase.");return;}
   const dialog=$("bindDialog"),container=$("bindChoices");
-  $("bindTitle").textContent=options.length===1?"Confirm binding":"Choose binding";
-  const selector=makeNode("select","bind-option-select");
-  selector.setAttribute("aria-label","Choose result and ingredient pieces");
-  options.forEach(({recipe,pieces},i)=>{
-    const coordinates=pieces.slice(1).map(p=>elementInfo(p.type).name+" "+(p.x+1)+","+(p.z+1)).join(" · ");
-    const opt=makeNode("option","",recipe.name+" — "+coordinates);opt.value=String(i);selector.append(opt);
-  });
+  $("bindTitle").textContent="Binding · "+groups.length+(groups.length===1?" tower":" towers");
+  const strip=makeNode("div","bind-card-strip");
+  strip.setAttribute("aria-label","Available binding results");
   const resultPanel=makeNode("div","bind-result-panel");
-  function paint(index,destinationId=options[index].pieces[0].id){
-    const {recipe,pieces}=options[index];
+  resultPanel.id="bindExpandedResult";resultPanel.hidden=true;
+  let active=-1,variant=0,destination=null;
+  const cards=groups.map(({recipe,variants},i)=>{
+    const result=bindingResultPreview(recipe,variants[0].pieces),profile=towerProfile(result);
+    const card=makeNode("button","bind-tower-card");card.type="button";
+    card.style.setProperty("--tower-accent",towerIdentity(recipe.id,result).color);
+    card.setAttribute("aria-expanded","false");card.setAttribute("aria-controls",resultPanel.id);
+    const copy=makeNode("span","bind-card-copy");
+    const title=makeNode("b","",result.name);
+    const role=makeNode("small","bind-card-role",profile.power+" · "+profile.rank);
+    const summary=makeNode("small","bind-card-summary",profile.stats.slice(0,2).map(s=>s.label+" "+s.value).join(" · "));
+    const count=makeNode("small","bind-card-count",variants.length+" ingredient "+(variants.length===1?"set":"sets"));
+    copy.append(title,role,summary,count);
+    card.append(towerIcon(recipe.id),copy,makeNode("span","bind-card-arrow","⌃"));
+    card.onclick=()=>choose(i);
+    strip.append(card);return card;
+  });
+  function choose(i){
+    active=active===i?-1:i;
+    cards.forEach((card,j)=>card.setAttribute("aria-expanded",String(active===j)));
+    resultPanel.hidden=active<0;
+    if(active<0){resultPanel.replaceChildren();cards[i]?.focus({preventScroll:true});return;}
+    variant=0;destination=groups[active].variants[0].pieces[0].id;
+    paint(variant,destination);
+  }
+  function paint(index,destinationId){
+    const {recipe,pieces}=groups[active].variants[index];
     const result=bindingResultPreview(recipe,pieces),profile=towerProfile(result),base=towerProfile(pieces[0]);
     const accent=towerIdentity(recipe.id,result).color;
     resultPanel.style.setProperty("--tower-accent",accent);
@@ -919,25 +934,38 @@ function openBindingOptions(source,required=[source.id],exact=false){
       const part=makeNode("button","bind-piece"+(chosen?" destination":""));part.type="button";part.setAttribute("aria-pressed",String(chosen));
       part.setAttribute("aria-label","Place result on "+elementInfo(piece.type).name+" at "+(piece.x+1)+", "+(piece.z+1));
       const label=makeNode("span","bind-piece-copy");label.append(makeNode("b","",elementInfo(piece.type).name),makeNode("small","",(chosen?"✓ Result here":"Becomes barrier")+" · "+(piece.x+1)+", "+(piece.z+1)));
-      part.append(towerIcon(piece.type),label);part.onclick=()=>paint(index,piece.id);ingredients.append(part);
+      part.append(towerIcon(piece.type),label);part.onclick=()=>{destination=piece.id;paint(index,piece.id);resultPanel.querySelector('.bind-piece.destination')?.focus({preventScroll:true});};ingredients.append(part);
     });
     const keeper=pieces.some(p=>game.placements.some(t=>t.id===p.id));
     const note=makeNode("p","bind-keeper-note",keeper?"Result uses this round’s keeper slot. You can move it before the wave.":"You can move the result between these tiles before the wave.");
     const actions=makeNode("div","bind-result-actions");
-    const cancel=makeNode("button","bind-cancel","Cancel");cancel.type="button";cancel.onclick=()=>dialog.close();
+    const cancel=makeNode("button","bind-cancel","Collapse");cancel.type="button";cancel.onclick=()=>choose(active);
     const confirm=makeNode("button","bind-confirm","Bind "+result.name);confirm.type="button";
     confirm.onclick=()=>{
-      if(!currentOptions().some(o=>o.recipe.id===recipe.id&&o.pieces.map(p=>p.id).join()===pieces.map(p=>p.id).join())){
+      if(!currentGroups().some(g=>g.recipe.id===recipe.id&&g.variants.some(o=>o.pieces.map(p=>p.id).join()===pieces.map(p=>p.id).join()))){
         toast("This recipe is no longer available.");dialog.close();renderUI();return;
       }
       dialog.close();executeBinding(destinationId,...pieces.map(p=>p.id));
     };
     actions.append(cancel,confirm);
-    resultPanel.replaceChildren(hero,stats,makeNode("div","bind-ingredients-label","Result tile · tap an ingredient to choose"),ingredients,note,actions);
+    const variants=groups[active].variants;
+    const variantControls=makeNode("div","bind-variant-strip");
+    variants.forEach((option,i)=>{
+      const label=option.pieces.slice(1).map(p=>elementInfo(p.type).name+" "+(p.x+1)+","+(p.z+1)).join(" · ");
+      const button=makeNode("button","bind-variant",label);button.type="button";
+      button.setAttribute("aria-pressed",String(i===index));
+      button.onclick=()=>{
+        variant=i;
+        destination=option.pieces.some(p=>p.id===destination)?destination:option.pieces[0].id;
+        paint(variant,destination);
+        resultPanel.querySelectorAll(".bind-variant")[i]?.focus({preventScroll:true});
+      };
+      variantControls.append(button);
+    });
+    resultPanel.replaceChildren(hero,stats,...(variants.length>1?[makeNode("div","bind-ingredients-label","Ingredient sets · choose which pieces to consume"),variantControls]:[]),makeNode("div","bind-ingredients-label","Result tile · tap an ingredient to choose"),ingredients,note,actions);
   }
-  selector.onchange=()=>paint(Number(selector.value));
-  container.replaceChildren(...(options.length>1?[selector]:[]),resultPanel);
-  paint(0);dialog.showModal();
+  container.replaceChildren(strip,resultPanel);
+  dialog.showModal();
 }
 $("moveBinding").onclick=()=>{
   if(bindingMoveId!==null){clearBindingMove();scene.update(game);renderUI();return;}

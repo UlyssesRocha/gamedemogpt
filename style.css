@@ -733,7 +733,6 @@ html,body{background:#24150e}
 #bindDialog .panel-heading h2{margin:0;font:700 17px/1.1 Georgia,serif;color:#f1d7a3}
 #bindDialog .panel-heading button{min-width:28px;min-height:28px;padding:2px 5px}
 #bindChoices{gap:5px}
-.bind-option-select{width:100%;min-height:30px;padding:4px 6px;border:1px solid #ad905f;background:#252b2b;color:#f0dfc0;border-radius:5px;font:11px system-ui}
 .bind-result-panel{display:grid;gap:6px}
 .bind-result-hero{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center}
 .bind-result-hero .codex-tower-portrait{height:80px}
@@ -929,3 +928,32 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
   #nextWaveRows .next-wave-name{font-size:10px}
   #nextWaveRows .next-wave-stat{font-size:9px}
 }
+
+/* Mobile binding: one shallow horizontal card per result, expanded in the same sheet. */
+#bindDialog.compact-bind-panel{inset:auto 0 0;margin:0 auto max(4px,env(safe-area-inset-bottom));width:min(820px,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:min(72dvh,calc(100dvh - 12px));padding:6px 10px;box-sizing:border-box;border-radius:12px 12px 8px 8px;touch-action:auto;overflow:auto}
+#bindDialog::backdrop{background:#12171b12}
+#bindDialog .panel-heading{margin-bottom:3px}
+#bindDialog .panel-heading button{min-width:36px;min-height:34px}
+#bindChoices{min-width:0;gap:5px}
+#bindChoices .bind-result-panel[hidden]{display:none!important}
+.bind-card-strip,.bind-variant-strip{display:flex;align-items:stretch;gap:6px;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#b3996b #22282a;padding:2px 1px 4px}
+.bind-card-strip{scroll-snap-type:x proximity}
+.bind-tower-card{flex:0 0 clamp(168px,32vw,222px);min-width:0;min-height:56px;display:flex;align-items:center;gap:6px;padding:5px 7px;text-align:left;scroll-snap-align:start;background:#20292bd9;border:1px solid #9b855c88;border-left:3px solid var(--tower-accent,#c6a36c);border-radius:7px;color:#efdfbf}
+.bind-tower-card[aria-expanded="true"]{background:#51452f;border-color:#e1bf7f;border-left-color:var(--tower-accent,#c6a36c)}
+.bind-tower-card>.tower-icon{width:33px;height:39px;flex:none}
+.bind-card-copy{display:grid;gap:2px;min-width:0;flex:1}
+.bind-card-copy>b{font:700 14px/1.15 Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bind-card-copy>small{font-size:10px;line-height:1.12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bind-card-role,.bind-card-count{color:#d5bc8c}.bind-card-summary{color:#e5ded0}
+.bind-card-arrow{flex:none;color:#d8c095;font-size:13px;transform:rotate(180deg)}
+.bind-tower-card[aria-expanded="true"] .bind-card-arrow{transform:none}
+#bindDialog .bind-result-panel{border-top:1px solid #a68d6166;padding-top:5px;min-width:0}
+#bindDialog .bind-result-hero{grid-template-columns:50px minmax(0,1fr);gap:6px}
+#bindDialog .bind-result-hero .codex-tower-portrait{height:58px}
+#bindDialog .bind-result-hero .codex-tower-portrait>.tower-icon{width:32px;height:39px}
+#bindDialog .bind-result-copy h3{font-size:17px}
+.bind-variant{flex:0 0 auto;max-width:100%;white-space:normal;min-height:34px;padding:4px 8px;text-align:left;font-size:11px;background:#1c282b;border:1px solid #9b855c88;border-radius:5px}
+.bind-variant[aria-pressed="true"]{border-color:#e1bf7f;background:#51452f}
+#bindDialog .bind-piece{min-height:36px;text-align:left}
+#bindDialog .bind-result-actions{position:sticky;bottom:0;padding-top:3px;background:#292824}
+#bindDialog .bind-result-actions button{min-height:36px}

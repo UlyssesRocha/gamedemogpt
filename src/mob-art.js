@@ -1,5 +1,6 @@
+import { batchDetails } from "./atelier.js";
 import * as THREE from "three";
-import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=36";
+import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=atelier1";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=40";
 import { makeMobOverhead } from "./mob-overhead.js?v=1";
 
@@ -101,6 +102,7 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss
       spike.scale.set(.55,1.35,.55);spike.rotation.z=Math.sin(angle)*.35;
     }
   }
+  batchDetails(body);
   body.scale.setScalar(size);root.userData.visualSize=size;root.userData.boss=boss;root.userData.tier=tier;
   // The lifecycle already gates healthBar visibility during spawn and retirement.
   // Keep that reference as the entire overhead group so statuses follow the same lifecycle.

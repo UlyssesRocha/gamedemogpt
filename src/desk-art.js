@@ -1,3 +1,4 @@
+import { reflections } from "./atelier.js";
 import * as THREE from "three";
 const Y=-1.42,TAU=Math.PI*2;
 function rng(s){return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
@@ -35,17 +36,26 @@ function mapArt(){
 }
 export function makeWritingDesk(){
   const root=new THREE.Group(),animated=[],w=wood();w.wrapS=w.wrapT=THREE.RepeatWrapping;w.repeat.set(4,4);
-  flat(root,120,120,mat(0x8c7562,{map:w,roughness:.96}),0,Y,0);
-  const sh=radial("#100704b8","#10070400");
+  // Fade the oak into the cool shadows at the edges of the work surface.
+  const surface=new THREE.PlaneGeometry(120,120,48,48);
+  const pos=surface.attributes.position,colors=[];
+  for(let i=0;i<pos.count;i++){
+    const distance=Math.hypot(pos.getX(i),pos.getY(i));
+    const v=THREE.MathUtils.smoothstep(distance,7,22);
+    colors.push(.31-.27*v,.245-.18*v,.235-.08*v);
+  }
+  surface.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  mesh(root,surface,mat(0xffffff,{map:w,roughness:.91,vertexColors:true}),0,Y,0).rotation.x=-Math.PI/2;
+  const sh=radial("#09040bea","#09040b00");
   const shadow=(x,z,w,d)=>flat(root,w,d,new THREE.MeshBasicMaterial({map:sh,transparent:true,depthWrite:false,toneMapped:false}),x,Y+.012,z);
-  const brass=mat(0x91602b,{metalness:.36,roughness:.42}),dark=mat(0x4c331c,{metalness:.25}),wax=mat(0xd5ab73),paper=mat(0xb68b55),red=mat(0x612727),ink=mat(0x1d1921,{roughness:.26,metalness:.15}),map=mapArt();
+  const brass=mat(0xd79b4d,{metalness:.73,roughness:.31,envMap:reflections(),envMapIntensity:.81}),dark=mat(0x4c331c,{metalness:.25}),wax=mat(0xd5ab73),paper=mat(0xb68b55),red=mat(0x612727),ink=mat(0x1d1921,{roughness:.26,metalness:.15}),map=mapArt();
   for(const [x,z,a] of [[-14.5,5.5,.28],[12,-13.8,-.4],[14,10,.68]]){shadow(x,z,7,5);const g=group(root,x,Y+.023,z,a);box(g,6.2,.035,4.3,paper,0,0,0);flat(g,6.15,4.25,mat(0xffffff,{map,roughness:1}),0,.021,0);}
   function candle(x,z,h){shadow(x,z,3.5,3.5);const g=group(root,x,Y,z);cyl(g,.76,.88,.13,dark,0,.065,0);ring(g,.65,.06,brass,0,.15,0);cyl(g,.35,.42,h,wax,0,.15+h/2,0);cyl(g,.3,.35,.07,mat(0xe2bc82),0,.15+h,0);
     const r=rng(21);for(let i=0;i<7;i++){const a=r()*TAU,l=.12+r()*.38;cyl(g,.055,.07,l,wax,Math.cos(a)*.33,h+.1-l/2,Math.sin(a)*.33,8);}
     cyl(g,.025,.03,.13,mat(0x21140d),0,h+.23,0,8);
     const flame=mesh(g,new THREE.SphereGeometry(.115,12,10),new THREE.MeshBasicMaterial({color:0xffbd61,toneMapped:false}),0,h+.41,0);flame.scale.set(.75,2,.75);
     const core=mesh(flame,new THREE.SphereGeometry(.048,10,8),new THREE.MeshBasicMaterial({color:0xfff5cc,toneMapped:false}),0,-.035,0);
-    const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("#ffd67c70","#ff8c1800"),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));halo.position.set(0,h+.42,0);halo.scale.set(2.5,2.5,1);g.add(halo);
+    const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("#ffd67c70","#ff8c1800"),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));halo.position.set(0,h+.42,0);halo.scale.set(3.55,3.55,1);g.add(halo);
     const light=new THREE.PointLight(0xffa24b,17,7,2);light.position.set(0,h+.45,0);g.add(light);animated.push({flame,light,halo,phase:x+z});
   }
   candle(-12.8,2.7,1.52);candle(3.8,-13.5,1.15);

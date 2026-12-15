@@ -1,19 +1,20 @@
+import { lightAtlas, boardShadows } from "./atelier.js";
 import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
-import { makeFloatingAtlas } from "./atlas-art.js?v=parchment-floor1";
-import { makeWritingDesk } from "./desk-art.js?v=2";
+import { makeFloatingAtlas } from "./atlas-art.js?v=atelier1";
+import { makeWritingDesk } from "./desk-art.js?v=atelier1";
 import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=atlas-powers1";
-import { makeMob, animateMob } from "./mob-art.js?v=overhead1";
+import { makeMob, animateMob } from "./mob-art.js?v=atelier1";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=49";
 import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
-import { makeAtlasTower } from "./tower-art.js?v=atlas-powers1";
+import { makeAtlasTower } from "./tower-art.js?v=atelier1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=global-boost1";
@@ -83,8 +84,7 @@ export class AtlasScene {
     this.controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
     this.controls.screenSpacePanning=true;
     this.controls.update();
-    this.scene.add(new THREE.HemisphereLight(0xffe9cb,0x65402b,1.65));
-    const sun=new THREE.DirectionalLight(0xffe6c5,2.1);sun.position.set(-9,24,12);this.scene.add(sun);
+    lightAtlas(this.scene);
     this.desk=makeWritingDesk();this.scene.add(this.desk.root);
     }
     const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;
@@ -95,6 +95,7 @@ export class AtlasScene {
     STOPS.forEach((p,i)=>{
       const g=makeChapterSeal(i);g.position.set(p.x-8,0,p.z-8);this.markers.add(g);
     });
+    this.shadows=boardShadows(SIZE);this.scene.add(this.shadows.mesh);
     this.objects=group();this.scene.add(this.objects);this.towerObjects=new Map();this.powerVisuals=group();this.scene.add(this.powerVisuals);this.powerVisualMap=new Map();
     this.bindMarkers=group();this.scene.add(this.bindMarkers);
     this.bindMarkerMap=new Map();this.bindSignature="";
@@ -288,20 +289,16 @@ export class AtlasScene {
     // Floor seams are part of the parchment geometry; no separate grid material.
     this.tileHighlights.selection(game.inspectedTile);
     if(game.phase!=="place")this.tileHighlights.hover(null);
-    const signature=JSON.stringify({walls:[...game.walls].sort(),towers:game.towers.map(t=>[t.id,t.type,t.x,t.z]),placements:game.placements.map(t=>[t.id,t.x,t.z]),bindingMoveSites:game.bindingMoveSites??[],selected:game.selectedTowers,recipeHighlights:game.recipeHighlightIds??[],keeper:game.selectedPlaced,inspected:game.inspectedTile});
+    const piece=t=>[t.id,t.type,t.x,t.z];
+    const signature=JSON.stringify([[...game.walls].sort(),game.towers.map(piece),game.placements.map(piece)]);
+    const highlightKey=JSON.stringify([game.selectedTowers,game.recipeHighlightIds,game.selectedPlaced,game.inspectedTile,game.bindingMoveSites]);
     if(this.signature!==signature) {
       const previousMotion=new Map([...this.towerObjects].map(([id,obj])=>[id,{firedAt:obj.userData.firedAt,lastTarget:obj.userData.lastTarget,motionYaw:obj.userData.motionYaw,boundAt:obj.userData.boundAt}]));
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
-      const inspected=game.inspectedTile;
+      this.highlightKey=null;
       // Use exactly the cells blocked by the pathfinder, including new draws.
       const mazeCells=occupiedCells(game);
-      const ringFor=(obj,height=.075,color=0xffd47a)=>{
-        const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,24),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
-        ring.rotation.x=-Math.PI/2;ring.position.y=height;obj.add(ring);
-      };
       for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeParchmentWall(mazeCells,x,z,game.walls);obj.position.set(x-8,.05,z-8);obj.userData.tile={x,z};
-        if(inspected?.x===x&&inspected?.z===z)ringFor(obj);
-        if(game.bindingMoveSites?.some(s=>s.x===x&&s.z===z))ringFor(obj,.34,0x45ead8);
         this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
         const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
@@ -310,8 +307,35 @@ export class AtlasScene {
         if(foundation.children.length)obj.add(foundation);
         if(!t.crafted){const canvas=document.createElement("canvas");canvas.width=64;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="#352b20";ctx.beginPath();ctx.arc(32,32,26,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d6b770";ctx.lineWidth=3;ctx.stroke();ctx.font="bold 35px sans-serif";ctx.fillStyle="#fff0bf";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(t.grade??1),32,33);const texture=new THREE.CanvasTexture(canvas);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));label.position.set(.32,.46,.30);label.scale.set(.29,.29,1);label.userData.gradeLabel=true;obj.add(label);}
  obj.userData.id=t.id;obj.userData.tile={x:t.x,z:t.z};prepareTowerMotion(obj);if(previousMotion.has(t.id))Object.assign(obj.userData,previousMotion.get(t.id));this.towerObjects.set(t.id,obj);
-        if(game.selectedTowers.includes(t.id)||game.recipeHighlightIds?.includes(t.id)||game.selectedPlaced===t.id||(inspected?.x===t.x&&inspected?.z===t.z))ringFor(obj,foundation.children.length?.175:.075);
+        obj.userData.ringHeight=foundation.children.length?.175:.075;
         this.objects.add(obj);
+      }
+      this.shadows.sync(this.objects,this.embedded?this.scene.rotation.y:0);
+    }
+    // Keep the model, its animation state and GPU buffers when only selection changes.
+    if(this.highlightKey!==highlightKey){
+      this.highlightKey=highlightKey;
+      const selected=new Set([...game.selectedTowers,...(game.recipeHighlightIds??[]),game.selectedPlaced]);
+      const at=game.inspectedTile;
+      for(const obj of this.objects.children){
+        const {tile,id,ringHeight}=obj.userData;
+        const matches=t=>t?.x===tile.x&&t?.z===tile.z;
+        const active=matches(at)||(id!=null&&selected.has(id));
+        const destination=id==null&&game.bindingMoveSites?.some(matches);
+        const showRing=(key,visible,height,color)=>{
+          let ring=obj.userData[key];
+          if(!ring&&visible){
+            ring=new THREE.Mesh(new THREE.RingGeometry(.44,.56,32),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+            ring.rotation.x=-Math.PI/2;ring.position.y=height;
+            obj.userData[key]=ring;obj.add(ring);
+          }
+          if(ring&&!visible){
+            ring.removeFromParent();ring.geometry.dispose();ring.material.dispose();
+            delete obj.userData[key];
+          }
+        };
+        showRing("selectionRing",active,ringHeight??.075,0xffd47a);
+        showRing("destinationRing",destination,.34,0x45ead8);
       }
     }
     const now=performance.now(),reduced=this.reducedMotion.matches;

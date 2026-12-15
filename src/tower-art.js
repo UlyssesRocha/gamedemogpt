@@ -1,9 +1,17 @@
+import { batchDetails, reflections, taperedTube } from "./atelier.js";
 import * as THREE from "three";
 
 // Small, readable, original magical objects. Local coordinates are in board tiles.
-// All models share a brass-bound atlas pedestal and use flat-shaded facets.
+// Polished hardware, satin pigments and sharply folded paper share one scale.
 const palette={parchment:0xf4e6c7,paper:0xfff2d7,edge:0xbca47b,brass:0xc49a55,gold:0xf3cb83,ink:0x39354f,base:0x5c5147,shadow:0x78634e};
-const mat=(color,opts={})=>new THREE.MeshStandardMaterial({color,roughness:.76,flatShading:true,...opts});
+const polished={roughness:.19,metalness:.09,flatShading:false,envMap:reflections(),envMapIntensity:.9};
+function mat(color,opts={}){
+  const metal=color===brass||color===palette.brass||color===palette.gold;
+  const finish=metal?{...polished,roughness:.29,metalness:.72,envMapIntensity:.74}:
+    color===dark?{...polished,roughness:.36,metalness:.42}:
+    color===materials.wax||color===materials.thread?{...polished,roughness:.34}:{roughness:.74,flatShading:true};
+  return new THREE.MeshStandardMaterial({color,...finish,...opts});
+}
 function mesh(g,geo,color,x=0,y=0,z=0,opts={}){
   const m=new THREE.Mesh(geo,mat(color,opts));m.position.set(x,y,z);g.add(m);return m;
 }
@@ -13,7 +21,7 @@ const cone=(g,r,h,c,x,y,z,n=5,o)=>mesh(g,new THREE.ConeGeometry(r,h,n),c,x,y,z,o
 const gem=(g,r,c,x,y,z,o)=>mesh(g,new THREE.OctahedronGeometry(r),c,x,y,z,o);
 const orb=(g,r,c,x,y,z,o)=>mesh(g,new THREE.IcosahedronGeometry(r,0),c,x,y,z,o);
 function ring(g,r,t,c,x,y,z,vertical=false){
-  const m=mesh(g,new THREE.TorusGeometry(r,t,5,16),c,x,y,z,{metalness:.25,roughness:.48});
+  const m=mesh(g,new THREE.TorusGeometry(r,t,6,24),c,x,y,z);
   if(!vertical)m.rotation.x=Math.PI/2;
   return m;
 }
@@ -31,23 +39,6 @@ function moving(obj,kind){
   obj.userData.atlasMotion=kind;
   return obj;
 }
-function plaque(g,crafted,grade=1,stage=0){
- const sides=crafted?6:32;
-  cyl(g,.38,.45,.13,palette.base,0,.10,0,sides);
-  cyl(g,.40,.42,.06,palette.brass,0,.195,0,sides,{metalness:.2});
-  cyl(g,.345,.39,.075,palette.parchment,0,.26,0,sides);
-  if(!crafted){for(let i=0;i<6;i++){const a=-.85+i*.34;const pip=cube(g,.046,.055,.025,i<grade?0xffe4a0:0x40382f,.413*Math.sin(a),.12,.413*Math.cos(a),{emissive:i<grade?0xdca84a:0,emissiveIntensity:i<grade?.45:0});pip.rotation.y=a;}}
- if(crafted){for(let i=1;i<stage;i++)ring(g,.38,.013,palette.gold,0,.17+i*.032,0);ring(g,.34,.018,palette.gold,0,.31,0);for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2])gem(g,.045,palette.gold,.35*Math.cos(a),.29,.35*Math.sin(a));}
-}
-function book(g,c=palette.paper){
- cube(g,.66,.10,.48,palette.ink,0,.39,0);
- const left=cube(g,.30,.07,.43,c,-.165,.49,0);left.rotation.z=.19;
- const right=cube(g,.30,.07,.43,palette.parchment,.165,.49,0);right.rotation.z=-.19;
- cube(g,.035,.10,.44,palette.brass,0,.49,0);
- for(const x of [-.18,.18]){const line=cube(g,.17,.012,.018,0x9d8c73,x,.555,-.08);line.rotation.z=x<0?.19:-.19;}
- for(let i=0;i<3;i++){const pivot=new THREE.Group();pivot.position.set(0,.55+i*.018,0);g.add(pivot);pivot.rotation.z=-.24+i*.13;const page=folded(pivot,[[0,0,-.19],[.30,.07,-.19],[.30,.09,.19],[0,0,.19],[.15,.035,0]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],i===1?palette.parchment:c);moving(pivot,"page");pivot.userData.phase=i*1.9;}
- const glyph=moving(gem(g,.055,palette.gold,0,.94,0,{emissive:palette.gold,emissiveIntensity:.3}),"rune");return glyph;
-}
 function quill(g,c=0xc5a5dc,x=0,y=.55,z=0,tilt=0){
  const q=new THREE.Group();g.add(q);q.position.set(x,y,z);q.rotation.z=tilt;moving(q,"quill");
  beam(q,[0,-.12,0],[.13,.85,0],.016,palette.brass,6);
@@ -56,19 +47,6 @@ function quill(g,c=0xc5a5dc,x=0,y=.55,z=0,tilt=0){
  folded(vane,[[0,0,0],[side*w,.07,0],[side*w*.56,.20,.018],[.035,.16,0],[side*w*.45,.085,.036]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],c);
  }}
  return q;
-}
-function bottle(g,c=0x7771b4,withQuill=false){
- cyl(g,.28,.31,.12,palette.brass,0,.38,0,12);
- const vessel=new THREE.Group();g.add(vessel);vessel.position.y=.43;moving(vessel,"vessel");
- const liquid=orb(vessel,.245,c,0,.22,0,{roughness:.28,emissive:c,emissiveIntensity:.22});liquid.scale.set(.98,.83,.98);moving(liquid,"liquid");
- const glass=mesh(vessel,new THREE.SphereGeometry(.27,12,8),0xc8e5d7,0,.25,0,{transparent:true,opacity:.26,roughness:.16,metalness:.12,depthWrite:false,flatShading:false});glass.scale.y=1.06;
- cyl(vessel,.115,.16,.17,0xc8d4b0,0,.53,0,10,{transparent:true,opacity:.65,depthWrite:false});
- cyl(vessel,.15,.15,.055,palette.brass,0,.61,0,12);
- cyl(vessel,.10,.10,.07,palette.ink,0,.665,0,10);
- ring(vessel,.22,.018,palette.brass,0,.14,0);
- for(let i=0;i<4;i++){const b=moving(orb(vessel,.032+i*.006,0xc4f29a,(i%2?1:-1)*.105,.18+i*.045,(i%2?-.07:.07),{emissive:c,emissiveIntensity:.45}),"bubble");b.userData.phase=i*.27;}
- if(withQuill)quill(g,palette.paper,.02,1.04,0,-.20).scale.setScalar(.65);
- else{for(let i=0;i<2;i++){const p=moving(orb(g,.048,c,(i?-.10:.10),1.18,0,{transparent:true,opacity:.5,depthWrite:false,emissive:c,emissiveIntensity:.15}),"vapor");p.userData.phase=i*.55;}}
 }
 function lantern(g,c=0xf3a44f,roof=true){
   cyl(g,.25,.32,.12,palette.brass,0,.41,0,6);
@@ -81,16 +59,6 @@ function lantern(g,c=0xf3a44f,roof=true){
   if(roof){cone(g,.34,.23,palette.parchment,0,1.10,0,6);orb(g,.06,palette.gold,0,1.26,0);}
   else ring(g,.21,.019,palette.gold,0,1.10,0);
 }
-function stamp(g,c=0xb85358,dark=false){
- cyl(g,.31,.31,.075,c,0,.36,0,16);
- const head=new THREE.Group();g.add(head);head.position.y=.52;moving(head,"stamp");
- cyl(head,.27,.28,.17,dark?palette.ink:c,0,0,0,10);
- ring(head,.22,.022,palette.gold,0,.09,0);
- cyl(head,.12,.19,.18,palette.brass,0,.17,0,10);
- cyl(head,.12,.08,.31,dark?0x55466b:0x995349,0,.40,0,10);
- orb(head,.18,c,0,.59,0);
- const seal=moving(ring(g,.28,.018,c,0,.405,0),"sealGlow");seal.material.emissive.setHex(c);seal.material.emissiveIntensity=.15;
-}
 function compass(g,c=0xd6b36d,needle=false){
   cyl(g,.12,.23,.17,palette.brass,0,.41,0,8);
   cyl(g,.08,.12,.36,palette.base,0,.61,0,8);
@@ -102,172 +70,258 @@ function compass(g,c=0xd6b36d,needle=false){
   pointer.rotation.y=.65;moving(pointer,"needle");
   orb(dial,.047,c,0,.16,0);
 }
-function spool(g,c=0x76b49b,extra=false){
-  cyl(g,.29,.30,.075,palette.brass,0,.40,0,10);
-  cyl(g,.25,.25,.47,c,0,.68,0,12);
-  for(const y of [.50,.60,.70,.80])ring(g,.245,.018,0xa8d4bb,0,y,0);
-  const winding=new THREE.Group();g.add(winding);winding.position.y=.68;
-  const strand=beam(winding,[.25,-.19,0],[.20,.19,.16],.022,0xd1f4dc);for(let i=0;i<3;i++)beam(winding,[.24,-.15+i*.12,0],[.12,-.08+i*.12,.21],.012,0xd1f4dc);moving(winding,"spool");
-  cyl(g,.30,.29,.075,palette.parchment,0,.96,0,10);
-  cyl(g,.08,.08,.14,palette.brass,0,1.04,0,8);
-  if(extra){const h=ring(g,.17,.025,0xb85358,0,1.20,0,true);h.rotation.y=.65;}
-  else orb(g,.065,palette.gold,0,1.13,0);
-}
-function crystal(g,c=0x85d7d9,lens=false){
-  cyl(g,.26,.32,.11,palette.ink,0,.40,0,6);
-  ring(g,.25,.023,palette.brass,0,.48,0);
-  if(lens){
-    const holder=ring(g,.35,.035,palette.gold,0,.95,0,true);holder.rotation.y=.52;
-    const disk=gem(g,.31,0xa8e4df,0,.95,0,{roughness:.24,metalness:.12,emissive:0x308b89,emissiveIntensity:.16});disk.scale.set(1,1,.36);disk.rotation.y=.52;moving(disk,"lens");
-    for(const x of [-.21,.21])beam(g,[x,.45,0],[x,.77,0],.031,palette.brass);
-    orb(g,.08,0xf7bb61,0,1.39,0,{emissive:0xf3a44f,emissiveIntensity:.25});
-  }else{
-    const main=gem(g,.32,c,0,.91,0,{roughness:.25,metalness:.18,emissive:0x277b80,emissiveIntensity:.10});main.scale.set(.83,1.55,.83);main.rotation.y=.32;moving(main,"crystal");
-    for(const [x,z] of [[-.20,.09],[.19,-.07]]){const shard=gem(g,.15,0xaee5e0,x,.62,z,{roughness:.25,metalness:.12});shard.scale.y=1.5;shard.rotation.z=x<0?.24:-.24;}
-  }
-}
 function bird(g,kite=false){
  cyl(g,.11,.22,.26,palette.brass,0,.45,0,6);
  const body=new THREE.Group();g.add(body);body.position.y=.94;moving(body,"birdBody");
  const c=kite?0x76b49b:palette.paper;
  folded(body,[[0,.14,-.28],[-.08,.06,.18],[0,.27,0],[.08,.06,.18]],[[0,1,2],[0,2,3],[1,3,2]],c);
- for(const side of [-1,1]){const pivot=new THREE.Group();body.add(pivot);pivot.position.x=side*.035;const w=folded(pivot,[[0,.14,-.22],[0,.27,0],[side*.39,.14,.01],[side*.18,-.12,.10],[0,.06,.26]],[[0,1,2],[0,2,3],[1,4,3],[1,3,2]],c);moving(pivot,"wing");pivot.userData.side=side;}
+ for(const side of [-1,1]){const pivot=new THREE.Group();body.add(pivot);pivot.position.x=side*.035;const w=folded(pivot,[[0,.14,-.22],[0,.27,0],[side*.39,.14,.01],[side*.18,-.12,.10],[0,.06,.26]],[[0,1,2],[0,2,3],[1,4,3],[1,3,2]],c);beam(pivot,[0,.14,-.22],[side*.39,.14,.01],.011,brass);
+   folded(pivot,[[0,.26,.01],[side*.30,.16,.01],[side*.17,.18,.086]],[[0,1,2]],kite?materials.thread:palette.gold);
+   moving(pivot,"wing");pivot.userData.side=side;}
  if(kite){beam(g,[0,.54,0],[0,.91,0],.018,palette.brass);const tail=quill(body,0xc5a5dc,0,-.04,.18,.5);tail.scale.setScalar(.48);}
  else{beam(body,[0,.11,-.18],[0,.42,-.27],.035,palette.parchment);cone(body,.072,.18,palette.gold,0,.43,-.30,4).rotation.x=-Math.PI/2;}
 }
-function coal(g,grade){
- for(let i=0;i<Math.ceil(grade/2);i++){const x=i===0?0:i===1?-.20:.20,y=i===0?.66:.49,chunk=new THREE.Group();g.add(chunk);chunk.position.set(x,y,0);moving(chunk,"coalChunk");chunk.userData.phase=i*.9;
- const rock=orb(chunk,i===0?.31:.18,0x332f35,0,0,0,{roughness:.87});rock.scale.y=1.1+grade*.05;rock.rotation.z=i*.6;
- const scale=i===0?1:.62;
- for(const [a,b] of [[[-.13,.13,.18],[.06,-.02,.25]],[[.06,-.02,.25],[.13,-.16,.16]],[[-.13,.13,.18],[-.06,.23,.14]]]){
- const line=beam(chunk,a.map(v=>v*scale),b.map(v=>v*scale),(.012+grade*.003)*scale,0xf39444);line.material.emissive.setHex(0xff741b);line.material.emissiveIntensity=.45;moving(line,"emberVein");}
- }
- for(let i=0;i<2+Math.floor(grade/2);i++){const p=moving(gem(g,.026+i*.004,0xffb45d,(i%2?1:-1)*.13,.9,0,{emissive:0xff8a26,emissiveIntensity:.9,transparent:true,opacity:.8,depthWrite:false}),"emberParticle");p.userData.phase=i*.23;}
-}
-function water(g,c,grade){
- const drop=mesh(g,new THREE.SphereGeometry(.265,16,12),c,0,.79,0,{roughness:.16,metalness:.05,transparent:true,opacity:.87,flatShading:false,emissive:c,emissiveIntensity:.08});drop.scale.set(.85,1.34,.85);moving(drop,"waterBody");
- const highlight=moving(orb(g,.078,0xc6efff,-.105,.91,.14,{transparent:true,opacity:.65,depthWrite:false}),"waterHighlight");highlight.scale.set(.55,1.4,.65);
- for(let i=0;i<Math.ceil(grade/2);i++){const r=ring(g,.29+i*.021,.018,0x9dddfa,0,.57+i*.18,0);r.rotation.z=.35+i*.45;moving(r,"waterOrbit");r.userData.phase=i*1.8;const bead=moving(orb(g,.055,c,.29,.57+i*.18,0,{emissive:c,emissiveIntensity:.25}),"waterBead");bead.userData.phase=i*2.1;}
-}
-function sand(g,c,grade){
- const frame=new THREE.Group();g.add(frame);frame.position.y=.76;moving(frame,"hourglass");
- cyl(frame,.30,.30,.07,palette.brass,0,-.36,0,12);cyl(frame,.28,.28,.07,palette.brass,0,.37,0,12);
- cone(frame,.22,.35,c,0,-.18,0,12);cone(frame,.22,.35,c,0,.19,0,12).rotation.z=Math.PI;
- for(const x of [-.27,.27])beam(frame,[x,-.36,0],[x,.37,0],.025,palette.brass);
- for(let i=0;i<5;i++){const p=moving(orb(frame,.025,c,0,.12,0,{emissive:c,emissiveIntensity:.16}),"sandGrain");p.userData.phase=i*.2;}
- if(grade>=3)moving(ring(g,.34,.024,c,0,.78,0),"orbit");
-}
 function guardian(g,c){cyl(g,.24,.31,.19,0xb28c68,0,.43,0,6);cube(g,.39,.38,.25,c,0,.76,0);orb(g,.19,0xd2ad81,0,1.12,0);for(const x of [-.26,.26]){const arm=moving(cube(g,.16,.42,.18,0xb28c68,x,.76,0),"arm");arm.userData.side=Math.sign(x);}gem(g,.10,0x79cae7,0,.84,.17);}
-function web(g,c){spool(g,c,true);for(let i=0;i<6;i++){const a=i*Math.PI/3;beam(g,[0,.8,0],[.35*Math.cos(a),1.12,.35*Math.sin(a)],.012,c);}moving(ring(g,.35,.017,c,0,1.12,0),"orbit");}
-
 // Sculptural atlas redesign. No changes to the combat rules: motion and geometry only.
 // Every recipe follows its original family through the actual crafting ancestry.
 const designFamilies = {"glass-prism":{"design":"glass-prism","roots":["coal","sand","water"]},"steam-geyser":{"design":"steam-geyser","roots":["coal","water","wax"]},"paper-lantern":{"design":"paper-lantern","roots":["coal","paper","wax"]},"phoenix-fold":{"design":"phoenix-fold","roots":["coal","feather","paper"]},"venom-tide":{"design":"venom-tide","roots":["poison","water","sand"]},"venom-quill":{"design":"venom-quill","roots":["poison","feather","paper"]},"viper-web":{"design":"viper-web","roots":["poison","thread","feather"]},"cursed-seal":{"design":"cursed-seal","roots":["poison","wax","paper"]},"sandstorm":{"design":"sandstorm","roots":["sand","feather","thread"]},"crane-fold":{"design":"crane-fold","roots":["paper","feather","thread"]},"seal-press":{"design":"seal-press","roots":["paper","wax","sand"]},"living-manuscript":{"design":"living-manuscript","roots":["paper","thread","wax"]},"clay-sentinel":{"design":"clay-sentinel","roots":["water","sand","paper"]},"wind-kite":{"design":"wind-kite","roots":["feather","thread","water"]},"frost-quill":{"design":"frost-quill","roots":["water","feather","sand"]},"toxic-furnace":{"design":"toxic-furnace","roots":["coal","poison","wax"]},"ember-loom":{"design":"ember-loom","roots":["coal","thread","poison"]},"cinder-stamp":{"design":"cinder-stamp","roots":["coal","thread","wax"]},"venom-script":{"design":"venom-script","roots":["coal","paper","poison"]},"blight-loom":{"design":"blight-loom","roots":["sand","thread","poison"]},"venom-stamp":{"design":"venom-stamp","roots":["feather","poison","wax"]},"river-script":{"design":"river-script","roots":["paper","thread","water"]},"steam-folio":{"design":"steam-folio","roots":["coal","paper","water"]},"venom-font":{"design":"venom-font","roots":["poison","water","wax"]},"frost-seal":{"design":"frost-seal","roots":["feather","water","wax"]},"ash-kite":{"design":"ash-kite","roots":["coal","feather","sand"]},"sevenfold-prism":{"design":"glass-prism","roots":["coal","sand","water"]},"pressure-font":{"design":"steam-geyser","roots":["coal","water","wax"]},"beacon-lantern":{"design":"paper-lantern","roots":["coal","paper","wax"]},"solar-phoenix":{"design":"phoenix-fold","roots":["coal","feather","paper"]},"venom-delta":{"design":"venom-tide","roots":["poison","water","sand"]},"plague-quill":{"design":"venom-quill","roots":["poison","feather","paper"]},"serpent-loom":{"design":"viper-web","roots":["poison","thread","feather"]},"hex-press":{"design":"cursed-seal","roots":["poison","wax","paper"]},"dune-tempest":{"design":"sandstorm","roots":["sand","feather","thread"]},"whisper-crane":{"design":"crane-fold","roots":["paper","feather","thread"]},"bastion-crest":{"design":"seal-press","roots":["paper","wax","sand"]},"glyph-loom":{"design":"living-manuscript","roots":["paper","thread","wax"]},"terracotta-guardian":{"design":"clay-sentinel","roots":["water","sand","paper"]},"gale-kite":{"design":"wind-kite","roots":["feather","thread","water"]},"winter-quill":{"design":"frost-quill","roots":["water","feather","sand"]},"miasma-furnace":{"design":"toxic-furnace","roots":["coal","poison","wax"]},"cinder-loom":{"design":"ember-loom","roots":["coal","thread","poison"]},"flame-seal":{"design":"cinder-stamp","roots":["coal","thread","wax"]},"blight-manuscript":{"design":"venom-script","roots":["coal","paper","poison"]},"venom-sieve":{"design":"blight-loom","roots":["sand","thread","poison"]},"toxic-sigil":{"design":"venom-stamp","roots":["feather","poison","wax"]},"tidal-manuscript":{"design":"river-script","roots":["paper","thread","water"]},"mist-archive":{"design":"steam-folio","roots":["coal","paper","water"]},"blight-font":{"design":"venom-font","roots":["poison","water","wax"]},"glacial-seal":{"design":"frost-seal","roots":["feather","water","wax"]},"cinder-kite":{"design":"ash-kite","roots":["coal","feather","sand"]},"dawn-archive":{"design":"glass-prism","roots":["coal","sand","water"]},"sunwing-guardian":{"design":"phoenix-fold","roots":["coal","feather","paper"]},"drowned-manuscript":{"design":"clay-sentinel","roots":["water","sand","paper"]},"widows-scripture":{"design":"venom-quill","roots":["poison","feather","paper"]},"royal-bulwark":{"design":"seal-press","roots":["paper","wax","sand"]},"whiteout":{"design":"frost-quill","roots":["water","feather","sand"]},"storm-loom":{"design":"viper-web","roots":["poison","thread","feather"]},"black-testament":{"design":"toxic-furnace","roots":["coal","poison","wax"]},"thousand-wing-guardian":{"design":"crane-fold","roots":["paper","feather","thread"]},"sands-of-eternity":{"design":"sandstorm","roots":["sand","feather","thread"]},"living-tapestry":{"design":"living-manuscript","roots":["paper","thread","wax"]},"caldera-engine":{"design":"steam-geyser","roots":["coal","water","wax"]},"infernal-loom":{"design":"ember-loom","roots":["coal","thread","poison"]},"blazing-crest":{"design":"cinder-stamp","roots":["coal","thread","wax"]},"plague-archive":{"design":"venom-script","roots":["coal","paper","poison"]},"toxic-weave":{"design":"blight-loom","roots":["sand","thread","poison"]},"blight-seal":{"design":"venom-stamp","roots":["feather","poison","wax"]},"tidebound-archive":{"design":"river-script","roots":["paper","thread","water"]},"vapor-codex":{"design":"steam-folio","roots":["coal","paper","water"]},"plague-geyser":{"design":"venom-font","roots":["poison","water","wax"]},"winter-crest":{"design":"frost-seal","roots":["feather","water","wax"]},"ashwing":{"design":"ash-kite","roots":["coal","feather","sand"]},"eternal-codex":{"design":"living-manuscript","roots":["paper","thread","wax"]},"venom-testament":{"design":"venom-quill","roots":["poison","feather","paper"]},"keepers-atlas":{"design":"seal-press","roots":["paper","wax","sand"]},"storm-of-leaves":{"design":"viper-web","roots":["poison","thread","feather"]},"solar-palimpsest":{"design":"glass-prism","roots":["coal","sand","water"]},"frozen-meridian":{"design":"frost-quill","roots":["water","feather","sand"]},"chronicle-of-dust":{"design":"sandstorm","roots":["sand","feather","thread"]},"skybound-scribe":{"design":"crane-fold","roots":["paper","feather","thread"]},"crimson-weave":{"design":"ember-loom","roots":["coal","thread","poison"]},"infernal-edict":{"design":"cinder-stamp","roots":["coal","thread","wax"]},"forbidden-codex":{"design":"venom-script","roots":["coal","paper","poison"]},"pestilent-tapestry":{"design":"blight-loom","roots":["sand","thread","poison"]},"pestilent-edict":{"design":"venom-stamp","roots":["feather","poison","wax"]},"tidal-codex":{"design":"river-script","roots":["paper","thread","water"]},"evermist-codex":{"design":"steam-folio","roots":["coal","paper","water"]},"blackwater-font":{"design":"venom-font","roots":["poison","water","wax"]},"absolute-seal":{"design":"frost-seal","roots":["feather","water","wax"]},"ashwing-sovereign":{"design":"ash-kite","roots":["coal","feather","sand"]}};
-const materials={paper:0xf0dfb6,poison:0x83a747,wax:0x9f394d,thread:0x4b9b87,coal:0x40363a,water:0x68b9df,sand:0xc8a05f,feather:0xb7a2d2};
-const brass=0xb89155,dark=0x51443c,ivory=0xf3e4c4;
+const materials={paper:0xf0dfb6,poison:0x83a747,wax:0xc12448,thread:0x138574,coal:0x40363a,water:0x178bd2,sand:0xc8a05f,feather:0xb7a2d2};
+const brass=0xd59b53,dark=0x2a2331,ivory=0xf3e4c4;
 const shine=(c,p=.22)=>({emissive:c,emissiveIntensity:p,roughness:.42});
 function node(g,x=0,y=0,z=0,kind){
  const n=new THREE.Group();g.add(n);n.position.set(x,y,z);if(kind)moving(n,kind);return n;
 }
 function tube(g,points,r,c,opts={}){
  const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
- return mesh(g,new THREE.TubeGeometry(path,Math.max(8,points.length*4),r,5,false),c,0,0,0,opts);
+ return mesh(g,new THREE.TubeGeometry(path,Math.max(8,points.length*3),r,7,false),c,0,0,0,opts);
 }
 function blade(g,h,w,c,lean=.1){
  return folded(g,[[0,0,0],[-w,.28*h,.025],[0,.68*h,.09],[w,.34*h,.025],[lean,h,0],[0,.35*h,-.035]],[[0,1,5],[1,2,5],[2,4,5],[4,3,5],[3,0,5],[1,4,2],[2,4,3]],c);
 }
+// Turned profiles are specified from the foot to the lip in (radius, height).
+function turned(parent,profile,color,options={},segments=20){
+  return mesh(parent,new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),segments),color,0,0,0,options);
+}
 function foot(g,c,grade,stage){
- // Slim inlaid mounting plate; leave the actual silhouette to the sculpture.
- const n=stage?6:8;
- cyl(g,.34,.39,.065,dark,0,.066,0,n);
- cyl(g,.35,.35,.035,brass,0,.119,0,n,{metalness:.25,roughness:.48});
- cyl(g,.325,.337,.028,0xdac59f,0,.151,0,n);
- for(let i=0;i<(stage||grade);i++){
-  const a=(i-((stage||grade)-1)*.5)*.25;
-  const p=cube(g,.035,.026,.028,c,.30*Math.sin(a),.175,.30*Math.cos(a));p.rotation.y=a;
- }
+  const sides=stage?12:24;
+  turned(g,[[.39,.048],[.42,.07],[.415,.10],[.37,.118],[.35,.173],[0,.173]],dark,{},sides);
+  turned(g,[[.412,.084],[.417,.094],[.415,.103],[.383,.115],[.379,.132],[.39,.15],[.38,.167],[.348,.175]],brass,{},sides);
+  cyl(g,.345,.36,.02,0x212539,0,.17,0,sides);
+  ring(g,.33,.011,palette.gold,0,.18,0);
+  ring(g,.247,.012,brass,0,.18,0);
+  const n=stage||grade;
+  for(let i=0;i<n;i++){
+    const a=(i-(n-1)*.5)*.31;
+    const jewel=gem(g,.04,c,.29*Math.sin(a),.191,.29*Math.cos(a));
+    jewel.rotation.y=a;jewel.scale.set(.85,.62,1.2);
+  }
+  if(stage){
+    for(let i=0;i<6;i++){
+      const p=node(g);p.rotation.y=i*Math.PI/3+Math.PI/6;
+      cube(p,.066,.066,.095,brass,0,.15,-.356).rotation.x=-.23;
+      gem(p,.041,c,0,.185,-.367);
+    }
+  }
+}
+
+// An open illuminated folio. The two leaves are cambered along the binding.
+function folio(g,grade,color=ivory){
+  const stand=node(g,0,.52,0);
+  stand.rotation.x=.57;
+  for(const side of [-1,1]){
+    const leaf=node(stand,0,0,0);
+    leaf.rotation.z=side*.23;
+    cube(leaf,.365,.052,.53,0x293553,side*.18,-.048,0);
+    cube(leaf,.34,.047,.486,0xd1a367,side*.17,.001,0);
+    const points=[],faces=[];
+    for(let j=0;j<=6;j++){
+      const u=j/6,y=.028+.048*Math.sin(u*Math.PI);
+      for(const z of [-.235,.235])points.push([side*u*.34,y,z]);
+      if(j){const k=2*j;faces.push([k-2,k-1,k],[k,k-1,k+1]);}
+    }
+    folded(leaf,points,faces,color);
+    for(const z of [-.185,.185]){
+      beam(leaf,[side*.055,.057,z],[side*.17,.079,z],.008,brass);
+      beam(leaf,[side*.17,.079,z],[side*.295,.054,z],.008,brass);
+    }
+    for(let j=0;j<5;j++){
+      const z=(j-2)*.057;
+      const w=j===4?.185:.265;
+      beam(leaf,[side*.08,.07,z],[side*.165,.08,z],.007,0x64383a);
+      beam(leaf,[side*.165,.08,z],[side*w,.07,z],.007,0x64383a);
+    }
+    for(const z of [-.227,.227])cube(leaf,.068,.065,.072,brass,side*.33,-.024,z);
+  }
+  beam(stand,[0,-.024,-.28],[0,-.024,.28],.037,brass,10);
+  const ribbon=cube(stand,.068,.015,.20,materials.wax,.017,.038,.276);
+  ribbon.rotation.x=.23;
+  for(let i=0;i<Math.ceil(grade/2);i++){
+    const page=node(stand,0,.045,0,"page");
+    page.rotation.z=.49+i*.48;page.userData.phase=i*1.65;
+    folded(page,[[0,0,-.21],[.30,.07,-.21],[.32,.12,.17],[0,0,.21],[.16,.085,0]],
+      [[0,1,4],[1,2,4],[2,3,4],[3,0,4]],i%2?palette.parchment:palette.paper);
+    // A gilt compass rose is embossed on the turned leaf.
+    const crest=node(page,.16,.092,0);
+    crest.rotation.z=.31;
+    ring(crest,.065,.006,brass,0,0,0);
+    for(let j=0;j<4;j++){
+      const ray=node(crest);ray.rotation.y=j*Math.PI/2;
+      gem(ray,.035,0x963b48,0,.004,.036).scale.set(.42,.15,1.45);
+    }
+  }
+  const star=moving(gem(g,.093,palette.gold,0,.98+grade*.025,0,shine(0xffca55,.5)),"rune");
+  star.scale.y=1.55;
 }
 function paperSculpture(g,grade){
- const count=grade<3?3:grade<5?4:5;
- for(let i=0;i<count;i++){
-  const a=i*Math.PI*2/count+.28;
-  const p=node(g,Math.cos(a)*.13,.21,Math.sin(a)*.13,"page");
-  p.rotation.y=-a+Math.PI/2;p.rotation.z=(i%2?1:-1)*.13;p.userData.phase=i*.9;
-  blade(p,.61+grade*.065,.13,i%2?0xe3ca94:ivory,.09);
-  beam(p,[0,.08,.015],[.04,.45,.04],.009,brass);
- }
- if(grade>=4){const n=node(g,0,.46,0);blade(n,.55,.09,ivory,-.05);n.rotation.y=Math.PI/4;}
+  turned(g,[[.24,.18],[.25,.22],[.13,.265],[.09,.38],[.19,.42],[0,.42]],brass);
+  folio(g,grade);
 }
 function poisonSculpture(g,grade){
- const heart=mesh(g,new THREE.SphereGeometry(.16+grade*.012,10,8),0x83b53d,0,.61,0,shine(0x83b53d,.35));heart.scale.y=1.3;moving(heart,"liquid");
- const count=grade<3?3:grade<5?4:5;
- for(let i=0;i<count;i++){
-  const a=i*2*Math.PI/count;
-  const p=node(g,0,.19,0);p.rotation.y=a;
-  tube(p,[[.21,0,0],[.28,.20,0],[.17,.45,.03],[.12,.70,.07]],.045,0x344b30);
-  const tip=cone(p,.072,.25,0x54723b,.13,.66,.07,5);tip.rotation.z=.30;
-  if(grade>=3){const leaf=blade(node(p,.22,.33,0),.25,.09,materials.poison,.13);leaf.rotation.z=-.6;}
- }
- for(let i=0;i<2+Math.floor(grade/2);i++){const m=orb(g,.035,0xb9dc76,Math.sin(i*2.4)*.11,.57+i*.045,Math.cos(i*2.4)*.10,shine(0x83b53d));moving(m,"bubble");m.userData.phase=i*.21;}
+  const c=0xb3fa5b;
+  const vessel=node(g,0,.19,0,"vessel");
+  vessel.scale.y=1+grade*.045;
+  turned(vessel,[[.12,0],[.20,.05],[.254,.17],[.26,.31],[.22,.43],[.096,.56],[.096,.67]],
+    0x73d68a,{...polished,transparent:true,opacity:.32,depthWrite:false});
+  const elixir=turned(vessel,[[.115,.016],[.18,.06],[.235,.17],[.245,.30],[.222,.4],[.20,.407],[0,.397]],
+    0x378a22,{...polished,emissive:0x76cf03,emissiveIntensity:.19});
+  moving(elixir,"liquid");
+  cyl(vessel,.13,.13,.067,brass,0,.655,0,16);
+  cyl(vessel,.093,.075,.11,0x653d2a,0,.734,0,12);
+  ring(vessel,.11,.018,palette.gold,0,.594,0);
+  tube(vessel,[[.153,.12,.183],[.183,.247,.19],[.163,.393,.15],[.112,.49,.101]],.009,0xd4ffa4);
+  for(let i=0;i<3+Math.floor(grade/2);i++){
+    const vine=node(vessel);vine.rotation.y=i*2*Math.PI/(3+Math.floor(grade/2));
+    tube(vine,[[.14,0,0],[.25,.09,.03],[.26,.22,.08],[.216,.34,.155]],.02,0x204836);
+    const leaf=node(vine,.25,.135,.065);leaf.rotation.z=-.40;leaf.rotation.y=-.68;
+    blade(leaf,.25,.078,i%2?0x419348:0x97ca42,-.055);
+    const bubble=orb(vessel,.03,c,Math.cos(i*2)*.085,.44+i*.027,Math.sin(i*2)*.08,shine(c,.52));
+    moving(bubble,"bubble").userData.phase=i*.25;
+  }
 }
 function waxSculpture(g,grade){
- const c=materials.wax;
- for(let i=0;i<3;i++){const p=node(g,0,.19,0);p.rotation.y=i*Math.PI*2/3;
-  tube(p,[[.25,0,0],[.23,.23,0],[.26,.44,0],[.16,.72+grade*.04,0]],.083,c);
-  cyl(p,.085,.098,.045,brass,.22,.11,0,8);
-  if(grade>=3)beam(p,[.24,.24,.045],[.23,.48,.045],.014,0xd07877);
- }
- const head=node(g,0,.68,0,"stamp");const disk=cyl(head,.19+grade*.012,.19+grade*.012,.09,c,0,0,0,12);disk.rotation.x=Math.PI/2;
- const rim=ring(head,.16+grade*.012,.016,brass,0,0,.056,true);
- for(let i=0;i<4;i++){const a=i*Math.PI/2;beam(head,[0,0,.07],[.12*Math.sin(a),.12*Math.cos(a),.07],.017,brass);}
+  const c=materials.wax;
+  turned(g,[[.24,.18],[.29,.22],[.272,.27],[.17,.31],[0,.31]],c);
+  ring(g,.247,.018,brass,0,.268,0);
+  const head=node(g,0,.64,0,"stamp");
+  head.rotation.x=-.57;
+  const r=.245+grade*.011;
+  cyl(head,r,r+.014,.131,c,0,0,0,24).rotation.x=Math.PI/2;
+  for(const z of [-.067,.067]){
+    ring(head,r-.035,.019,palette.gold,0,0,z,true);
+    for(let i=0;i<4;i++){
+      const p=node(head,0,0,z);p.rotation.z=i*Math.PI/2;
+      const ray=gem(p,.076,brass,0,.09,0);
+      ray.scale.set(.58,1.24,.34);
+    }
+    gem(head,.059,0xffc375,0,0,z).scale.z=.62;
+  }
+  for(const s of [-1,1]){
+    tube(g,[[.12*s,.20,.09],[.30*s,.40,.02],[.31*s,.65,-.046],[.20*s,.86,-.12]],.033,brass);
+    gem(g,.061,c,s*.233,.831,-.115);
+  }
+  turned(head,[[.15,.21],[.115,.28],[.069,.35],[.14,.46],[.126,.525],[.085,.56],[0,.575]],0x772037,{...polished});
+  ring(head,.103,.022,brass,0,.303,0);
 }
 function threadSculpture(g,grade){
- const c=materials.thread,loom=node(g,0,.20,0);
- for(const s of [-1,1])tube(loom,[[s*.22,0,0],[s*.33,.30,0],[s*.25,.69,0],[s*.10,.83+grade*.035,0]],.045,brass);
- const n=3+Math.ceil(grade/2);
- for(let i=0;i<n;i++){
-  const h=.18+i*.53/(n-1);
-  beam(loom,[-.25,h,-.045],[.25,.74-h*.55,.045],.013,c);
-  beam(loom,[-.25,h,.045],[.25,.74-h*.55,-.045],.009,0xb5dbbb);
- }
- const shuttle=node(loom,0,.43,0,"spool");cyl(shuttle,.09,.11,.21,c,0,0,0,8).rotation.z=Math.PI/2;
+  const harp=node(g,0,.18,0);
+  for(const s of [-1,1]){
+    tube(harp,[[s*.09,0,0],[s*.29,.23,0],[s*.31,.54,0],[s*.28,.74,0],[s*.346,.87,0]],.045,brass);
+    tube(harp,[[s*.05,.04,.046],[s*.23,.23,.046],[s*.25,.54,.046],[s*.23,.78,.046]],.02,materials.thread);
+    gem(harp,.076,materials.thread,s*.345,.88,0).scale.y=1.32;
+  }
+  tube(harp,[[-.30,.76,0],[-.15,.71,0],[.10,.79,0],[.29,.81,0]],.037,brass);
+  const n=4+grade;
+  for(let i=0;i<n;i++){
+    const x=.4*(i/(n-1)-.5);
+    beam(harp,[x*.64,.14,0],[x,.753+.27*x,0],.012,i%2?0x71edd1:0x268573);
+  }
+  const shuttle=node(harp,0,.164,0,"spool");
+  cyl(shuttle,.156,.156,.19,materials.thread,0,0,0,16);
+  for(const y of [-.10,.10])cyl(shuttle,.19,.19,.04,brass,0,y,0,16);
+  for(let i=0;i<4;i++)ring(shuttle,.154,.012,0x68ddc1,0,-.06+.04*i,0);
 }
 function coalSculpture(g,grade){
- const heat=0xff8b35,count=grade>=4?4:3;
- for(let i=0;i<count;i++){const a=i*Math.PI*2/count;const p=node(g,Math.cos(a)*.12,.53+grade*.035,Math.sin(a)*.12,"coalChunk");p.rotation.y=a;
-  const rock=mesh(p,new THREE.DodecahedronGeometry(.23,0),0x353137,0,0,0);rock.scale.set(.75,1.55+grade*.055,.8);rock.rotation.z=(i%2?.18:-.20);
-  const line=tube(p,[[-.07,-.25,.12],[.045,-.09,.18],[-.06,.03,.17],[.04,.20,.12]],.015,heat,shine(heat,.85));moving(line,"emberVein");
- }
- const flame=gem(g,.14,heat,0,.64,0,shine(heat,.8));flame.scale.set(.7,1.5,.7);moving(flame,"flame");
- for(let i=0;i<3;i++){const p=orb(g,.028,0xffbc71,Math.sin(i*2.4)*.12,.94,Math.cos(i*2.4)*.12,shine(heat,.8));moving(p,"emberParticle");p.userData.phase=i*.24;}
+  const heat=0xff6317,n=grade>=4?6:5;
+  turned(g,[[.19,.17],[.23,.23],[.33,.31],[.34,.36],[.29,.38],[0,.38]],dark,{},10);
+  ring(g,.32,.023,brass,0,.35,0);
+  cyl(g,.30,.29,.03,heat,0,.38,0,12,shine(heat,.85));
+  for(let i=0;i<n;i++){
+    const p=node(g,0,.36,0,"coalChunk");p.rotation.y=i*Math.PI*2/n;
+    const h=.26+grade*.033+(i%2)*.105;
+    const rock=node(p,.176,.02,0);rock.rotation.z=-.25;
+    const chunk=mesh(rock,new THREE.DodecahedronGeometry(.14),0x2b2836,0,.12,0);
+    chunk.scale.set(.78,h/.25,.95);
+    const line=tube(rock,[[.065,.018,.063],[.113,.088,.012],[.105,.145,.044],[.075,.12+h*.38,-.025]],.014,heat,shine(heat,.85));
+    moving(line,"emberVein");
+  }
+  const flame=turned(g,[[.045,0],[.135,.12],[.125,.22],[.077,.32],[.003,.52]],0xff8b0d,shine(0xff730d,.76),7);
+  flame.position.y=.52;flame.scale.y=1+grade*.06;moving(flame,"flame");
+  const spark=gem(g,.132,0xffefa1,0,.78,0,shine(0xffcc22,.88));spark.scale.y=1.43;moving(spark,"flame");
+  for(let i=0;i<3;i++){
+    const p=orb(g,.033,0xffbc71,Math.sin(i*2.4)*.14,.94,Math.cos(i*2.4)*.14,shine(heat,.8));
+    moving(p,"emberParticle");p.userData.phase=i*.24;
+  }
 }
 function waterSculpture(g,grade,c=materials.water){
- cyl(g,.25,.30,.10,brass,0,.24,0,12);
- cyl(g,.23,.23,.045,c,0,.302,0,16,shine(c,.16));
- const count=grade<3?2:3;
- for(let i=0;i<count;i++){
-  const p=node(g,0,.25,0);p.rotation.y=i*Math.PI*2/count;
-  const m=tube(p,[[.19,0,0],[.29,.20,0],[.22,.44,.06],[.03,.70+grade*.035,.16],[-.14,.79+grade*.035,.04]],.075,c,{roughness:.2,metalness:.10,flatShading:false,emissive:c,emissiveIntensity:.12});moving(m,"waterBody");
-  tube(p,[[.21,.09,.045],[.27,.24,.045],[.18,.47,.11],[.03,.65+grade*.035,.19]],.015,0xc0e9f7,{roughness:.2});
- }
+  turned(g,[[.23,.18],[.26,.22],[.316,.29],[.298,.318],[0,.318]],brass);
+  cyl(g,.268,.27,.025,c,0,.32,0,24,polished);
+  const count=grade<3?2:3;
+  for(let i=0;i<count;i++){
+    const p=node(g,0,.315,0,"waterBody");p.rotation.y=i*Math.PI*2/count;
+    const path=[[.155,-.02,0],[.296,.14,.028],[.249,.33,.13],[.05,.53,.19],[-.12,.62,.12],[-.144,.65,.042]];
+    // Narrow both ends to a point so the current has no open tube caps.
+    const curve=new THREE.CatmullRomCurve3(path.map(v=>new THREE.Vector3(...v)));
+    const stream=taperedTube(curve,18,8,t=>.082*Math.sin(Math.PI*t)**.4);
+    mesh(p,stream,c,0,0,0,polished);
+    const glint=path.slice(1,-1).map(([x,y,z])=>[x,y+.038,z+.06]);
+    tube(p,glint,.013,0xb9f6ff,polished);
+    orb(p,.052,0x9defff,-.125,.72,-.032,polished);
+  }
+  const drop=turned(g,[[0,0],[.08,.028],[.123,.105],[.11,.18],[.05,.26],[0,.38]],c,polished);
+  drop.position.y=.84+grade*.03;moving(drop,"liquid");
 }
 function sandSculpture(g,grade){
- const c=materials.sand,n=3+Math.floor((grade-1)/2);
- for(let i=0;i<n;i++){
-  const p=node(g,0,.31+i*.66/(n-1),0,"float");p.rotation.y=i*.75;p.userData.phase=i*.8;
-  const a=i*1.7;const slab=mesh(p,new THREE.DodecahedronGeometry(.23-i*.012,0),i%2?0xd3b179:c,Math.cos(a)*.08,0,Math.sin(a)*.08);slab.scale.set(1,.42,.86);
-  slab.rotation.z=i%2?.18:-.13;
-  beam(p,[-.12,-.03,.12],[.12,.02,.12],.011,0xf2d69c);
- }
- for(let i=0;i<4;i++){const p=orb(g,.026,c,Math.sin(i*1.8)*.21,.7,Math.cos(i*1.8)*.21,shine(c,.12));moving(p,"sandGrain");p.userData.phase=i*.2;}
+  const p=node(g,0,.635,0,"hourglass");
+  const glass=[ [.026,0],[.041,.07],[.145,.17],[.18,.24],[.18,.31],[.14,.354],[0,.36] ];
+  for(const side of [-1,1]){
+    const cup=node(p);if(side<0)cup.rotation.x=Math.PI;
+    turned(cup,glass,0x92d9f1,{...polished,transparent:true,opacity:.28,depthWrite:false});
+    tube(cup,[[.022,.055,.03],[.069,.16,.103],[.095,.26,.155],[.09,.306,.153]],.008,0xfff8dc);
+    cyl(cup,.243,.26,.06,brass,0,.375,0,16);
+    cyl(cup,.195,.234,.057,dark,0,.423,0,16);
+    ring(cup,.2,.013,palette.gold,0,.457,0);
+    cyl(cup,.123,.16,.024,materials.sand,0,.458,0,12);
+  }
+  turned(p,[[0,.024],[.028,.085],[.13,.186],[.16,.255],[0,.255]],0xf29b25,shine(0xff9112,.40));
+  turned(p,[[.12,-.35],[.17,-.31],[.166,-.272],[0,-.19]],0xe49525);
+  beam(p,[0,-.22,0],[0,.08,0],.011,0xffc041);
+  for(let i=0;i<3+Math.floor(grade/3);i++){
+    const q=node(p);q.rotation.y=.92+i*Math.PI*2/(3+Math.floor(grade/3));
+    tube(q,[[.214,-.36,0],[.263,0,0],[.214,.36,0]],.019,brass);
+    gem(q,.039,palette.gold,.26,0,0);
+    const grain=orb(p,.019,0xffc55c,0,.025,0,shine(0xffbf3d,.32));
+    moving(grain,"sandGrain");grain.userData.phase=i*.22;
+  }
 }
 function featherSculpture(g,grade){
- const n=grade<3?2:grade<5?3:4;
- for(let i=0;i<n;i++){
-  const side=i%2?1:-1,p=node(g,side*.045,.29,0,"quill");p.rotation.z=side*(.28+i*.08);p.rotation.y=i*.55;p.userData.side=side;
-  tube(p,[[0,0,0],[side*.09,.30,0],[side*.14,.59,.04],[side*.13,.72+grade*.035,.09]],.014,ivory);
-  for(let j=0;j<5;j++){const h=.12+j*.12,w=.14*Math.sin((j+1)*Math.PI/6);const f=node(p,side*.14*h/.8,h,0,"vane");f.userData.side=side;f.userData.phase=j*.6;folded(f,[[0,0,0],[side*w,.09,-.015],[side*w*.75,.23,.035],[0,.16,.025],[side*w*.42,.105,.055]],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],j%2?0xd5c7e7:materials.feather);}
- }
+  turned(g,[[.16,.18],[.23,.21],[.245,.32],[.216,.39],[.14,.427],[.135,.485],[0,.485]],0x443368,polished,12);
+  for(const [r,y] of [[.22,.23],[.143,.445],[.15,.484]])ring(g,r,.019,brass,0,y,0);
+  const count=1+Math.floor(grade/3);
+  for(let i=0;i<count;i++){
+    const q=node(g,0,.455,0,"quill");
+    q.rotation.y=.46+(i===1?Math.PI:i===2?1.6:0);q.rotation.z=i?-.44:-.18;
+    if(i)q.scale.setScalar(.72);
+    tube(q,[[0,0,0],[.02,.27,.012],[.09,.59,.039],[.176,.888,.065]],.016,palette.gold);
+    for(let j=0;j<7;j++){
+      const t=j/7,y=.13+t*.625,x=.14*t*t+.025*t+.007,w=.199*Math.sin((t+.13)*Math.PI);
+      const f=node(q,x,y,t*.046,"vane");f.userData.phase=j*.55;
+      for(const side of [-1,1]){
+        const span=w*side*(side===1?.82:1);
+        folded(f,[[0,0,0],[span,.116,-.015],[span*.84,.225,-.005],[.025,.108,.01],[span*.54,.105,.012]],
+          [[0,1,4],[1,2,4],[2,3,4],[3,0,4]],j>4?0xf2dfff:j%2?0xc399f7:0xa16ae6);
+      }
+    }
+  }
 }
 const sculpt={paper:paperSculpture,poison:poisonSculpture,wax:waxSculpture,thread:threadSculpture,coal:coalSculpture,water:waterSculpture,sand:sandSculpture,feather:featherSculpture};
 
@@ -292,8 +346,14 @@ function frame(g,c=brass,h=.70,width=.25){
 }
 function lens(g,c,stage){
  const p=node(g,0,.78,0,"lens");const r=.19+stage*.022;
- ring(p,r,.043,brass,0,0,0,true);
- mesh(p,new THREE.SphereGeometry(r*.85,12,8),c,0,0,0,shine(c,.24)).scale.z=.25;
+ ring(p,r,.037,brass,0,0,0,true);
+ ring(p,r-.041,.009,palette.gold,0,0,.018,true);
+ for(let i=0;i<4;i++){
+   const mount=node(p);mount.rotation.z=i*Math.PI/2;
+   gem(mount,.047,dark,0,r,.028).scale.set(.66,1.3,.65);
+   gem(mount,.023,c,0,r,.05);
+ }
+ mesh(p,new THREE.SphereGeometry(r*.85,20,14),c,0,0,0,{...polished,metalness:.36,emissive:c,emissiveIntensity:.10}).scale.z=.46;
  cyl(g,.09,.17,.48,dark,0,.44,0,6);
  for(const s of [-1,1])beam(g,[s*.19,.25,0],[s*r,.76,0],.03,brass);
 }
@@ -312,7 +372,7 @@ function press(g,c,stage){
  cyl(g,.27,.29,.07,c,0,.24,0,12);
 }
 function openArchive(g,c,stage){
- const p=node(g,0,.30,0);p.scale.set(.82,.86,.82);book(p,c);
+ const p=node(g,0,.16,0);p.scale.set(.9,.88,.9);folio(p,stage,c);
  if(stage>=2){const n=node(g,-.23,.32,-.12);n.rotation.y=.7;blade(n,.52,.13,c,.08);}
  if(stage>=3){const n=node(g,.24,.32,-.11);n.rotation.y=-.7;blade(n,.60,.12,ivory,-.08);}
 }
@@ -322,7 +382,7 @@ function wingMachine(g,c,stage,kite=false){
 }
 function reservoir(g,c,stage){
  cyl(g,.24,.29,.09,dark,0,.24,0,8);
- const o=mesh(g,new THREE.SphereGeometry(.20+stage*.012,12,9),c,0,.55,0,shine(c,.3));o.scale.y=1.35;moving(o,"liquid");
+ const o=mesh(g,new THREE.SphereGeometry(.20+stage*.012,16,12),c,0,.55,0,{...polished,emissive:c,emissiveIntensity:.18});o.scale.y=1.35;moving(o,"liquid");
  for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const p=node(g,0,.22,0);p.rotation.y=a;tube(p,[[.26,0,0],[.28,.30,0],[.13,.61,0]],.035,brass);}
  cyl(g,.10,.15,.12,brass,0,.88,0,8);
 }
@@ -490,6 +550,7 @@ export function makeAtlasTower(t){
   if(stage===4){for(const s of [-1,1]){const p=node(core,s*.22,.48,-.12);blade(p,.49,.095,recipe?.roots?.includes("paper")?ivory:materials[root]??c,s*.06);p.rotation.z=-s*.20;}}
   core.scale.set(1,1+(stage-1)*.065,1);
  }
- if(t.temp)cyl(g,.43,.43,.022,0x8eb8bd,0,.035,0,16);
+ if(t.temp)cyl(g,.43,.43,.022,0x8eb8bd,0,.064,0,24);
+ batchDetails(g);
  return g;
 }

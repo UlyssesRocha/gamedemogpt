@@ -1,12 +1,21 @@
+import { reflections, taperedTube } from "./atelier.js";
 import * as THREE from "three";
 
-// Authored modular meshes, local -Z is forward. No network assets or textures.
+// Authored modular meshes, local -Z is forward. The ink and brass use the same studio reflections as the towers.
 const P={ink:0x222132,shadow:0x121320,edge:0x4b435f,jade:0x53b998,blue:0x73b7d5,violet:0x9875c9,paper:0xd8bc83,gold:0xb98a3c,amber:0xffc45e};
 function part(g,geo,c,x,y,z,opt={}){
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:opt.rough??.53,metalness:opt.metal??0,emissive:opt.glow??0,emissiveIntensity:opt.glow? .75:0,flatShading:opt.flat??false}));
+  const metal=opt.metal??(c===P.gold ? .68 : 0);
+  const wet=c===P.ink||c===P.shadow||c===P.edge;
+  const rough=opt.rough??(wet?.23:metal?.34:.53);
+  const gloss=metal||wet||rough<.4;
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    color:c,roughness:rough,metalness:metal,flatShading:opt.flat??false,
+    emissive:opt.glow??0,emissiveIntensity:opt.glow ? .65 : 0,
+    envMap:gloss?reflections():null,envMapIntensity:metal?.84:.62
+  }));
   m.position.set(x,y,z);g.add(m);if(opt.motion)m.userData.motion=opt.motion;return m;
 }
-function ball(g,c,p,s,opt={}){const m=part(g,new THREE.IcosahedronGeometry(1,opt.detail??1),c,...p,opt);m.scale.set(...s);return m;}
+function ball(g,c,p,s,opt={}){const detail=opt.detail??(!opt.flat&&Math.max(...s)>.15?2:1);const m=part(g,new THREE.IcosahedronGeometry(1,detail),c,...p,opt);m.scale.set(...s);return m;}
 function cone(g,c,p,r,h,opt={}){return part(g,new THREE.ConeGeometry(r,h,opt.sides??6),c,...p,opt);}
 function ring(g,c,p,r,t,opt={}){return part(g,new THREE.TorusGeometry(r,t,6,24),c,...p,opt);}
 function link(g,c,a,b,r1,r2,opt={}){
@@ -16,8 +25,12 @@ function link(g,c,a,b,r1,r2,opt={}){
 }
 function eye(g,x,y,z,c,r=.06){
   ball(g,P.shadow,[x,y,z],[r*1.35,r*1.1,r*.48],{rough:.7});
-  ball(g,c,[x,y,z-.022],[r*.84,r*.64,r*.38],{glow:c,rough:.3});
-  ball(g,0xfff6df,[x-r*.19,y+r*.18,z-.043],[r*.22,r*.18,r*.12],{glow:0xffffff,detail:0});
+  const iris=ball(g,c,[x,y,z-.022],[r*.83,r*.56,r*.38],{glow:c,rough:.3});
+  iris.material.emissiveIntensity=.36;
+  iris.rotation.z=-Math.sign(x)*.23;
+  // A vertical pupil and glint keep the eyes legible under the overhead camera.
+  ball(g,P.shadow,[x,y,z-.022-r*.36],[r*.24,r*.395,r*.115],{rough:.19,detail:0});
+  ball(g,0xfff6df,[x-r*.24,y+r*.23,z-.022-r*.39],[r*.22,r*.18,r*.12],{glow:0xffffff,detail:0});
 }
 function segmentLeg(g,side,z,c,spread=.39){
   const pivot=new THREE.Group();pivot.position.set(side*.15,.24,z);pivot.userData.motion="leg";g.add(pivot);
@@ -32,15 +45,26 @@ export function buildPolishedMob(g,id){
   case "blot":{
     ball(g,P.ink,[0,.25,0],[.29,.25,.29],{detail:2,rough:.22});
     for(let i=0;i<7;i++){const a=i*2*Math.PI/7;ball(g,i%2?P.ink:0x35334d,[Math.cos(a)*.19,.115,Math.sin(a)*.19],[.135,.105,.135],{rough:.23});}
-    ball(g,0x4a5b58,[-.09,.43,.03],[.13,.105,.15],{rough:.24});
-    for(const s of [-1,1])eye(g,s*.105,.31,-.249,0xbdf7d5,.078);
+    // The rising nib of the droplet curves back over its trailing edge.
+    const curl=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,.40,.025),new THREE.Vector3(-.044,.51,.06),
+      new THREE.Vector3(-.065,.60,.13),new THREE.Vector3(-.04,.65,.20)
+    ]);
+    const skin=taperedTube(curl,10,10,t=>.145*(1-t)**1.6+.004);
+    part(g,skin,P.ink,0,0,0,{rough:.2});
+    ball(g,P.jade,[-.032,.695,.214],[.025,.032,.024],{glow:P.jade});
+    for(const s of [-1,1])eye(g,s*.105,.31,-.249,0x67e8be,.078);
     ball(g,P.shadow,[0,.195,-.278],[.073,.022,.018],{rough:.38});
     for(let i=0;i<3;i++)ball(g,P.jade,[.16-i*.045,.42+i*.022,.1],[.027,.038,.027],{glow:P.jade,detail:0});
     break;
   }
   case "crawler":{
     ball(g,P.ink,[0,.26,.09],[.20,.17,.29],{rough:.42});
-    for(let i=0;i<4;i++)ball(g,i%2?0x34384e:0x46536c,[0,.34,.24-i*.12],[.21-i*.013,.09,.092],{flat:true});
+    for(let i=0;i<4;i++){
+      const z=.24-i*.12;
+      ball(g,i%2?0x303558:0x384161,[0,.34,z],[.21-i*.013,.093,.096],{metal:.32,rough:.28});
+      ball(g,P.blue,[0,.43,z],[.025,.014,.063],{glow:P.blue,detail:0});
+    }
     ball(g,P.shadow,[0,.27,-.18],[.16,.15,.15]);
     for(const s of [-1,1]){
       for(let i=0;i<3;i++)segmentLeg(g,s,.19-i*.17,0x57667f,.34+(i===1?.04:0));
@@ -140,6 +164,10 @@ export function buildPolishedMob(g,id){
         const p=ball(wing,j===1?0xf1d4a2:0xc6a87d,[s*(.11+j*.067),.005,.035+j*.045],[.12,.022,.19-j*.018],{flat:true,rough:.76});p.rotation.y=-s*(.30+j*.16);
         link(wing,0xffe0a0,[0,.029,0],[s*(.19+j*.07),.03,.08+j*.045],.008,.003,{glow:0xe1ad58});
       }
+      // Paired concentric ink markings are attached to the wing pivot.
+      for(const [r,y,tint] of [[.076,.032,P.ink],[.058,.039,P.gold],[.039,.045,0x45315d],[.016,.05,c]]){
+        ball(wing,tint,[s*.24,y,.107],[r,.009,r*1.18],{detail:1});
+      }
       const tip=cone(wing,0xb6a087,[s*.32,0,.12],.06,.22,{sides:3});tip.rotation.z=-s*Math.PI/2;
     }break;
   }
@@ -174,6 +202,10 @@ export function buildPolishedMob(g,id){
       const page=part(g,new THREE.BoxGeometry(.21,.025,.29),0xddc9a8,s*.10,.40,-.24,{rough:.9});page.rotation.x=-.40;page.rotation.z=s*.16;
       for(let j=0;j<3;j++)link(g,c,[s*.035,.43+j*.008,-.31+j*.045],[s*.145,.43+j*.008,-.31+j*.045],.007,.007,{glow:c});
       const ribbon=cone(g,0x473967,[s*.17,.29,.06],.12,.35,{sides:4,motion:"tail"});ribbon.rotation.x=Math.PI;
+    }
+    for(let j=0;j<5;j++){
+      const a=j*Math.PI*2/5;
+      link(g,P.gold,[.205*Math.cos(a),.655,.025+.205*Math.sin(a)],[0,.915,0],.013,.005);
     }
     const h=rune(g,c,0,.93,0,.22);h.userData.motion="bossHalo";break;
   }
@@ -249,6 +281,8 @@ export function buildPolishedMob(g,id){
       const shoulder=new THREE.Group();shoulder.position.set(s*.27,.45,0);shoulder.userData.motion="shell";g.add(shoulder);
       ball(shoulder,P.gold,[0,0,0],[.15,.13,.22],{flat:true,metal:.6});
       ball(shoulder,0x4b354c,[s*.055,.035,0],[.11,.095,.18],{flat:true});
+      const trim=ring(shoulder,P.gold,[s*.047,.074,.015],.105,.012);
+      trim.rotation.x=Math.PI/2;trim.scale.y=1.46;
       const spike=cone(shoulder,P.gold,[s*.06,.13,.03],.07,.20,{metal:.55});spike.rotation.z=-s*.28;
       ball(g,0x211c31,[s*.23,.18,.02],[.13,.16,.15],{flat:true});
       eye(g,s*.085,.65,-.185,P.amber,.063);
@@ -257,6 +291,11 @@ export function buildPolishedMob(g,id){
     ball(g,P.amber,[0,.37,-.322],[.095,.11,.06],{glow:P.amber,flat:true});
     part(g,new THREE.CylinderGeometry(.23,.205,.07,8),P.gold,0,.81,0,{metal:.65});
     for(let i=0;i<6;i++){const a=i*Math.PI/3;const m=cone(g,i===3?0xffd783:P.gold,[Math.cos(a)*.19,.91,Math.sin(a)*.19],.066,i%2?.19:.25,{metal:.6,sides:4});m.rotation.z=-Math.cos(a)*.15;m.rotation.x=Math.sin(a)*.15;}
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3;
+      const jewel=part(g,new THREE.OctahedronGeometry(.034),0xc42952,Math.cos(a)*.22,.815,Math.sin(a)*.22,{rough:.18});
+      jewel.scale.y=1.28;
+    }
     ball(g,P.amber,[0,.96,0],[.047,.065,.047],{glow:P.amber,detail:0});
     const halo=rune(g,P.amber,0,.07,0,.36);halo.userData.motion="bossHalo";
     break;

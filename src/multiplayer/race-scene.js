@@ -1,7 +1,8 @@
+import { lightAtlas } from "../atelier.js";
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {AtlasScene} from "../scene.js?v=damage-first1";
-import {makeWritingDesk} from "../desk-art.js?v=2";
+import {AtlasScene} from "../scene.js?v=atelier1";
+import {makeWritingDesk} from "../desk-art.js?v=atelier1";
 import {makeInkEndpoint} from "../corruption-art.js?v=parchment-floor1";
 import {inside,MATERIALS} from "../logic.js?v=damage-first1";
 import {raceSeatTransform} from "./race-layout.js";
@@ -22,8 +23,7 @@ export class RaceScene{
     this.controls=new OrbitControls(this.camera,canvas);this.controls.enableRotate=false;this.controls.enableDamping=true;
     this.controls.minZoom=.75;this.controls.maxZoom=4.6;this.controls.screenSpacePanning=true;
     this.controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};this.controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
-    this.scene.add(new THREE.HemisphereLight(0xffe9cb,0x65402b,1.65));
-    const sun=new THREE.DirectionalLight(0xffe6c5,2.1);sun.position.set(-20,48,24);this.scene.add(sun);
+    lightAtlas(this.scene);
     this.desk=makeWritingDesk();
     for(const child of this.desk.root.children.slice(1)){child.position.x*=2.25;child.position.z*=2.25;}
     this.scene.add(this.desk.root);

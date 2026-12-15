@@ -37,9 +37,9 @@ function atlasTexture(){
    g.restore();
   }
   // Baked contact shading at the edges, subtle enough to avoid a checkerboard.
-  const edge=18;
+  const edge=28;
   for(const [x0,y0,x1,y1,bx,by,bw,bh] of [[0,0,edge,0,0,0,edge,CELL],[CELL,0,CELL-edge,0,CELL-edge,0,edge,CELL],[0,0,0,edge,0,0,CELL,edge],[0,CELL,0,CELL-edge,0,CELL-edge,CELL,edge]]){
-   const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,"rgba(105,77,41,.10)");q.addColorStop(1,"rgba(105,77,41,0)");g.fillStyle=q;g.fillRect(bx,by,bw,bh);
+   const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,"rgba(105,77,41,.19)");q.addColorStop(1,"rgba(105,77,41,0)");g.fillStyle=q;g.fillRect(bx,by,bw,bh);
   }
   g.restore();
  }
@@ -95,7 +95,7 @@ export function makeParchmentFloor(size,cartography){
  instanced(root,sideGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0}),all);
  const mat=new THREE.MeshStandardMaterial({map:atlasTexture(),roughness:.91,metalness:0});
  for(let i=0;i<COUNT;i++)if(groups[i].length)instanced(root,capGeometry(i),mat,groups[i]);
- const print=new THREE.Mesh(geo(p,uv),new THREE.MeshStandardMaterial({map:cartography,transparent:true,opacity:.16,depthWrite:false,roughness:.93,metalness:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+ const print=new THREE.Mesh(geo(p,uv),new THREE.MeshStandardMaterial({map:cartography,transparent:true,opacity:.38,depthWrite:false,roughness:.93,metalness:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
  print.renderOrder=.5;print.raycast=()=>{};root.add(print);
  return root;
 }

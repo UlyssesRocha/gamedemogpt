@@ -1,5 +1,6 @@
+import { reflections } from "./atelier.js";
 import * as THREE from "three";
-import { makeParchmentFloor } from "./floor-art.js?v=1";
+import { makeParchmentFloor } from "./floor-art.js?v=atelier1";
 
 // Original, deterministic illustrated cartography. The artwork never changes
 // the flat gameplay plane, tile coordinates, or collision/pathfinding.
@@ -77,12 +78,12 @@ function mapTexture(){
   }
   compass(105,140,80);compass(1400,1380,80);
   // Faint survey contours and handwritten cartographer annotations.
-  g.save();g.globalAlpha=.26;
+  g.save();g.globalAlpha=.36;
   for(let j=0;j<10;j++){g.beginPath();g.ellipse(765,765,205+j*10,150+j*9,-.4,0,Math.PI*2);g.strokeStyle="#9a805b";g.lineWidth=1.1;g.stroke();}
   g.font="italic 17px Georgia, serif";g.fillStyle="#765d3c";
   for(const [x,y,t] of [[335,80,"The North Leaves"],[1100,580,"Meridian of Ink"],[50,1020,"Western Reaches"],[1020,1440,"The Last Folio"]])g.fillText(t,x,y);
   g.restore();paperGrain(g,n,n,r);
-  const edge=g.createRadialGradient(n/2,n/2,n*.30,n/2,n/2,n*.71);edge.addColorStop(0,"#76502d00");edge.addColorStop(1,"#76502d27");g.fillStyle=edge;g.fillRect(0,0,n,n);
+  const edge=g.createRadialGradient(n/2,n/2,n*.20,n/2,n/2,n*.70);edge.addColorStop(0,"#5b321900");edge.addColorStop(.6,"#7c402c49");edge.addColorStop(1,"#522f30c2");g.fillStyle=edge;g.fillRect(0,0,n,n);
   return canvasTexture(c);
 }
 function material(color,options={}){return new THREE.MeshStandardMaterial({color,roughness:.92,...options});}
@@ -111,8 +112,8 @@ function ribbon(parent,x,z,color,length){
 }
 export function makeFloatingAtlas(size=17){
   const root=new THREE.Group(),half=size/2;
-  const leather=material(0x512a25),leatherEdge=material(0x2c1b19),brass=material(0xb68743,{metalness:.42,roughness:.48});
-  const pages=[0xc9ad7e,0xe1c795,0xb99a6b,0xe8d4aa].map(c=>material(c));
+  const leather=material(0x512a25),leatherEdge=material(0x2c1b19),brass=material(0xe9b85d,{metalness:.7,roughness:.32,envMap:reflections(),envMapIntensity:.88});
+  const pages=[0xbc925a,0xe1bf8d,0xbb995e,0xd8b77c].map(c=>material(c));
   for(const side of [-1,1]){
     slab(root,folioOutline(side,half+.69,size+1.24,20),-1.18,.21,leatherEdge);
     slab(root,folioOutline(side,half+.64,size+1.12,20),-1.01,.13,leather);
@@ -140,9 +141,20 @@ export function makeFloatingAtlas(size=17){
   }
   const backing=material(0xcdb184);
   cuboid(root,size+.82,.16,size+.82,0,-.145,0,backing);
-  const border=canvas(1536),bg=border.getContext("2d"),br=random(351);bg.fillStyle="#d9ba81";bg.fillRect(0,0,1536,1536);paperGrain(bg,1536,1536,br);
+  const border=canvas(1536),bg=border.getContext("2d"),br=random(351);bg.fillStyle="#443045";bg.fillRect(0,0,1536,1536);paperGrain(bg,1536,1536,br);
   bg.strokeStyle="#916132";bg.lineWidth=3;bg.strokeRect(10,10,1516,1516);bg.strokeStyle="#edcf8e";bg.lineWidth=2;bg.strokeRect(15,15,1506,1506);
   for(const [x,y,a] of [[22,22,0],[1514,22,Math.PI/2],[1514,1514,Math.PI],[22,1514,-Math.PI/2]]){bg.save();bg.translate(x,y);bg.rotate(a);bg.strokeStyle="#a57337";bg.lineWidth=2;for(const n of [0,1,2]){bg.beginPath();bg.moveTo(0,6+n*4);bg.quadraticCurveTo(19+n*3,22,70+n*15,0);bg.stroke();bg.beginPath();bg.moveTo(6+n*4,0);bg.quadraticCurveTo(22,19+n*3,0,70+n*15);bg.stroke();}bg.restore();}
+  // Alternating gold lozenges and fine rules along the leather binding.
+  for(let side=0;side<4;side++){
+    bg.save();bg.translate(768,768);bg.rotate(side*Math.PI/2);bg.translate(-768,-768);
+    for(let x=40;x<1500;x+=14){
+      const big=(x-40)%84===0;
+      const d=big?9:3;
+      polygon(bg,[[x-d,24],[x,24-d*.72],[x+d,24],[x,24+d*.72]],big?"#f6d98d":"#b58a5c");
+    }
+    ink(bg,[[34,32],[1502,32]],"#dfa65a",2);
+    bg.restore();
+  }
   // Keep the gilded margin, but cut out its centre so it cannot cover tile seams.
   const outer=half+.395,shape=new THREE.Shape();
   shape.moveTo(-outer,-outer);shape.lineTo(outer,-outer);shape.lineTo(outer,outer);shape.lineTo(-outer,outer);shape.closePath();
@@ -152,6 +164,22 @@ export function makeFloatingAtlas(size=17){
   const marginGeo=new THREE.ShapeGeometry(shape),pos=marginGeo.attributes.position,uv=marginGeo.attributes.uv;
   for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+outer)/(2*outer),(pos.getY(i)+outer)/(2*outer));
   const margin=new THREE.Mesh(marginGeo,material(0xffffff,{map:canvasTexture(border)}));margin.rotation.x=-Math.PI/2;margin.position.y=.039;root.add(margin);
+  // Raised, chamfered corner guards and enamel cabochons stay off the grid.
+  const guard=new THREE.Shape();
+  guard.moveTo(-.14,-.14);guard.lineTo(1.17,-.14);guard.lineTo(.966,.10);
+  guard.lineTo(.15,.10);guard.lineTo(.10,.15);guard.lineTo(.10,.966);
+  guard.lineTo(-.14,1.17);guard.closePath();
+  const guardGeo=new THREE.ExtrudeGeometry(guard,{depth:.055,bevelSegments:2,bevelSize:.024,bevelThickness:.023});
+  guardGeo.rotateX(-Math.PI/2);
+  const stone=new THREE.OctahedronGeometry(.116);
+  const garnet=material(0xb71f3b,{metalness:.23,roughness:.17,envMap:reflections()});
+  for(let i=0;i<4;i++){
+    const corner=new THREE.Group();corner.rotation.y=i*Math.PI/2;root.add(corner);
+    const plate=new THREE.Mesh(guardGeo,brass);
+    plate.position.set(-half-.20,.047,half+.20);corner.add(plate);
+    const jewel=new THREE.Mesh(stone,garnet);jewel.position.copy(plate.position);
+    jewel.position.y=.128;jewel.scale.y=.67;corner.add(jewel);
+  }
   root.add(makeParchmentFloor(size,mapTexture()));
   return {root};
 }

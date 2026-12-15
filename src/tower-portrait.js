@@ -1,5 +1,6 @@
+import { lightAtlas } from "./atelier.js";
 import * as THREE from "three";
-import { makeAtlasTower } from "./tower-art.js?v=atlas-powers1";
+import { makeAtlasTower } from "./tower-art.js?v=atelier1";
 // One reusable offscreen renderer. Cache only requested portraits, not all 260.
 let renderer=null,unavailable=false;
 const cache=new Map(),pending=new Map();
@@ -16,13 +17,11 @@ function imageFor(t){
    renderer.outputColorSpace=THREE.SRGBColorSpace;
   }
   const scene=new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffedcf,0x7a6771,2.5));
-  const key=new THREE.DirectionalLight(0xffe0ad,3);key.position.set(3,5,4);scene.add(key);
-  const rim=new THREE.DirectionalLight(0xb6d4ff,1.7);rim.position.set(-3,2,-3);scene.add(rim);
+  lightAtlas(scene,true);
   model=makeAtlasTower({...t,type:t.type??t.id,temp:false});
   scene.add(model);model.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const span=Math.max(size.x,size.y,size.z)*.83;
+  const span=Math.max(size.x,size.y,size.z)*.72;
   if(!Number.isFinite(span)||span<=0)return null;
   const camera=new THREE.OrthographicCamera(-span,span,span,-span,.01,30);
   camera.position.copy(center).add(new THREE.Vector3(2.9,2.25,3.5));camera.lookAt(center);camera.updateProjectionMatrix();

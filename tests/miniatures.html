@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Mazequill miniature checks</title>
+<script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+<style>
+  body { color: #ffefca; background: #211c25; font: 16px system-ui; margin: 2rem; }
+  canvas { display: block; width: min(100%, 960px); }
+</style>
+<h1>Mazequill miniature checks</h1>
+<p id="status">Checking meshes and animation poses…</p>
+<canvas></canvas>
+<script type="module">
+import * as THREE from "three";
+import { MATERIALS, RECIPES, SCROLL_ROOTS, elementInfo } from "../src/logic.js";
+import { makeAtlasTower } from "../src/tower-art.js";
+import { prepareTowerMotion, animateTower } from "../src/combat-art.js";
+import { makeMob, animateMob } from "../src/mob-art.js";
+import { POLISHED_MOBS } from "../src/mob-models.js";
+import { lightAtlas } from "../src/atelier.js";
+
+function check(root,id){
+  root.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root);
+  if(box.isEmpty()||![...box.min,...box.max].every(Number.isFinite))throw Error(id+" invalid bounds");
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const g=o.geometry;
+    for(const a of Object.values(g.attributes)){
+      if(!a.array.every(Number.isFinite))throw Error(id+" non-finite vertex data");
+    }
+    if(g.index&&!g.index.array.every(i=>i<g.attributes.position.count))throw Error(id+" invalid index");
+    g.dispose();o.material.dispose();
+  });
+}
+
+function preview(){
+  const canvas=document.querySelector("canvas");
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setSize(1200,600,false);
+  renderer.setClearColor(0xd9c3a4);
+  renderer.debug.onShaderError=()=>{throw Error("Shader failed to compile")};
+  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-3.2,3.2,1.6,-1.6,.01,40);
+  lightAtlas(scene,true);
+  camera.position.set(0,10,12);camera.lookAt(0,.57,0);
+  SCROLL_ROOTS.forEach((type,i)=>{
+    const model=makeAtlasTower({...elementInfo(type),type});
+    model.position.set((i%4-1.5)*1.5,0,Math.floor(i/4)*2-1);
+    model.rotation.y=.42;scene.add(model);
+  });
+  renderer.render(scene,camera);
+  const gl=renderer.getContext();
+  if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("WebGL render failed");
+}
+
+const result=document.getElementById("status");
+try{
+  const types=[...Object.keys(MATERIALS),...RECIPES.map(r=>r.id)];
+  for(const type of types){
+    const model=makeAtlasTower({...elementInfo(type),type});
+    prepareTowerMotion(model);model.userData.firedAt=990;
+    animateTower(model,1000,false,{target:{x:10,z:12},dt:.1});
+    check(model,type);
+  }
+  let count=0;
+  for(const variant of POLISHED_MOBS)for(let tier=1;tier<=4;tier++){
+    const mob=makeMob(variant,0x89ee99,tier);
+    animateMob(mob,{id:1,variant,progress:.4},[{x:0,z:1},{x:0,z:0}],2000);
+    check(mob,variant+" tier "+tier);count++;
+  }
+  preview();
+  result.textContent="Passed for "+types.length+" towers and "+count+" enemy variants.";
+}catch(error){
+  result.textContent="Failed. "+error.message;
+  throw error;
+}
+</script>
+</html>

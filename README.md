@@ -236,3 +236,10 @@ Material-specific local animation rigs, cooldown-driven anticipation, event-driv
 The eight-scroll catalogue retains all 52 original crafted tower identities and adds 10 four-stage hybrid families (92 crafted towers, 48 base grades, 140 combat identities). Stage I / II / III / IV totals: 26 / 26 / 22 / 18. Existing Stage I recipes are unchanged. Higher-stage recipes preserve the three-scroll dependency of their parent family instead of accumulating inaccessible fourth-to-seventh roots. Each still requires three exact-grade pieces; Stage III uses Stage II + Stage I + grade IV, and Stage IV uses Stage III + grade VI + grade V. New variants use existing family art and abilities; combat stats derive from the existing formula.
 
 Exhaustive enumeration of all 56 five-scroll drafts: Stage I 3–7, Stage II 3–7, Stage III 2–6, Legendary 2–5; 10–23 hybrid towers total, 2–6 grade-I starter choices. Every selected scroll participates in at least one grade-I hybrid. Regression tests enforce minimums and verify every crafted tower's three required roots. This guarantees recipe access, not equal win rates; combat tuning and visual differentiation remain playtest work.
+
+### Checking the 3D miniatures
+
+With `npm start` running, open [the browser model checks](http://localhost:8000/tests/miniatures.html).
+The page exercises a firing pose for each tower and a movement pose for each enemy tier,
+checks mesh bounds and vertex data, and renders the eight starter designs with WebGL.
+The normal `npm test` suite remains independent of the browser.

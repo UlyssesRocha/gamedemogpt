@@ -7,6 +7,7 @@
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
   <link rel="stylesheet" href="./style.css?v=bind-sheet1">
+  <link rel="stylesheet" href="./planner.css">
   <script type="importmap">
     {
       "imports": {
@@ -151,18 +152,19 @@
     </dialog>
     <dialog id="recipePathDialog" class="overlay-panel atlas-catalogue" aria-labelledby="recipePathTitle">
       <div class="panel-heading"><div><span class="eyebrow">ATLAS · EVOLUTION PATH</span><h2 id="recipePathTitle">Upgrade path</h2></div><button data-close="recipePathDialog" aria-label="Close upgrade path">✕</button></div>
-      <div id="recipePathRoots"></div><p id="recipePathIntro"></p>
+      <div id="planDetail" hidden></div><div id="recipePathRoots"></div><p id="recipePathIntro"></p>
       <h3 class="recipe-stage-heading">Required combinations</h3><div id="recipePathSteps" class="recipe-path-steps"></div>
       <h3 class="recipe-stage-heading">Next upgrades</h3><div id="recipePathNext" class="recipe-path-steps"></div>
     </dialog>
     <section id="scrollSelection" class="scroll-selection" role="dialog" aria-modal="true" aria-labelledby="scrollQuestion">
-      <div class="scroll-panel">
-        <div class="scroll-eyebrow">MAZEQUILL · THE LIVING ATLAS</div>
-        <h1 id="scrollQuestion">Which scrolls will you take into this fight?</h1>
-        <p>Choose five of the eight elements. Only these may be drawn during this battle.</p>
-        <div id="scrollChoices" class="scroll-choices"></div>
-        <details style="max-height:140px;overflow:auto;font-size:.8rem;margin:.35rem 0"><summary>Available tower families</summary><div id="scrollFamilyPreview" style="columns:2;line-height:1.5"></div></details><div class="scroll-footer"><div class="scroll-selection-stats"><b id="scrollCount" aria-live="polite">0 / 5 selected</b><small id="scrollRecipeCount"></small></div><button id="allTowersOpen" class="all-towers-link" type="button" aria-haspopup="dialog">All towers &amp; combinations ↗</button><button id="beginFight" class="primary" type="button" disabled>Seal the Atlas <span aria-hidden="true">›</span></button></div>
-      </div>
+      <header><h1 id="scrollQuestion">Choose scrolls <span id="scrollCount" aria-live="polite"></span></h1>
+        <nav id="planTabs"></nav><b id="swapHint" hidden></b>
+        <button id="allTowersOpen" aria-haspopup="dialog">Codex ↗</button></header>
+      <div id="scrollChoices"></div>
+      <div id="planStages"></div>
+      <footer><div id="coverage" title="Compatible families by role"></div><small id="planNote"></small>
+        <button id="cancelSwap" hidden>Cancel</button><button id="applySwap" hidden>Confirm swap</button>
+        <button id="beginFight" disabled>Start match</button></footer>
     </section>
     <div id="scrollRitual" class="scroll-ritual" role="status" hidden>Attuning the five seals…</div>
     <dialog id="menuDialog" class="overlay-panel">
@@ -185,6 +187,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=sealwall1"></script>
+  <script type="module" src="./src/app.js?v=planner1"></script>
 </body>
 </html>

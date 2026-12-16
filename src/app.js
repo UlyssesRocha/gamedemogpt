@@ -1,3 +1,4 @@
+import {mountPlanner} from "./planner.js";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 import { requestTowerPortrait } from "./tower-portrait.js?v=signatures1";
@@ -1117,38 +1118,18 @@ document.addEventListener("keydown",e=>{
     case "escape":clearSelection();scene.update(game);renderUI();break;
   }
 });
-const scrollDescriptions={paper:"Precision · piercing · detection",poison:"Attrition · poison · curses",wax:"Binding · control · traps",thread:"Multi-target · synergy",coal:"Explosions · fire · detection",water:"Pulses · slow · detection",sand:"Abrasive field · erosion · detection",feather:"Rapid attacks · interception"};
-let chosenScrolls=[];
-function paintScrollSelection(){
- const cards=$("scrollChoices").querySelectorAll("button");
- for(const card of cards){
-  const i=chosenScrolls.indexOf(card.dataset.root);
-  card.setAttribute("aria-pressed",String(i>=0));
-  card.disabled=i<0&&chosenScrolls.length===SCROLL_COUNT;
-  card.querySelector(".scroll-order").textContent=i>=0?"✓":"";
- }
- $("scrollCount").textContent=chosenScrolls.length+" / "+SCROLL_COUNT+" selected";
- const compatible=availableBindings({scrollRoots:chosenScrolls}).filter(r=>!r.refinement);
- const preview=$("scrollFamilyPreview");if(preview){preview.replaceChildren(...compatible.filter(r=>r.stage===1).map(r=>{const el=makeNode("span","",r.name+" · "+r.powerLabel);el.style.display="block";return el;}));}
- $("scrollRecipeCount").textContent=compatible.filter(r=>r.stage===1).length+" tower families · "+compatible.length+" forms";
- $("scrollRecipeCount").classList.toggle("recipe-unavailable",chosenScrolls.length===SCROLL_COUNT&&!compatible.length);
- $("beginFight").disabled=!validScrolls(chosenScrolls);
-}
+let chosenScrolls=[], disposePlanner;
 function openScrollSelection(){
+ disposePlanner?.();
  chosenScrolls=[];
- $("scrollChoices").replaceChildren(...SCROLL_ROOTS.map(root=>{
-  const b=makeNode("button","scroll-choice");b.type="button";b.dataset.root=root;
-  b.style.setProperty("--element",towerIdentity(root,elementInfo(root)).color);
-  const glyph=makeNode("span","tower-icon");glyph.innerHTML=towerIdentity(root,elementInfo(root),{elementOnly:true}).svg;glyph.style.color=towerIdentity(root,elementInfo(root)).color;glyph.setAttribute("aria-hidden","true");
-  b.append(makeNode("span","scroll-order",""),glyph,makeNode("strong","",elementInfo(root).name.replace(/ I$/,"")),makeNode("small","",scrollDescriptions[root]));
-  b.onclick=()=>{const i=chosenScrolls.indexOf(root);if(i>=0)chosenScrolls.splice(i,1);else if(chosenScrolls.length<SCROLL_COUNT)chosenScrolls.push(root);paintScrollSelection();};
-  return b;
- }));
- $("scrollSelection").hidden=false;paintScrollSelection();$("scrollChoices").querySelector("button").focus({preventScroll:true});
+ $("scrollSelection").hidden=false;
+ disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,portrait:portraitFrame,path:openRecipePath,track:toggleRecipePin});
+ $("scrollChoices").querySelector("button").focus({preventScroll:true});
 }
 $("beginFight").onclick=()=>{
  if(game.phase!=="select"||!validScrolls(chosenScrolls)||!landscape())return;
  game=createGame(Math.random,chosenScrolls);game.phase="attune";shownPhase=game.phase;shownWave=game.wave;
+ disposePlanner?.();
  $("scrollSelection").hidden=true;$("scrollRitual").hidden=false;
  scene.attach(game);scene.resetCamera();renderUI();
  scene.startScrollRitual(game.scrollRoots,()=>{

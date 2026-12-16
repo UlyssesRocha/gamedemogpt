@@ -1,7 +1,7 @@
-import {mountPlanner} from "./planner.js";
+import {mountPlanner} from "./planner.js?v=art2";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
-import { requestTowerPortrait } from "./tower-portrait.js?v=signatures1";
+
 import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=undo1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
@@ -88,7 +88,6 @@ function portraitFrame(t,profile){
  const fallback=towerIcon(t.type??t.id);frame.append(fallback);
  const rank=makeNode("span","codex-tower-rank",t.stage?["","I","II","III","IV"][t.stage]:(["","I","II","III","IV","V","VI"][t.grade??1]));
  frame.append(rank);frame.title=profile.rank;
- requestTowerPortrait(t,url=>{if(!url||!frame.isConnected)return;const img=makeNode("img","codex-tower-image");img.alt="";img.onload=()=>{if(frame.isConnected){fallback.hidden=true;frame.classList.add("has-portrait");}};img.src=url;frame.prepend(img);});
  return frame;
 }
 function renderTowerCard(t,tag,hint){
@@ -231,9 +230,20 @@ function makeNode(tag,className,text){
 const NEW_PORTRAITS=["quill","moth","wax","scribe","burrower","revenant","mirror","bloom","unwritten"];
 function baseMobIcon(id,tier=1){const el=makeNode("span","mob-icon");el.dataset.tier=String(tier);const extra=NEW_PORTRAITS.indexOf(id);if(extra>=0){el.classList.add("cinematic","expanded");el.style.backgroundPosition=(extra%3*50)+"% "+(Math.floor(extra/3)*50)+"%";el.setAttribute("aria-hidden","true");return el;}const index=["blot","crawler","wisp","scarab","boss"].indexOf(id);if(id==="serpent"){el.classList.add("cinematic","serpent");}else if(index>=0){el.classList.add("cinematic");el.style.backgroundPosition=(index*25)+"% center";}else el.innerHTML=mobIconSvg(id);el.setAttribute("aria-hidden","true");return el;}
 function mobIcon(id,tier=1,animated=false){const el=baseMobIcon(id,tier);enhanceMobPortrait(el,id,animated);return el;}
+// Row-major atlas order stays independent of the recipe sort order.
+const atlasKeys = "paper poison wax thread coal water sand feather glass-prism steam-geyser paper-lantern phoenix-fold venom-tide venom-quill viper-web cursed-seal sandstorm crane-fold seal-press living-manuscript clay-sentinel wind-kite frost-quill toxic-furnace ember-loom cinder-stamp venom-script blight-loom venom-stamp river-script steam-folio venom-font frost-seal ash-kite solar-bombard puppet-master chronos-engine patient-zero stasis-sanctuary tempest-engine sealbolt-ballista silk-sluice incandescent-loom suture-quill skipping-droplet steam-coil venom-ricochet blot-garden kiln-mortar signal-rocket tide-stamp spore-rocket silt-snare solar-codex overcharge-spindle fortune-seal far-reaching-quill catalytic-reactor enduring-script mark-of-ruin binding-testament miasma-crucible tension-clock dune-harrier".split(" ");
 function towerIcon(type){
-  const identity=towerIdentity(type,elementInfo(type));
-  const el=makeNode("span","tower-icon");el.style.color=identity.color;el.innerHTML=identity.svg;
+  const info=elementInfo(type), identity=towerIdentity(type,info);
+  const el=makeNode("span","tower-icon");
+  el.style.color=identity.color;
+  const slot=atlasKeys.indexOf(info?.design||info?.root);
+  if(slot<0) el.innerHTML=identity.svg;
+  else {
+    el.classList.add("painted");
+    el.style.setProperty("--tile",(slot%8)*100/7+"% "+Math.floor(slot/8)*100/7+"%");
+    const level=info.stage||info.grade;
+    if(level>1)el.dataset.rank=level;
+  }
   el.setAttribute("aria-hidden","true");return el;
 }
 function towerName(type){
@@ -738,9 +748,7 @@ function renderRecipeHud(){
  if(active.pieces.some(p=>game.placements.some(t=>t.id===p.id)))detail.append(makeNode("small","","Uses a new piece · result must be kept to survive the round."));
 }
 function elementBadge(root){
- const identity=towerIdentity(root,elementInfo(root),{elementOnly:true});
- const el=makeNode("span","element-badge"),glyph=makeNode("span","tower-icon");
- glyph.innerHTML=identity.svg;glyph.style.color=identity.color;glyph.setAttribute("aria-hidden","true");
+ const el=makeNode("span","element-badge"),glyph=towerIcon(root);
  el.append(glyph,makeNode("span","",elementInfo(root).name.replace(/ I$/,"")));return el;
 }
 function recipeStageLabel(stage){return ["","Construct","Advanced","Ascended","Legendary"][stage]??"Crafted";}
@@ -1123,7 +1131,7 @@ function openScrollSelection(){
  disposePlanner?.();
  chosenScrolls=[];
  $("scrollSelection").hidden=false;
- disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,portrait:portraitFrame,path:openRecipePath,track:toggleRecipePin});
+ disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,path:openRecipePath,track:toggleRecipePin});
  $("scrollChoices").querySelector("button").focus({preventScroll:true});
 }
 $("beginFight").onclick=()=>{

@@ -49,3 +49,30 @@
 #scrollSelection :is(#beginFight,#applySwap){background:linear-gradient(#ffe19b,#db9c38);color:#261a0e;min-width:22vw}
 #planDetail{padding:6px;color:#f5d197}
 @media(max-width:740px){#planNote{display:none}.planArt .codex-tower-portrait>.tower-icon{width:100%}}
+
+/* Keep the square artwork centered inside portrait and landscape slots. */
+.tower-icon.painted {
+  position:relative; container-type:size; mix-blend-mode:screen;
+}
+.tower-icon.painted::before {
+  content:"";position:absolute;inset:0;margin:auto;
+  width:min(100cqw,100cqh);height:min(100cqw,100cqh);
+  background:url("./atlas-icons.webp") var(--tile) / 800% 800% no-repeat;
+}
+.painted[data-rank]::after {
+  content:attr(data-rank);position:absolute;bottom:0;right:0;
+  border:1px solid #caa675;border-radius:50%;padding:1px;
+  color:#fff5ca;background:#171327;min-width:1em;text-align:center;
+  font:bold clamp(10px,1.4vw,16px)/1 system-ui;
+}
+.planParts .painted::after,.codex-tower-portrait .painted::after{display:none}
+#scrollSelection .planArt .painted{width:100%;height:23dvh;display:block}
+#scrollSelection .planCard{grid-template-columns:39% minmax(0,1fr);gap:3%}
+#scrollSelection .planInfo strong{font-size:1em}
+#scrollSelection .planParts .painted{height:2em}
+#scrollSelection .planParts i{padding:2px;color:white;font-size:.85em}
+#scrollSelection .planParts .absent{opacity:.65}
+#scrollSelection .seal .painted{min-height:0}
+#bindDialog .bind-result-hero .codex-tower-portrait>.painted,
+.codex-tower-portrait>.tower-icon.painted{width:95%;height:95%}
+#bindDialog .bind-tower-card>.painted{width:clamp(36px,6vw,76px);height:clamp(36px,6vw,76px)}

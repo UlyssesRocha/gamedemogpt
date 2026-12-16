@@ -24,7 +24,7 @@ export const plans = RECIPES.map(r=>{
   return {r,roots,pieces,depth,exclusive,tier:score<=6?0:score<=19?1:2};
 }).sort((a,b)=>b.exclusive.length-a.exclusive.length || a.pieces-b.pieces || a.r.name.localeCompare(b.r.name));
 
-export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
+export function mountPlanner({chosen,pins,icon,path,track}) {
   const $ = id=>document.getElementById(id);
   const node = (tag,cls,text)=>{
     const el=document.createElement(tag);
@@ -33,17 +33,10 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
     return el;
   };
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
-  const tabs = ["Available","Potential","All towers"];
+  const tabs = ["Available","Not available","All"];
   const stages = ["Early game","Mid game","Late game"];
   let tab=2, incoming=null, outgoing=null, previous=new Set();
   const fits = (p,list)=>p.roots.every(id=>list.includes(id));
-  const observer=new IntersectionObserver(entries=>{
-    for(const {target,isIntersecting} of entries) if(isIntersecting && target.isConnected) {
-      observer.unobserve(target);
-      const r=bindings.get(target.dataset.id);
-      target.replaceChildren(portrait(r,{rank:r.name}));
-    }
-  });
   const buttons=SCROLL_ROOTS.map(id=>{
     const b=node("button","seal");
     b.append(icon(id),node("span","",name(id)),node("b",""));
@@ -54,7 +47,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
         else if(index>=0) outgoing=id;
         else incoming=id;
       } else if(index>=0) chosen.splice(index,1);
-      else if(chosen.length<SCROLL_COUNT) { chosen.push(id); if(chosen.length===3) tab=0; }
+      else if(chosen.length<SCROLL_COUNT) chosen.push(id);
       else incoming=id;
       paint();
     };
@@ -72,7 +65,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
     if(!incoming||!outgoing)return;
     chosen[chosen.indexOf(outgoing)]=incoming;
     incoming=outgoing=null;
-    tab=0;
+
     paint();
   };
   function card(p,status,allowed) {
@@ -81,7 +74,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
     b.dataset.status=status;
     const art=node("span","planArt");
     art.dataset.id=r.id;
-    observer.observe(art);
+    art.append(icon(r.id));
     const info=node("span","planInfo");
     info.append(node("strong","",r.name),node("small","",r.powerLabel+" · "+pieces+" pcs"));
     const parts=node("span","planParts");
@@ -89,7 +82,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
       const part=icon(id);
       part.title=elementInfo(id).name;
       if(recipeRoots(id).some(root=>!chosen.includes(root))) part.classList.add("absent");
-      part.append(node("i","",elementInfo(id).grade||"✦"));
+      part.append(node("i","",elementInfo(id).grade||elementInfo(id).stage));
       parts.append(part);
     }
     info.append(parts);
@@ -114,7 +107,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
     return b;
   }
   function paint(){
-    observer.disconnect();
+
     const preview=outgoing?chosen.map(id=>id===outgoing?incoming:id):chosen;
     const available=plans.filter(p=>fits(p,chosen));
     const after=plans.filter(p=>fits(p,preview));
@@ -136,7 +129,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
     $("swapHint").textContent=outgoing?name(outgoing)+" → "+name(incoming):incoming?"Choose a scroll to replace with "+name(incoming):"";
     filters.forEach((b,i)=>b.setAttribute("aria-pressed",tab===i));
     const shown=outgoing?plans.filter(p=>fits(p,chosen)!==fits(p,preview)):
-      tab===0?available:tab===1?plans.filter(p=>p.roots.filter(id=>!chosen.includes(id)).length===1):plans;
+      tab===0?available:tab===1?plans.filter(p=>!fits(p,chosen)):plans;
     const groups=stages.map((title,i)=>{
       const col=node("section","planStage"), list=node("div","planList");
       const rows=shown.filter(p=>p.tier===i);
@@ -145,7 +138,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
         const ok=current.has(p.r.id);
         list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):ok&&!previous.has(p.r.id)?"New":"",ok));
       }
-      if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"No towers one scroll away":chosen.length<3?"Choose three compatible scrolls":"No matching towers"));
+      if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":chosen.length<3?"Choose three compatible scrolls":"No matching towers"));
       return col;
     });
     $("planStages").replaceChildren(...groups);
@@ -161,7 +154,7 @@ export function mountPlanner({chosen,pins,icon,portrait,path,track}) {
   $("recipePathDialog").addEventListener("close",clear);
   paint();
   return ()=>{
-    observer.disconnect();
+
     $("recipePathDialog").removeEventListener("close",clear);
   };
 }

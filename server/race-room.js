@@ -1,4 +1,4 @@
-import {SCROLL_ROOTS,validScrolls,createGame,enableRace,raceCleared,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combineAt,moveBindingResult,demolishTile,setTowerTarget} from "../src/logic.js";
+import {SCROLL_ROOTS,validScrolls,createGame,enableRace,raceCleared,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combineAt,canUndoBinding,undoBinding,moveBindingResult,demolishTile,setTowerTarget} from "../src/logic.js";
 
 export function weightedBan(votes,rng=Math.random){
   if(votes.length!==4||votes.some(v=>!SCROLL_ROOTS.includes(v)))throw Error("Four valid ban votes required.");
@@ -51,6 +51,7 @@ export class RaceRoom{
       case "bind":
         if(!Array.isArray(action.ids)||action.ids.length<2||action.ids.length>3||action.ids.some(id=>!Number.isSafeInteger(id)))throw Error("Select two or three ingredients.");
         error=combineAt(g,action.destinationId??action.ids[0],...action.ids);break;
+      case "undoBinding":error=undoBinding(g,action.id);break;
       case "moveBinding":error=moveBindingResult(g,action.id,action.x,action.z);break;
       case "destroy":error=demolishTile(g,action.x,action.z);break;
       case "aim":if(!setTowerTarget(g,action.id,action.x,action.z))error="Target must be inside the selected tower range.";break;
@@ -90,6 +91,7 @@ export class RaceRoom{
           roots:this.phase==="draft"&&p.seat!==seat?null:p.roots,eliminatedAt:p.eliminatedAt,
           board:g?{wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:raceCleared(g)&&g.phase==="ready",
             activeWaves:g.activeWaves.map(w=>({wave:w.wave,route:w.route,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
+            undoable:p.seat===seat?[...g.towers,...g.placements].filter(t=>canUndoBinding(g,t.id)).map(t=>t.id):[],
             towers:g.towers,placements:g.placements,walls:[...g.walls],olderTiles:p.seat===seat?[...g.olderTiles]:[],route:g.route,
             enemies:g.enemies,
             shots:g.shots,events:p.events,eventSeq:p.eventSeq,message:g.message}:null};

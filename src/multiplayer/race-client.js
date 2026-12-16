@@ -28,6 +28,7 @@ async function action(type,extra={}){
   try{const r=await api("action",{...session,action:{type,chapter,...extra}});
     if(type==="bind"){const before=state.players[state.seat].board,dest=[...before.towers,...before.placements].find(t=>t.id===(extra.destinationId??extra.ids[0]));const b=r.state.players[r.state.seat].board,result=dest&&[...b.towers,...b.placements].find(t=>t.bindingWave===chapter&&t.x===dest.x&&t.z===dest.z);
       if(result){selected=[result.id];tile={x:result.x,z:result.z};}bindingDestinationId=null;}
+    if(type==="undoBinding"){selected=[];tile=null;bindingDestinationId=null;aimId=null;}
     if(type==="moveBinding")tile={x:extra.x,z:extra.z};receive(r.state);}
   catch(e){notice(e.message);}finally{busy=false;}
 }
@@ -111,6 +112,13 @@ function render(){
   $("bind").textContent=match?"Bind · "+match.name:"Bind";
   let destinations=$("raceBindingSites");if(!destinations){destinations=document.createElement("div");destinations.id="raceBindingSites";destinations.setAttribute("role","group");$("bind").after(destinations);}
   const eligible=!inactive&&match&&availableBindings({scrollRoots:own.roots}).includes(match);
+  let undo=$("undoBinding");
+  if(!undo){
+    undo=document.createElement("button");undo.id="undoBinding";undo.type="button";
+    undo.textContent="Undo bind";undo.onclick=()=>action("undoBinding",{id:selected[0]});
+    $("bind").after(undo);
+  }
+  undo.hidden=inactive||selected.length!==1||!b.undoable?.includes(selected[0]);
   const moveSites=!inactive&&pieces.length===1?bindingDestinations(b,pieces[0].id):[];
   if(!pieces.some(p=>p.id===bindingDestinationId))bindingDestinationId=pieces[0]?.id??null;
   destinations.hidden=!eligible&&!moveSites.length;

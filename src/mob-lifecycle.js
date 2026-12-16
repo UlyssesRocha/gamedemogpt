@@ -89,29 +89,11 @@ export class MobLifecycle{
     const phase=e.progress*Math.PI*2/.72, idle=now*.003+e.id*.63;
     const profile=mobAnimationProfile(kind);
     let x=body.scale.x/size,y=body.scale.y/size,z=body.scale.z/size;
-    if(kind==="blot"){
-      const stride=moving?Math.sin(phase):0;
-      y=1+.13*stride;x=1-.065*stride;z=1+.09*(moving?Math.cos(phase):0);
-      body.position.y=.012+Math.max(0,stride)*.025;body.rotation.x=moving?.09*Math.cos(phase):0;
-    }else if(kind==="crawler"){
-      const gait=moving?Math.sin(phase*2):0;x=y=z=1;body.position.y=.018+Math.abs(gait)*.027;
-      body.rotation.x=.045*gait;body.rotation.z+=gait*.045;
-      let legIndex=0;
-      for(const p of root.userData.parts)if(p.kind==="leg"){
-        const side=Math.sign(p.x)||1,g=crawlerGait(e.progress,legIndex++%3,side);
-        p.o.rotation.y=p.ry+(moving?g.sweep*side:0);p.o.rotation.z=p.rz+(moving?g.lift*side*2.4:0);
-        p.o.position.y=p.y+(moving?g.lift:0);
-      }
-    }else if(kind==="wisp"){
-      x=z=1;
-      const hover=!reduced&&!stopped?Math.sin(idle):0;body.position.y=.09+hover*.065;
-      body.rotation.x=moving?-.14:0;body.rotation.z+=hover*.045;
-      for(const [i,p] of root.userData.parts.entries())if(p.kind==="tail"){
-        const wave=!reduced&&!stopped?Math.sin(idle*1.5-i*.65):0;
-        p.o.rotation.x=p.rx+wave*.25+(moving?-.19:0);p.o.rotation.z=p.rz+wave*.12;
-        p.o.position.y=p.y+wave*.018;
-      }
-      y=1+hover*.035;
+    if(root.userData.opening){
+      // These actors drive their own joints. The lifecycle only handles
+      // heading, impact and spawn transforms on their outer container.
+      x=y=z=1;
+      if(reduced)body.rotation.z=0;
     }else if(profile.motion==="walker"){
       const stride=moving?Math.sin(phase):0;
       body.position.y=.012+Math.abs(stride)*.025;body.rotation.x=stride*.055;
@@ -155,7 +137,10 @@ export class MobLifecycle{
       m.m.emissiveIntensity=m.intensity*low+hit*.62;
     }
     s.shadow.material.opacity=.43*(.5+.5*appear)*(profile.motion==="hover"?.65:1);
-    s.shadow.scale.setScalar(size*(profile.motion==="hover"?1+body.position.y*.45:1));
+    const lift=root.userData.lift??0;
+    const airborne=kind==="blot"||kind==="wisp";
+    if(airborne)s.shadow.material.opacity*=1-Math.max(0,lift)*2.6;
+    s.shadow.scale.setScalar(size*(airborne?1-lift*.95:profile.motion==="hover"?1+body.position.y*.45:1));
   }
   burst(e,now,style,count){
     const accent=profileColor(e),size=1+((e.tier??1)-1)*.12;

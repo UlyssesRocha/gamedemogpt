@@ -1,15 +1,10 @@
 // Compact 96px HUD artwork. Boolean entries are reserved for the full WebP pack.
 export const PORTRAIT_PACK=Object.freeze({
-  "blot": "strip",
-  "crawler": "strip",
+  "blot": true,
+  "crawler": true,
   "scarab": "strip",
   "serpent": "strip",
-  "wisp": {
-    "kind": "atlas",
-    "row": 0,
-    "index": 0,
-    "count": 4
-  },
+  "wisp": true,
   "quill": {
     "kind": "atlas",
     "row": 0,

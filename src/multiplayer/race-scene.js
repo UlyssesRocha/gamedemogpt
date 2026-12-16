@@ -1,7 +1,7 @@
 import { lightAtlas } from "../atelier.js";
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {AtlasScene} from "../scene.js?v=signatures1";
+import {AtlasScene} from "../scene.js?v=opening1";
 import {makeWritingDesk} from "../desk-art.js?v=atelier1";
 import {makeInkEndpoint} from "../corruption-art.js?v=parchment-floor1";
 import {inside,MATERIALS} from "../logic.js?v=signatures1";

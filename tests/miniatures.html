@@ -7,16 +7,21 @@
 </script>
 <style>
   body { color: #ffefca; background: #211c25; font: 16px system-ui; margin: 2rem; }
+  #portraits {display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+  #portraits span {display:grid;gap:.4rem;text-align:center}
+  #portraits img {border-radius:16px;width:112px;height:112px}
   canvas { display: block; width: min(100%, 960px); }
 </style>
 <h1>Mazequill miniature checks</h1>
 <p id="status">Checking meshes and animation poses…</p>
+<div id="portraits"></div>
 <canvas></canvas>
 <script type="module">
 import * as THREE from "three";
-import { MATERIALS, RECIPES, SCROLL_ROOTS, elementInfo } from "../src/logic.js";
+import { MOB_TYPES, MATERIALS, RECIPES, SCROLL_ROOTS, elementInfo } from "../src/logic.js";
 import { makeAtlasTower } from "../src/tower-art.js";
 import { AttackEffects, prepareTowerMotion, animateTower } from "../src/combat-art.js";
+import { enhanceMobPortrait } from "../src/mob-portrait-pack.js?v=opening1";
 import { makeMob, animateMob } from "../src/mob-art.js";
 import { POLISHED_MOBS } from "../src/mob-models.js";
 import { lightAtlas } from "../src/atelier.js";
@@ -34,6 +39,19 @@ function check(root,id){
     if(g.index&&!g.index.array.every(i=>i<g.attributes.position.count))throw Error(id+" invalid index");
     g.dispose();o.material.dispose();
   });
+}
+
+async function checkPortrait({id,name}){
+  const el=document.createElement("span");
+  el.textContent=name;
+  enhanceMobPortrait(el,id);
+  document.getElementById("portraits").append(el);
+  const image=el.querySelector("img");
+  await image.decode();
+  const motion=matchMedia("(prefers-reduced-motion: no-preference)").matches;
+  const filename=id+(motion?"-loop":"")+".webp";
+  if(!image.currentSrc.endsWith(filename)||image.naturalWidth!==128||image.naturalHeight!==128)
+    throw Error(id+" missing HUD portrait");
 }
 
 function preview(){
@@ -101,10 +119,29 @@ try{
   for(const variant of POLISHED_MOBS)for(let tier=1;tier<=4;tier++){
     const mob=makeMob(variant,0x89ee99,tier);
     animateMob(mob,{id:1,variant,progress:.4},[{x:0,z:1},{x:0,z:0}],2000);
+    if(mob.userData.opening){
+      const enemy={id:1,variant,progress:.6,statuses:{}},route=[{x:0,z:1},{x:0,z:0}];
+      function pose(time,reduced=false){
+        animateMob(mob,enemy,route,time,reduced);
+        mob.updateMatrixWorld(true);
+        const values=mob.userData.parts.flatMap(p=>p.o.matrixWorld.elements);
+        if(!values.length||!values.every(Number.isFinite))throw Error(variant+" bad joint transform");
+        return JSON.stringify(values);
+      }
+      const moving=pose(2050);
+      enemy.statuses.freeze=1;
+      if(pose(2200)!==moving)throw Error(variant+" changed pose during freeze");
+      enemy.statuses.freeze=0;
+      if(pose(2250)===moving)throw Error(variant+" failed to resume");
+      const idle=pose(2300,true);
+      enemy.progress=.8;
+      if(pose(2500,true)!==idle)throw Error(variant+" reduced motion");
+    }
     check(mob,variant+" tier "+tier);count++;
   }
   preview();
-  result.textContent="Passed for "+types.length+" towers and "+count+" enemy variants.";
+  await Promise.all(MOB_TYPES.slice(0,3).map(checkPortrait));
+  result.textContent="Passed for "+types.length+" towers, "+count+" enemy variants and 3 opening portraits.";
 }catch(error){
   result.textContent="Failed. "+error.message;
   throw error;

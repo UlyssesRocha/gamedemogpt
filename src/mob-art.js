@@ -1,6 +1,7 @@
+import { animateOpeningMob } from "./opening-motion.js";
 import { batchDetails } from "./atelier.js";
 import * as THREE from "three";
-import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=atelier1";
+import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=opening1";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=40";
 import { makeMobOverhead } from "./mob-overhead.js?v=1";
 
@@ -76,7 +77,10 @@ function animateStatuses(root,enemy,time,reduced){
 }
 export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss","scribe","unwritten"].includes(variant)){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
-  if(POLISHED_MOBS.includes(variant))buildPolishedMob(body,variant);
+  tier=Math.max(1,Math.min(4,tier??1));
+  const opening=["blot","crawler","wisp"].includes(variant);
+  root.userData.opening=opening;
+  if(POLISHED_MOBS.includes(variant))buildPolishedMob(body,variant,tier);
   else switch(variant){
     case "serpent":
       for(let i=0;i<4;i++){const seg=orb(body,.19-i*.023,i%2?edge:dark,0,.21-i*.026,-.23+i*.18,1,.9,1.25);seg.userData.motion="snake";}
@@ -87,9 +91,8 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss
       break;
   }
   // Tier attachment pass reuses the base rig, with independently owned materials.
-  tier=Math.max(1,Math.min(4,tier??1));
   const size=1+(tier-1)*.12, hue=[0,0,.075,-.11,.17][tier];
-  if(tier>1){
+  if(tier>1&&!opening){
     body.traverse(o=>{if(o.isMesh&&o.material?.color){
       o.material.color.offsetHSL(hue,.07,.025*(tier-1));
       if(o.material.emissive?.getHex()){o.material.emissive.offsetHSL(hue,.08,.025);o.material.emissiveIntensity*=1+.25*(tier-1);}
@@ -119,12 +122,18 @@ export function animateMob(root,e,route,time,reduced=false){
   if(a&&b)body.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);
   const immobilised=statusTime(e,"freeze")>0||statusTime(e,"stun")>0;
   const still=reduced||immobilised;
-  const t=time*.001+(e.id??0)*.71, s=still?0:Math.sin(t*(kind==="crawler"?14:kind==="wisp"?4:10));
   animateStatuses(root,e,time,reduced);
-  const floating=["wisp","moth","scribe","revenant","mirror","unwritten"].includes(kind);
-  body.position.y=floating?.09+s*.055:kind==="blot"?Math.abs(s)*.06:kind==="burrower"?-.04+Math.abs(s)*.035:Math.abs(s)*.025;
+  if(root.userData.opening){
+    body.scale.setScalar(root.userData.visualSize);
+    body.position.y=0;
+    animateOpeningMob(root.userData,e,time,reduced,immobilised);
+    return;
+  }
+  const t=time*.001+(e.id??0)*.71, s=still?0:Math.sin(t*10);
+  const floating=["moth","scribe","revenant","mirror","unwritten"].includes(kind);
+  body.position.y=floating?.09+s*.055:kind==="burrower"?-.04+Math.abs(s)*.035:Math.abs(s)*.025;
   // Every ink creature has a soft, liquid pulse underneath its normal locomotion.
-  const squash=kind==="blot"?.085:kind==="boss"?.027:kind==="wisp"?.04:kind==="serpent"?.045:.032;
+  const squash=kind==="boss"?.027:kind==="serpent"?.045:.032;
   const size=root.userData.visualSize??1;body.scale.set(size*(1-s*squash),size*(1+s*squash*1.3),size*(1-s*squash));
   for(let j=0;j<root.userData.parts.length;j++){
     const p=root.userData.parts[j],v=still?0:Math.sin(t*12+j*1.5);

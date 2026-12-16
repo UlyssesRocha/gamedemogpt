@@ -1,4 +1,5 @@
-import { reflections, taperedTube } from "./atelier.js";
+import { buildOpeningMob } from "./opening-mobs.js";
+import { reflections } from "./atelier.js";
 import * as THREE from "three";
 
 // Authored modular meshes, local -Z is forward. The ink and brass use the same studio reflections as the towers.
@@ -40,51 +41,12 @@ function segmentLeg(g,side,z,c,spread=.39){
 }
 function rune(g,c,x,y,z,r){const m=ring(g,c,[x,y,z],r,.012,{glow:c});m.rotation.x=Math.PI/2;return m;}
 export const POLISHED_MOBS=Object.freeze(["blot","crawler","wisp","scarab","boss","serpent","quill","moth","wax","scribe","burrower","revenant","mirror","bloom","unwritten"]);
-export function buildPolishedMob(g,id){
+export function buildPolishedMob(g,id,tier=1){
   switch(id){
-  case "blot":{
-    ball(g,P.ink,[0,.25,0],[.29,.25,.29],{detail:2,rough:.22});
-    for(let i=0;i<7;i++){const a=i*2*Math.PI/7;ball(g,i%2?P.ink:0x35334d,[Math.cos(a)*.19,.115,Math.sin(a)*.19],[.135,.105,.135],{rough:.23});}
-    // The rising nib of the droplet curves back over its trailing edge.
-    const curl=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0,.40,.025),new THREE.Vector3(-.044,.51,.06),
-      new THREE.Vector3(-.065,.60,.13),new THREE.Vector3(-.04,.65,.20)
-    ]);
-    const skin=taperedTube(curl,10,10,t=>.145*(1-t)**1.6+.004);
-    part(g,skin,P.ink,0,0,0,{rough:.2});
-    ball(g,P.jade,[-.032,.695,.214],[.025,.032,.024],{glow:P.jade});
-    for(const s of [-1,1])eye(g,s*.105,.31,-.249,0x67e8be,.078);
-    ball(g,P.shadow,[0,.195,-.278],[.073,.022,.018],{rough:.38});
-    for(let i=0;i<3;i++)ball(g,P.jade,[.16-i*.045,.42+i*.022,.1],[.027,.038,.027],{glow:P.jade,detail:0});
-    break;
-  }
-  case "crawler":{
-    ball(g,P.ink,[0,.26,.09],[.20,.17,.29],{rough:.42});
-    for(let i=0;i<4;i++){
-      const z=.24-i*.12;
-      ball(g,i%2?0x303558:0x384161,[0,.34,z],[.21-i*.013,.093,.096],{metal:.32,rough:.28});
-      ball(g,P.blue,[0,.43,z],[.025,.014,.063],{glow:P.blue,detail:0});
-    }
-    ball(g,P.shadow,[0,.27,-.18],[.16,.15,.15]);
-    for(const s of [-1,1]){
-      for(let i=0;i<3;i++)segmentLeg(g,s,.19-i*.17,0x57667f,.34+(i===1?.04:0));
-      eye(g,s*.072,.30,-.302,P.blue,.052);
-      link(g,0x697c99,[s*.09,.23,-.26],[s*.145,.17,-.36],.04,.01);
-      link(g,P.blue,[s*.12,.34,-.15],[s*.18,.43,-.21],.024,.006,{glow:P.blue});
-    }break;
-  }
-  case "wisp":{
-    ball(g,0x3e3266,[0,.43,0],[.22,.245,.20],{detail:2,rough:.29});
-    ball(g,0x6a508e,[0,.52,.02],[.14,.19,.14],{rough:.35});
-    for(const s of [-1,1]){eye(g,s*.07,.46,-.184,0xe2c6ff,.06);
-      const horn=cone(g,P.violet,[s*.15,.59,.035],.085,.24,{glow:0x6346a6});horn.rotation.z=-s*.44;}
-    for(let i=0;i<5;i++){
-      const a=i*Math.PI*2/5, tail=new THREE.Group();tail.position.set(Math.cos(a)*.11,.29,Math.sin(a)*.11);tail.userData.motion="tail";g.add(tail);
-      const m=cone(tail,i%2?0x554077:P.violet,[0,-.10,.035],.075,.25,{glow:i%2?0:0x4d3285});m.rotation.x=Math.PI-.38;m.rotation.z=Math.cos(a)*.30;
-    }
-    ball(g,0xc6a0ef,[0,.77,0],[.045,.065,.045],{glow:0xc6a0ef,detail:0});
-    break;
-  }
+  case "blot":
+  case "crawler":
+  case "wisp":
+    buildOpeningMob(g,id,tier);break;
   case "scarab":{
     ball(g,P.ink,[0,.22,.03],[.26,.16,.31]);
     for(const s of [-1,1]){

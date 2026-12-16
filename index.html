@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#172331">
+  <meta name="theme-color" content="#051f24">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=bind-sheet1">
-  <link rel="stylesheet" href="./planner.css?v=art2">
+  <link rel="stylesheet" href="./style.css?v=atlas2">
+  <link rel="stylesheet" href="./planner.css?v=atlas2">
   <script type="importmap">
     {
       "imports": {
@@ -18,19 +18,6 @@
   </script>
 </head>
 <body>
-  <style>
-    #modeStart{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#65503d 0,#352a25 42%,#1c1a1c 100%);color:#f4e5c6;font-family:Georgia,serif}
-    #modeStart[hidden]{display:none}
-    #modeStart .mode-panel{width:min(440px,100%);padding:28px;border:1px solid #a98b5b;border-radius:12px;background:rgba(29,23,24,.94);box-shadow:0 16px 60px #0008;text-align:center}
-    #modeStart .mode-crest{color:#c4a772;font-size:30px;margin:0}
-    #modeStart h1{font-size:clamp(28px,5vw,48px);letter-spacing:.12em;margin:8px 0 0}
-    #modeStart .mode-subtitle{font:11px system-ui;letter-spacing:.22em;color:#bbab90;margin:4px 0 24px}
-    #modeStart .mode-option{display:block;width:100%;box-sizing:border-box;text-align:left;padding:14px 16px;margin:10px 0;color:#f4e5c6;background:#46362a;border:1px solid #a98b5b;border-radius:6px;text-decoration:none;font:600 19px Georgia,serif;cursor:pointer}
-    #modeStart .mode-option:hover,#modeStart .mode-option:focus-visible{background:#5d4835;outline:2px solid #d1b57e;outline-offset:2px}
-    #modeStart .mode-option small{display:block;font:12px system-ui;color:#d0bfa0;margin-top:5px}
-    #modeStart .mode-note{font:11px system-ui;color:#aa9980;margin:16px 0 0}
-    @media(max-height:450px){#modeStart{padding:10px}#modeStart .mode-panel{padding:14px}#modeStart .mode-crest{display:none}#modeStart .mode-subtitle{margin-bottom:8px}#modeStart .mode-option{padding:9px 12px;margin:6px 0}#modeStart .mode-note{margin-top:8px}}
-  </style>
   <section id="modeStart" aria-labelledby="modeTitle">
     <div class="mode-panel">
       <p class="mode-crest" aria-hidden="true">✦</p>

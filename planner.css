@@ -1,9 +1,8 @@
 #scrollSelection {
-  --line:#ad874b88; --aqua:#6cf8e2;
   grid-template:clamp(38px,11dvh,66px) minmax(0,1fr) clamp(44px,13dvh,76px) / 22% minmax(0,1fr);
   place-items:stretch;gap:1.3dvh 1vw;padding:var(--top) var(--right) var(--bottom) var(--left);
-  background:radial-gradient(ellipse at 35% 0%,#134343,#051f24 55%,#03151b);
-  font:clamp(11px,1.6vw,21px) system-ui;color:#fff0cd;overflow:hidden;
+  background:var(--atlas);
+  font:clamp(11px,1.6vw,21px) system-ui;color:var(--ivory);overflow:hidden;
 }
 #scrollSelection :is(header,footer), #planTabs, #coverage,#planDetail {
   display:flex;align-items:center;justify-content:space-between;gap:1vw;
@@ -28,14 +27,14 @@
 .planStage{grid-template-rows:auto minmax(0,1fr);text-align:center}
 .planList{grid-auto-rows:max-content;align-content:start;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bc9f66 transparent}
 .planList p{color:#b1c6c3;font-size:.9em}
-#scrollSelection .planCard{display:grid;grid-template-columns:35% minmax(0,1fr);align-items:center;text-align:left;gap:4%;padding:.5em;min-height:28dvh;background:linear-gradient(120deg,#134147,#061d22);touch-action:pan-y}
+#scrollSelection .planCard{display:grid;grid-template-columns:35% minmax(0,1fr);align-items:center;text-align:left;gap:4%;padding:.5em;min-height:28dvh;background:var(--card);touch-action:pan-y}
 #scrollSelection .rare{border-color:#ca92ff;background:linear-gradient(120deg,#342b4c,#0a1d29)}
 .planArt .codex-tower-portrait{width:100%;height:22dvh;border:none;background:none;box-shadow:none}
 .planArt .codex-tower-image{width:100%;height:100%;object-fit:contain}
 .planArt .codex-tower-rank{display:none}
 .planInfo{display:grid;gap:.32em;overflow-wrap:anywhere}
 .planInfo strong{font:bold 1.09em/1.05 Georgia}
-.planInfo small{color:#b8d2d0}
+.planInfo small{color:var(--muted)}
 .planInfo em{color:#ffd694;font:600 .86em system-ui;text-transform:capitalize}
 .rare em{color:#e6baff}
 .planParts{display:flex;gap:5%}
@@ -46,7 +45,7 @@
 [data-status="− Lose"] .flag{color:salmon}
 #coverage{font-size:.91em}
 #scrollSelection footer button{height:88%;padding:0 2vw;font:bold 1.14em Georgia}
-#scrollSelection :is(#beginFight,#applySwap){background:linear-gradient(#ffe19b,#db9c38);color:#261a0e;min-width:22vw}
+#scrollSelection :is(#beginFight,#applySwap){background:var(--action);color:#261a0e;min-width:22vw}
 #planDetail{padding:6px;color:#f5d197}
 @media(max-width:740px){#planNote{display:none}.planArt .codex-tower-portrait>.tower-icon{width:100%}}
 

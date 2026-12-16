@@ -1,7 +1,7 @@
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 import { requestTowerPortrait } from "./tower-portrait.js?v=signatures1";
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=signatures1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=undo1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=folio1";
@@ -554,6 +554,7 @@ function renderUI(){
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
   const moveTower=select.length===1?select[0]:null;
+  $("undoBinding").hidden=!moveTower||!canUndoBinding(game,moveTower.id);
   const moveSites=moveTower?bindingDestinations(game,moveTower.id):[];
   $("moveBinding").hidden=!moveSites.length;$("moveBinding").textContent=bindingMoveId===moveTower?.id?"Cancel move":"Move result";
   $("moveBinding").setAttribute("aria-pressed",String(bindingMoveId!==null));
@@ -967,6 +968,11 @@ function openBindingOptions(source,required=[source.id],exact=false){
   container.replaceChildren(strip,resultPanel);
   dialog.showModal();
 }
+$("undoBinding").onclick=()=>{
+  const err=undoBinding(game,game.selectedTowers[0]);
+  if(err){toast(err);return;}
+  clearSelection();scene.update(game);renderUI();toast(game.message);
+};
 $("moveBinding").onclick=()=>{
   if(bindingMoveId!==null){clearBindingMove();scene.update(game);renderUI();return;}
   const selected=chosenTowers();if(selected.length!==1)return;

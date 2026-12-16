@@ -6,7 +6,7 @@ import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas } from "./atlas-art.js?v=atelier1";
 import { makeWritingDesk } from "./desk-art.js?v=atelier1";
 import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
-import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=folio1";
+import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=sealwall1";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
@@ -583,6 +583,7 @@ export class AtlasScene {
     if(!this.embedded){if(this.orbit)this.advanceOrbit(t);else this.controls.update();}
     this.animateBindMarkers(t);
     const reduced=this.reducedMotion.matches;
+    animateWallFlames(t,reduced);
     this.desk.animate(t,reduced);this.tileHighlights.animate(t,reduced);
     this.animateSeals(t,reduced);this.animateScrollRitual(t);
     const combat=this.game?.phase==="combat"||!!this.game?.race&&this.game.enemies.length>0,enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));

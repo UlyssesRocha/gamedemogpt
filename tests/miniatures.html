@@ -24,7 +24,7 @@ import { AttackEffects, prepareTowerMotion, animateTower } from "../src/combat-a
 import { enhanceMobPortrait } from "../src/mob-portrait-pack.js?v=opening1";
 import { makeMob, animateMob } from "../src/mob-art.js";
 import { POLISHED_MOBS } from "../src/mob-models.js";
-import { makeParchmentWall, makeTowerFoundation } from "../src/wall-art.js?v=folio1";
+import { makeParchmentWall, makeTowerFoundation } from "../src/wall-art.js?v=sealwall1";
 import { WALL_CORNERS, WALL_DIRECTIONS } from "../src/wall-layout.js?v=folio1";
 import { lightAtlas } from "../src/atelier.js";
 
@@ -85,6 +85,11 @@ function preview(){
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-3.2,3.2,1.6,-1.6,.01,40);
   lightAtlas(scene,true);
   camera.position.set(0,10,12);camera.lookAt(0,.57,0);
+  const candle=makeParchmentWall(new Set(["8,8"]),8,8);
+  scene.add(candle);
+  renderer.render(scene,camera);
+  scene.remove(candle);
+  check(candle,"candle preview");
   SCROLL_ROOTS.forEach((type,i)=>{
     const model=makeAtlasTower({...elementInfo(type),type});
     model.position.set((i%4-1.5)*1.5,0,Math.floor(i/4)*2-1);

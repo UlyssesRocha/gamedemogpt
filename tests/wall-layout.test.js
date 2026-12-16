@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {occupiedCells,createGame,calculateRoute,beginNextWave,demolishTile,placeElement} from "../src/logic.js";
-import {wallMask,wallOutline,wallStyle,WALL_DIRECTIONS,wallCornerMask,WALL_CORNERS} from "../src/wall-layout.js";
+import {bindingOutline,wallMask,wallOutline,wallStyle,WALL_DIRECTIONS,wallCornerMask,WALL_CORNERS} from "../src/wall-layout.js";
 test("all 16 wall shapes match cardinal neighbours and stay within their tile",()=>{
   for(let mask=0;mask<16;mask++){
     const x=8,z=8,walls=new Set(["8,8","7,7","9,9"]);
@@ -81,4 +81,29 @@ test("destroying a tower breaks the visual connection and frees its original til
   assert.equal(wallCornerMask(occupiedCells(g),6,6),0);
   assert.ok(!occupiedCells(g).has("7,7"));
   assert.ok(calculateRoute(g));
+});
+
+test("every neighbourhood keeps the cover and recessed page edges aligned",()=>{
+  for(let bits=0;bits<256;bits++){
+    const walls=new Set(["8,8"]);
+    [...WALL_DIRECTIONS,...WALL_CORNERS].forEach(([x,z],i)=>{
+      if(bits&(1<<i))walls.add((8+x)+","+(8+z));
+    });
+    const mask=wallMask(walls,8,8),corners=wallCornerMask(walls,8,8);
+    const outer=bindingOutline(mask,.362,corners);
+    for(const radius of [.32,.341,.362]){
+      const outline=bindingOutline(mask,radius,corners);
+      assert.equal(outline.length,outer.length);
+      assert.equal(new Set(outline.map(p=>p.join(","))).size,outline.length);
+      assert.ok(outline.every(p=>p.every(v=>Math.abs(v)<=.5)));
+      WALL_DIRECTIONS.forEach(([dx,dz],i)=>{
+        const edge=outline.filter(([x,z])=>dx*x+dz*z===.5);
+        if(mask&(1<<i))assert.deepEqual(edge.map(([x,z])=>Math.abs(x*dz-z*dx)),[radius,radius]);
+        else assert.ok(edge.every(([x,z])=>Math.abs(x*dz-z*dx)>=.43));
+      });
+      WALL_CORNERS.forEach(([dx,dz],i)=>{
+        assert.equal(outline.some(([x,z])=>x===dx*.5&&z===dz*.5),!!(corners&(1<<i)));
+      });
+    }
+  }
 });

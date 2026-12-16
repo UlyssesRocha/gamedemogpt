@@ -24,6 +24,8 @@ import { AttackEffects, prepareTowerMotion, animateTower } from "../src/combat-a
 import { enhanceMobPortrait } from "../src/mob-portrait-pack.js?v=opening1";
 import { makeMob, animateMob } from "../src/mob-art.js";
 import { POLISHED_MOBS } from "../src/mob-models.js";
+import { makeParchmentWall, makeTowerFoundation } from "../src/wall-art.js?v=folio1";
+import { WALL_CORNERS, WALL_DIRECTIONS } from "../src/wall-layout.js?v=folio1";
 import { lightAtlas } from "../src/atelier.js";
 
 function check(root,id){
@@ -52,6 +54,26 @@ async function checkPortrait({id,name}){
   const filename=id+(motion?"-loop":"")+".webp";
   if(!image.currentSrc.endsWith(filename)||image.naturalWidth!==128||image.naturalHeight!==128)
     throw Error(id+" missing HUD portrait");
+}
+
+function checkWalls(){
+  const ray=new THREE.Raycaster(new THREE.Vector3(0,2,0),new THREE.Vector3(0,-1,0));
+  for(let mask=0;mask<256;mask++){
+    const occupied=new Set(["8,8"]),walls=new Set();
+    [...WALL_DIRECTIONS,...WALL_CORNERS].forEach(([dx,dz],i)=>{
+      if(!(mask&(1<<i)))return;
+      const key=(8+dx)+","+(8+dz);
+      occupied.add(key);
+      if(i%2===0)walls.add(key);
+    });
+    const wall=makeParchmentWall(occupied,8,8,walls);
+    const base=makeTowerFoundation(occupied,walls,8,8);
+    if(wall.children.length>3)throw Error("Wall draw budget");
+    if(!ray.intersectObject(wall.children[0]).length)throw Error("Missing wall cover "+mask);
+    if(!mask&&base.children.length)throw Error("Isolated tower foundation");
+    if(mask)check(base,"foundation "+mask);
+    check(wall,"wall "+mask);
+  }
 }
 
 function preview(){
@@ -139,9 +161,10 @@ try{
     }
     check(mob,variant+" tier "+tier);count++;
   }
+  checkWalls();
   preview();
   await Promise.all(MOB_TYPES.slice(0,3).map(checkPortrait));
-  result.textContent="Passed for "+types.length+" towers, "+count+" enemy variants and 3 opening portraits.";
+  result.textContent="Passed for "+types.length+" towers, "+count+" enemy variants, 3 opening portraits and 256 wall layouts.";
 }catch(error){
   result.textContent="Failed. "+error.message;
   throw error;

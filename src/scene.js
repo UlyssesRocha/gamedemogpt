@@ -6,7 +6,7 @@ import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas } from "./atlas-art.js?v=atelier1";
 import { makeWritingDesk } from "./desk-art.js?v=atelier1";
 import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
-import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
+import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=folio1";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
@@ -334,8 +334,8 @@ export class AtlasScene {
             delete obj.userData[key];
           }
         };
-        showRing("selectionRing",active,ringHeight??.075,0xffd47a);
-        showRing("destinationRing",destination,.34,0x45ead8);
+        showRing("selectionRing",active,ringHeight??.409,0xffd47a);
+        showRing("destinationRing",destination,.412,0x45ead8);
       }
     }
     const now=performance.now(),reduced=this.reducedMotion.matches;

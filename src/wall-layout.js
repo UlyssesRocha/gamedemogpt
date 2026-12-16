@@ -31,3 +31,22 @@ export function wallOutline(mask,r=.36,corners=0){
   return p;
 }
 export function wallStyle(x,z){return ((Math.imul(x+19,73856093)^Math.imul(z+43,19349663))>>>0)%12;}
+
+// Walk each quadrant from west to north, then rotate into the next one.
+// Only exposed corners are chamfered. Shared edges stay on the tile boundary
+// even when a recessed page layer uses a smaller radius than the cover.
+export function bindingOutline(mask,r,corners=0){
+  const points=[];
+  for(let i=0;i<4;i++){
+    const north=mask&(1<<i),west=mask&(1<<((i+3)%4));
+    const corner=north&&west?[[-.5,-r],[-r,-r],[-r,-.5]]:
+      north?[[-r,-.5]]:west?[[-.5,-r]]:
+      corners&(1<<i)?[[-r,-r+.094],[-.5,-.43],[-.5,-.5],[-.43,-.5],[-r+.094,-r]]:
+      [[-r,-r+.065],[-r+.065,-r]];
+    for(let [x,z] of corner){
+      for(let j=0;j<i;j++)[x,z]=[-z,x];
+      points.push([x,z]);
+    }
+  }
+  return points;
+}

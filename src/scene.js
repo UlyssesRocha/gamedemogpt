@@ -9,15 +9,15 @@ import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
 import { makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=24";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=atlas-powers1";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
 import { makeMob, animateMob } from "./mob-art.js?v=atelier1";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=49";
 import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
-import { makeAtlasTower } from "./tower-art.js?v=atelier1";
+import { makeAtlasTower } from "./tower-art.js?v=signatures1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=global-boost1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=signatures1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -293,7 +293,7 @@ export class AtlasScene {
     const signature=JSON.stringify([[...game.walls].sort(),game.towers.map(piece),game.placements.map(piece)]);
     const highlightKey=JSON.stringify([game.selectedTowers,game.recipeHighlightIds,game.selectedPlaced,game.inspectedTile,game.bindingMoveSites]);
     if(this.signature!==signature) {
-      const previousMotion=new Map([...this.towerObjects].map(([id,obj])=>[id,{firedAt:obj.userData.firedAt,lastTarget:obj.userData.lastTarget,motionYaw:obj.userData.motionYaw,boundAt:obj.userData.boundAt}]));
+      const previousMotion=new Map([...this.towerObjects].map(([id,obj])=>[id,{firedAt:obj.userData.firedAt,lastTarget:obj.userData.lastTarget,motionYaw:obj.userData.motionYaw,boundAt:obj.userData.boundAt,castSequence:obj.userData.castSequence,castRadius:obj.userData.castRadius,summonCount:obj.userData.summonCount}]));
       this.signature=signature;disposeChildren(this.objects);this.towerObjects.clear();
       this.highlightKey=null;
       // Use exactly the cells blocked by the pathfinder, including new draws.
@@ -376,8 +376,10 @@ export class AtlasScene {
     const mob=game.phase==="combat"&&!game.inspectedTile?game.enemies.find(e=>e.id===game.inspectedMob&&e.hp>0&&!e.escaped):null;
     this.mobRing.visible=!!mob;
     if(mob){this.mobRing.position.set(mob.x-8,.12,mob.z-8);this.mobRing.scale.setScalar((mob.boss?1.35:1)*(1+((mob.tier??1)-1)*.12));}
-    this.attacks.ingest(game.shots,performance.now(),this.enemyMap,(id,now,target)=>{
-      const tower=this.towerObjects.get(id);if(tower){tower.userData.firedAt=now;tower.userData.lastTarget=target;}
+    this.attacks.ingest(game.shots,now,this.enemyMap,(id,now,target)=>{
+      const tower=this.towerObjects.get(id);if(!tower)return;
+      if(tower.userData.firedAt!==now){tower.userData.firedAt=now;tower.userData.lastTarget=target;}
+      return tower;
     });
     if(this.embedded){this.impacts=MAX_PURITY-game.lives;const loss=Math.max(0,Math.min(1,1-game.lives/MAX_PURITY));this.corruption.set(loss);this.markers.children.at(-1).userData.endpoint.setCorruption(loss);}
     this.syncPowerVisuals(game,now);this.updateRoute();this.updateRange();
@@ -396,22 +398,58 @@ export class AtlasScene {
        else if(kind==="trap")geo=new THREE.RingGeometry(.68,1,4);
        else geo=new THREE.RingGeometry(.91,1,40);
        m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide}));if(!["unit","flame","grain","toxin"].includes(kind))m.rotation.x=-Math.PI/2;this.powerVisuals.add(m);this.powerVisualMap.set(key,m);}
-      m.position.set(x-8,kind==="unit"?.43:kind==="flame"?.20:kind==="grain"?.15:kind==="toxin"?.14:.105,z-8);m.scale.setScalar(r);m.material.opacity=opacity;m.material.color.setHex(color);if(kind==="unit")m.rotation.z=Math.sin(now*.01)*.25;
+      m.position.set(x-8,kind==="unit"?.43:kind==="flame"?.20:kind==="grain"?.15:kind==="toxin"?.14:.105,z-8);m.scale.setScalar(r);m.material.opacity=opacity;m.visible=opacity>0;m.material.color.setHex(color);if(kind==="unit")m.rotation.z=reduced?0:Math.sin(now*.01)*.25;
     };
-    const combat=game.phase==="combat"||!!game.race;
+    const reduced=this.reducedMotion.matches;
     for(const t of game.towers){
-      const c=t.color??0xe7c784;
-      if(t.power==="area")draw(t.id+":field",t.x,t.z,Math.min(t.range,t.effectRadius),c,.09+.025*Math.sin(now*.003),"field");
-      if(t.power==="area"){
-        const radius=Math.min(t.range,t.effectRadius);
-        const kind=t.root==="coal"?"flame":t.root==="poison"?"toxin":t.root==="sand"?"grain":"ripple";
-        for(let i=0;i<7;i++){const angle=i*2.399+now*.00020,rr=radius*(.43+(i%3)*.20);
-         draw(t.id+":motif:"+i,t.x+Math.cos(angle)*rr,t.z+Math.sin(angle)*rr,kind==="ripple"?.18:1+Math.sin(now*.006+i)*.20,c,.35+.12*Math.sin(now*.005+i),kind);}
-       }
+      const model=this.towerObjects.get(t.id),data=model?.userData;
+      const c=data?.signature?.color??t.color??0xe7c784;
+      if(data&&t.fieldCast&&data.castSequence!==t.fieldCast.sequence){
+        data.castSequence=t.fieldCast.sequence;
+        data.firedAt=now;
+        data.castRadius=t.fieldCast.radius;
+      }
+      if(data&&t.power==="summoner"){
+        const count=t.summons?.length??0;
+        if(count>(data.summonCount??0))data.firedAt=now;
+        data.summonCount=count;
+      }
+      if(t.power==="area"||t.power==="pulse"){
+        const age=(now-(data?.firedAt??-Infinity))/1000;
+        const radius=data?.castRadius??Math.min(t.range,t.effectRadius);
+        const period=t.power==="pulse"?.56:Math.min(t.interval,.46);
+        const progress=Math.min(1,Math.max(0,age/period));
+        const alive=age>=0&&progress<1,fade=alive?1-progress:0;
+        if(t.power==="area")draw(t.id+":field",t.x,t.z,radius,c,.055+.07*fade,"field");
+        // Keep one reusable wave and a few accent meshes per field.
+        const spread=reduced?1:1-(1-progress)**2;
+        draw(t.id+":wave",t.x,t.z,radius*(.24+.76*spread),c,fade*(reduced?.17:.54));
+        const kind=({fire:"flame",poison:"toxin",sand:"grain",water:"ripple",ink:"toxin"})[data?.signature?.ink]??"ripple";
+        const n=t.power==="pulse"?6:7;
+        for(let i=0;i<n;i++){
+          const angle=i*Math.PI*2/n+(reduced?0:now*.0012);
+          const rr=radius*(t.power==="pulse"?.29+.65*spread:.59+.18*Math.sin(angle*3+i));
+          const alpha=t.power==="pulse"?fade:.4+.4*fade;
+          draw(t.id+":motif:"+i,t.x+Math.cos(angle)*rr,t.z+Math.sin(angle)*rr,
+            kind==="ripple"?.09+.11*spread:1,c,alpha,kind);
+        }
+      }
       if(t.pendingImpact)draw(t.id+":impact",t.pendingImpact.x,t.pendingImpact.z,t.effectRadius,c,.48);
       if(t.trap)draw(t.id+":trap",t.trap.x,t.trap.z,t.effectRadius,0xc8a76d,.48,"trap");
       else if(t.fixedTarget&&game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z)draw(t.id+":aim",t.fixedTarget.x,t.fixedTarget.z,t.effectRadius??.45,0xffdb83,.40);
-      if(t.vortex)draw(t.id+":vortex",t.vortex.x,t.vortex.z,1.1,c,.35,"field");
+      if(t.design==="tempest-engine"&&data){
+        if(t.vortex&&!data.spinning)data.firedAt=now;
+        data.spinning=!!t.vortex;
+        if(t.vortex){
+          const {x,z}=t.vortex;
+          draw(t.id+":vortex",x,z,1.1,c,.19,"field");
+          for(let i=0;i<6;i++){
+            const angle=i*2.4+(reduced?0:now*.007),r=.17+i*.15;
+            draw(t.id+":eddy:"+i,x+r*Math.cos(angle),z+r*Math.sin(angle),.12+i*.016,
+              i%2?0xffb256:0x81e7ff,.8,"ripple");
+          }
+        }
+      }
       // Global support: show recipients only while inspecting this booster, without map-spanning links.
       if(t.power==="boost"&&game.inspectedTile?.x===t.x&&game.inspectedTile?.z===t.z){
         for(const n of game.towers.filter(n=>n.id!==t.id&&!["boost","curse","vision"].includes(n.power)))draw(t.id+":boost:"+n.id,n.x,n.z,.43,0x7bc4a1,.35);
@@ -550,6 +588,11 @@ export class AtlasScene {
     const combat=this.game?.phase==="combat"||!!this.game?.race&&this.game.enemies.length>0,enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
     for(const [id,tower] of this.towerObjects){const state=states.get(id);let target=null;
       if(combat&&state&&!state.temp&&!["boost","vision","area","pulse"].includes(state.power)){for(const e of enemies)if(inAttackRange(state,e.x,e.z)&&(!target||e.progress>target.progress))target=e;}
+      if(combat&&state?.fixedTarget&&target)target=state.fixedTarget;
+      if(combat&&(state?.power==="area"||state?.power==="pulse")){
+        const radius=state.fieldCast?.radius??Math.min(state.range,state.effectRadius);
+        target=enemies.find(e=>Math.hypot(e.x-state.x,e.z-state.z)<=radius);
+      }
       animateTower(tower,t,reduced,{dt,target,cooldown:state?.cooldown,interval:state?.interval});
     }
     for(const e of this.game?.enemies??[]){
@@ -565,7 +608,7 @@ export class AtlasScene {
     this.mobLifecycle.update(t);
     this.corruption.animate(t,reduced,this.objects,this.markers);
     this.mobInk.update(this.game,t,reduced);
-    this.attacks.animate(t,this.enemyMap,reduced,this.camera.position.distanceTo(this.controls.target)<25);
+    this.attacks.animate(t,this.enemyMap,reduced,this.camera.zoom>=(this.embedded?3.1:1.65));
     if(!this.embedded){this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));}
   }

@@ -745,11 +745,14 @@ function rootFraction(t,e){
  const roots=t.damageRoots??[t.root],immune=e.elementImmunities??[];
  return roots.filter(r=>!immune.includes(r)).length/Math.max(1,roots.length);
 }
-function shotEvent(game,t,e,from=t){
+function shotEvent(game,t,e,from=t,hop=0){
  if(!e)return;
- game.shots.push({from:{x:from.x,z:from.z},to:{x:e.x,z:e.z},targetId:e.id,towerId:t.id,towerType:t.type,root:t.root,family:t.family,stage:t.stage??0,abilities:t.abilities,grade:t.grade,power:t.power,activation:t.activation,effect:t.effect,color:t.color,ttl:.16});
+ // Visual metadata survives serialization to the four-board renderer.
+ game.shotSerial=(game.shotSerial??0)+1;
+ game.shots.push({serial:game.shotSerial,design:t.design,hop,sourceId:hop?from.id:undefined,
+  flying:!!e.flying,from:{x:from.x,z:from.z},to:{x:e.x,z:e.z},targetId:e.id,towerId:t.id,towerType:t.type,root:t.root,family:t.family,stage:t.stage??0,abilities:t.abilities,grade:t.grade,power:t.power,activation:t.activation,effect:t.effect,color:t.color,ttl:.16});
 }
-function attack(game,t,e,amount,mult=1,show=true,untargeted=false){
+function attack(game,t,e,amount,mult=1,show=true,untargeted=false,from=t,hop=0){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
  const hit=Math.max(0,amount*mult*fraction*(1+Math.max(e.erosion??0,e.curse??0)));
@@ -761,7 +764,7 @@ function attack(game,t,e,amount,mult=1,show=true,untargeted=false){
  const statusTower={...t,abilities:(t.abilities??[]).filter(a=>a!=="burn"||!(e.elementImmunities??[]).includes("coal")).filter(a=>a!=="corrosion"||!(e.elementImmunities??[]).includes("poison")).filter(a=>a!=="freeze"||!(e.elementImmunities??[]).includes("water"))};
  applyTowerStatuses(e,statusTower);
  if(t.special?.includes("contagion")&&!(e.elementImmunities??[]).includes("poison")){for(const n of game.enemies.filter(n=>n!==e&&targetable(t,n,true)&&dist(n,e)<=1.15).slice(0,2)){if(!(n.elementImmunities??[]).includes("poison"))applyTowerStatuses(n,{...t,abilities:["corrosion"]});}}
- if(show)shotEvent(game,t,e);
+ if(show)shotEvent(game,t,e,from,hop);
  return hit;
 }
 // Optionally collect the same source contributions used by combat for the inspector.
@@ -854,12 +857,13 @@ function combatTowers(game,dt,rng){
    if(!t.trap)t.trap={x:p.x,z:p.z};
    const near=game.enemies.filter(e=>targetable(t,e,true)&&dist(t.trap,e)<=t.effectRadius);
    if(!near.length)continue;
-   for(const e of near.slice(0,4))attack(game,t,e,dmg,1,true,true);
+   for(const e of near.slice(0,4))attack(game,t,e,dmg,1,true,true,t.trap);
    t.trap=null;t.cooldown=interval;continue;
   }
   if(power==="area"||power==="pulse"){
    const near=game.enemies.filter(e=>targetable(t,e,true)&&dist(t,e)<=Math.min(range,t.effectRadius*(1+boost.range))).sort((a,b)=>b.progress-a.progress);
    if(!near.length)continue;
+   t.fieldCast={sequence:(t.fieldCast?.sequence??0)+1,radius:Math.min(range,t.effectRadius*(1+boost.range))};
    for(const [i,e] of near.slice(0,power==="area"?Math.max(5,t.targetLimit??5):7).entries())attack(game,t,e,dmg,1,i===0&&power==="pulse",true);
    t.cooldown=interval;continue;
   }
@@ -882,12 +886,21 @@ function combatTowers(game,dt,rng){
   }else if(power==="multi"){
    candidates.slice(0,t.targetLimit??2).forEach(e=>attack(game,t,e,dmg));
   }else if(power==="chain"){
-   let e=target;const hit=new Set();
-   for(let i=0;i<Math.min(5,s+2)&&e;i++){attack(game,t,e,dmg,Math.pow(.68,i));hit.add(e.id);const prev=e;e=game.enemies.filter(n=>targetable(t,n)&&!hit.has(n.id)&&dist(prev,n)<=2.0).sort((a,b)=>dist(prev,a)-dist(prev,b))[0];}
+   let e=target,source=t;const hit=new Set();
+   for(let i=0;i<Math.min(5,s+2)&&e;i++){
+    attack(game,t,e,dmg,Math.pow(.68,i),true,false,source,i);
+    source=e;hit.add(e.id);const prev=e;e=game.enemies.filter(n=>targetable(t,n)&&!hit.has(n.id)&&dist(prev,n)<=2.0).sort((a,b)=>dist(prev,a)-dist(prev,b))[0];}
   }else if(power==="piercing"||power==="directional"){
    const aim=t.fixedTarget??target,dx=aim.x-t.x,dz=aim.z-t.z,length=Math.hypot(dx,dz)||1;
    const line=candidates.filter(e=>{const x=e.x-t.x,z=e.z-t.z,d=Math.hypot(x,z)||1,along=(x*dx+z*dz)/length;return along>0&&(power==="directional"?along/d>=.72:Math.abs(x*dz-z*dx)/length<.38);}).sort((a,b)=>dist(a,t)-dist(b,t));
-   line.slice(0,power==="piercing"?3:5).forEach((e,i)=>attack(game,t,e,dmg,power==="piercing"?[1,.55,.35][i]:1,i===0));
+   const volley=line.slice(0,power==="piercing"?3:5);
+   // Send one continuous pass through a line, or one feather per fan target.
+   const before=game.shots.length;
+   volley.forEach((e,i)=>attack(game,t,e,dmg,power==="piercing"?[1,.55,.35][i]:1,power==="directional"||i===0));
+   if(power==="piercing"&&game.shots.length>before&&volley.length>1){
+    const last=volley.at(-1);
+    game.shots.at(-1).through={x:last.x,z:last.z,id:last.id};
+   }
   }else if(power==="splash"){
    attack(game,t,target,dmg);for(const e of game.enemies.filter(e=>e!==target&&targetable(t,e,true)&&dist(e,target)<=t.effectRadius).slice(0,6))attack(game,t,e,dmg,.45,false,true);
   }else attack(game,t,target,dmg);

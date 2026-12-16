@@ -1,3 +1,4 @@
+import { signatureFor } from "./tower-signatures.js";
 // Visual-only attack profiles. Game damage remains instant and deterministic.
 const profiles={poison:["poison",0x91bc57,.21,.22],coal:["fire",0xff963d,.21,.22],water:["water",0x75bbef,.18,.07],sand:["sand",0xc9a45b,.19,.12],crystal:["beam",0x8df3f0,.16,0],font:["water",0x91b5d0,.19,.10],frost:["crystal",0x9dddfa,.16,.05],web:["thread",0x74d6ac,.19,.11],phoenix:["fire",0xffb15e,.2,.2],tide:["poison",0x91bc57,.21,.17],guardian:["spark",0xc9a45b,.2,.12],quill:["feather",0x91bc57,.15,.16],bird:["paper",0xffe8b3,.17,.25],kite:["feather",0xc5a5dc,.15,.16],seal:["seal",0xc45f69,.2,.1],book:["paper",0xffe8b3,.19,.2],hourglass:["sand",0xc9a45b,.19,.12],furnace:["fire",0x91bc57,.2,.2],lantern:["fire",0xff963d,.21,.22],
   paper:["paper",0xffe8b3,.19,.20], ink:["ink",0x8475e0,.22,.30],
@@ -16,9 +17,31 @@ const fallback={dart:"paper",ink:"ink",ember:"ember",slow:"wax",chain:"compass"}
 export function attackProfile(shot){
   const stage=shot.stage??0;
   const base=profiles[shot.family]??profiles[shot.towerType]??profiles[shot.root]??profiles[fallback[shot.effect]]??profiles.paper;
-  const p=shot.power==="beam"?["beam",base[1],.13,0]:shot.power==="artillery"||shot.power==="nuker"?["fire",base[1],shot.power==="nuker"?.85:.55,shot.power==="nuker"?1.8:1.1]:shot.power==="curse"?["seal",0xb894cf,.22,.10]:shot.power==="chain"?["thread",base[1],.14,.04]:base;
-  const grade=shot.grade??1;
-  return {kind:p[0],color:p[1],travel:p[2],arc:p[3],size:1+Math.min(stage,4)*.10+(grade-1)*.035,legendary:stage===4,muzzle:stage>=2?1.28:1.0,grade,stage};
+  const art=signatureFor(shot.design??shot.towerType)??(!stage&&signatureFor(shot.root));
+  const power=shot.power,grade=shot.grade??1;
+  const ink=art?.ink??base[0];
+  const kind=power==="beam"?"beam":ink;
+  const travel=power==="nuker"?.85:power==="artillery"?.55:power==="beam"?.14:
+    power==="chain"?.095:power==="curse"?.19:profiles[ink]?.[2]??base[2];
+  const arc=power==="nuker"?1.8:power==="artillery"?1.1:power==="chain"?.06:
+    power==="piercing"?0:({ink:.38,poison:.49,fire:.35,feather:.085,thread:.08,seal:.16})[kind]??base[3];
+  return {kind,ink,design:art?.id,shape:art?.shape,count:art?.count??6,color:art?.color??base[1],travel,arc,size:1+Math.min(stage,4)*.10+(grade-1)*.035,
+    legendary:stage===4,muzzle:stage>=2?1.28:1.0,grade,stage,power};
+}
+
+// Anchor the ends even when the target moves. Sideways motion is perpendicular
+// to the shot on the board, so the path reads from all four camera angles.
+export function flightPoint(from,to,progress,profile){
+  const u=clamp01(progress),kind=profile.kind;
+  const p=kind==="feather"?u*(1.6-.6*u):kind==="seal"?u*u:u;
+  const point=projectilePoint(from,to,p,profile.arc);
+  if(u===0||u===1||profile.power==="piercing"||profile.power==="artillery"||profile.power==="nuker")return point;
+  const dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz)||1;
+  const sway=kind==="thread"?.12*Math.sin(3*Math.PI*u):kind==="feather"?.16:
+    kind==="water"?.13:kind==="paper"?.08*Math.cos(2*Math.PI*u):0;
+  const offset=sway*Math.sin(Math.PI*u)/length;
+  point.x-=dz*offset;point.z+=dx*offset;
+  return point;
 }
 export function projectilePoint(from,to,progress,arc=0){
   const p=Math.min(1,Math.max(0,progress));
@@ -37,9 +60,10 @@ export function towerPose(family,grade,stage,interval,time,age,cooldown,hasTarge
  const [speed,idleAmp,windUp,recovery]=motionStyles[family]??motionStyles.paper;
  if(reduced)return {idle:0,charge:0,kick:0,settle:0,heat:0,phase:0};
  const power=1+Math.min(5,Math.max(0,grade-1))*.07+stage*.09;
- const wind=Math.min(windUp,Math.max(.035,interval*.28)),rec=Math.min(recovery,Math.max(.04,interval*.35));
+ const wind=Math.min(windUp*1.45,Math.max(.045,interval*.36)),rec=Math.min(recovery*1.7,Math.max(.065,interval*.48));
  const charge=hasTarget&&age>rec&&Number.isFinite(cooldown)?smooth(1-Math.max(0,cooldown)/wind):0;
- const kick=age>=0&&age<rec?Math.pow(1-age/rec,2):0;
+ // Hold the release long enough to see it on a 30 Hz display.
+ const kick=age>=0&&age<rec?1-smooth((age/rec-.12)/.88):0;
  const settle=age>=0&&age<rec*2?Math.sin(Math.PI*clamp01(age/(rec*2)))*Math.max(0,1-age/(rec*2))*.35:0;
  const phase=time*speed;
  return {idle:Math.sin(phase*2)*idleAmp*power,charge,kick,settle,heat:clamp01(.23+.13*Math.sin(phase*3)+charge*.5+kick*.65),phase,power};

@@ -1,6 +1,6 @@
 import { lightAtlas } from "./atelier.js";
 import * as THREE from "three";
-import { makeAtlasTower } from "./tower-art.js?v=atelier1";
+import { makeAtlasTower } from "./tower-art.js?v=signatures1";
 // One reusable offscreen renderer. Cache only requested portraits, not all 260.
 let renderer=null,unavailable=false;
 const cache=new Map(),pending=new Map();

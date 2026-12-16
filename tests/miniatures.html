@@ -16,7 +16,7 @@
 import * as THREE from "three";
 import { MATERIALS, RECIPES, SCROLL_ROOTS, elementInfo } from "../src/logic.js";
 import { makeAtlasTower } from "../src/tower-art.js";
-import { prepareTowerMotion, animateTower } from "../src/combat-art.js";
+import { AttackEffects, prepareTowerMotion, animateTower } from "../src/combat-art.js";
 import { makeMob, animateMob } from "../src/mob-art.js";
 import { POLISHED_MOBS } from "../src/mob-models.js";
 import { lightAtlas } from "../src/atelier.js";
@@ -58,12 +58,45 @@ function preview(){
 const result=document.getElementById("status");
 try{
   const types=[...Object.keys(MATERIALS),...RECIPES.map(r=>r.id)];
+  const mechanisms=new Set(),board=new THREE.Group(),effects=new AttackEffects(board);
+  const enemies=new Map(),target={x:10,z:12};
+  let serial=0;
   for(const type of types){
     const model=makeAtlasTower({...elementInfo(type),type});
-    prepareTowerMotion(model);model.userData.firedAt=990;
-    animateTower(model,1000,false,{target:{x:10,z:12},dt:.1});
+    const info=elementInfo(type);
+    prepareTowerMotion(model);
+    const u=model.userData;
+    if(!u.source||!model.getObjectById(u.source.id)||!u.motionParts.length)throw Error(type+" missing animated source");
+    if(info.stage===1){
+      const tracks=u.motionParts.filter(p=>p.kind==="joint").map(p=>p.o.userData.tracks);
+      const signature=JSON.stringify(tracks);
+      if(!tracks.length||mechanisms.has(signature))throw Error(type+" missing or repeated motion");
+      mechanisms.add(signature);
+    }
+    const context={target,dt:.1,cooldown:.02};
+    u.tile={x:8,z:8};
+    animateTower(model,900,false,context);
+    u.firedAt=990;
+    animateTower(model,1000,false,context);
+    animateTower(model,1020,true,context);
+    if(u.motionParts.some(({o,x,y,z})=>o.position.x!==x||o.position.y!==y||o.position.z!==z))
+      throw Error(type+" reduced motion did not reset");
+    animateTower(model,1040,false,context);
+    const shot={...info,towerType:type,serial:++serial,from:u.tile,to:target,targetId:999};
+    for(const copy of [shot,JSON.parse(JSON.stringify(shot))])effects.ingest([copy],1040,enemies,()=>model);
+    if(effects.active.length!==(info.power==="pulse"?0:1))throw Error(type+" snapshot replay");
+    for(const t of [1050,1120,1300,1600]){
+      effects.animate(t,enemies);
+      board.updateMatrixWorld(true);
+      board.traverse(o=>{
+        if(!o.matrixWorld.elements.every(Number.isFinite))throw Error(type+" invalid shot transform");
+      });
+    }
+    effects.animate(4000,enemies);
+    if(board.children.length)throw Error(type+" lingering shot");
     check(model,type);
   }
+  effects.clear();
   let count=0;
   for(const variant of POLISHED_MOBS)for(let tier=1;tier<=4;tier++){
     const mob=makeMob(variant,0x89ee99,tier);

@@ -346,6 +346,7 @@ export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
  return types[Math.max(0,Math.min(types.length-1,Math.floor(rng()*types.length)))];
 }
 function newHand(game, rng) {
+  delete game.bindingHistory;
   game.waveFrontier=-1;
   for(const t of game.towers){delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
@@ -511,6 +512,14 @@ export function combineAt(game,destinationId,...ids){
  const consumed=pieces.filter(t=>t.id!==a.id),result={...bindingResultPreview(recipe,pieces),id:++game.nextId,x:a.x,z:a.z,cooldown:0,bindingWave:game.wave,bindingSites:pieces.map(t=>({x:t.x,z:t.z,type:t.type}))};
  // Any new ingredient uses this round's keeper slot, regardless of destination.
  const temporary=game.placements.some(t=>ids.includes(t.id));
+ // Keep the original objects, including prior merge IDs, outside board snapshots.
+ (game.bindingHistory??=new Map()).set(result.id,{
+   temporary,
+   inputs:pieces.map(piece=>({
+     piece, pool:game.placements.includes(piece)?"placements":"towers",
+     older:game.olderTiles.has(keyOf(piece.x,piece.z))
+   }))
+ });
  if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);
  game.towers=game.towers.filter(t=>!ids.includes(t.id));game.placements=game.placements.filter(t=>!ids.includes(t.id));
  (temporary?game.placements:game.towers).push(result);
@@ -518,6 +527,30 @@ export function combineAt(game,destinationId,...ids){
  for(const t of pieces)game.olderTiles.delete(keyOf(t.x,t.z));
  game.selectedTowers=[result.id];game.selectedPlaced=temporary?result.id:null;
  game.route=calculateRoute(game);game.message=(recipe.refinement?"Refined ":"Crafted ")+recipe.name+(temporary?"! Select it as your keeper at the end of placement.":"!");return null;
+}
+export function canUndoBinding(game,id){
+ const record=game.bindingHistory?.get(id);
+ if(!record||game.activeWaves?.length||(record.temporary&&game.phase==="ready"))return false;
+ return bindingPool(game).some(t=>t.id===id&&t.bindingWave===game.wave);
+}
+export function undoBinding(game,id){
+ if(!canUndoBinding(game,id))return "Select a binding from this build before combat.";
+ const {inputs}=game.bindingHistory.get(id);
+ game.bindingHistory.delete(id);
+ game.towers=game.towers.filter(t=>t.id!==id);
+ game.placements=game.placements.filter(t=>t.id!==id);
+ for(const {piece,pool,older} of inputs){
+   const key=keyOf(piece.x,piece.z);
+   game.walls.delete(key);
+   if(older)game.olderTiles.add(key);
+   game[pool].push(piece);
+ }
+ game.selectedTowers=[];
+ game.selectedPlaced=null;
+ game.inspectedTile=null;
+ game.route=calculateRoute(game);
+ game.message="Binding undone.";
+ return null;
 }
 // A merge swaps the result with its own newly created barriers, never with unrelated tiles.
 export function bindingDestinations(game,id){
@@ -582,6 +615,7 @@ function damageEnemy(game,towerId,enemy,amount){
 export function startCombat(game,rng=Math.random) {
   if (game.phase!=="ready") return "Complete placement and select a keeper first.";
   prepareWavePlans(game,rng);
+  delete game.bindingHistory;
   game.phase="combat";
   beginDamageRound(game);
   game.waveFrontier=-1;

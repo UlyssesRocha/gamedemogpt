@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, STOPS, MATERIALS, createGame, calculateRoute, placeElement,
-  keepElement, combine, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats, upcomingWave, summarizeWave, planWave,
+  keepElement, combine, undoBinding, moveBindingResult, startCombat, stepCombat, keyOf, waveStats, normalWaveStats, isBossWave, BOSS_TYPE, beginNextWave, canDemolish, demolishTile, recipeGuide, bindableTowerIds, bindingPool, bindingMarkerIds, bindingOptions, RECIPES, elementInfo, routePassCounts, findRecipe, MOB_TYPES, mobTypeFor, rangeCells, inAttackRange, confirmKeeper, bindingMarkerGroups, portalArea, portalCells, protectedTile, checkpointIndices, checkpointStates, MATERIAL_TIERS, materialOdds, materialTier, drawMaterial, mobOdds, mobStats, upcomingWave, summarizeWave, planWave,
 } from "../src/logic.js";
 
 test("map is 17x17 with five ordered seals", () => {
@@ -446,4 +446,45 @@ test("next wave summary sorts by descending volume with deterministic ties",()=>
   assert.deepEqual(summarizeWave(p).map(m=>[m.id,m.count]),[["wisp",3],["crawler",2],["blot",1]]);
   assert.deepEqual(summarizeWave({wave:26,roster:[wisp,blot]}).map(m=>m.id),["blot","wisp"]);
   assert.equal(p.roster[0],wisp);
+});
+
+function paperBoard(){
+  const g=createGame(()=>0);
+  for(let z=0;z<SIZE&&g.used.length<5;z++)
+    for(let x=0;x<SIZE&&g.used.length<5;x++)placeElement(g,x,z,g.used.length);
+  assert.equal(g.phase,"choose");
+  return g;
+}
+
+test("undo moved mixed binding restores retained and new pieces on their original tiles",()=>{
+  const g=paperBoard(),old=g.placements.shift(),fresh=g.placements[0];
+  g.towers.push(old);
+  g.olderTiles.add(keyOf(old.x,old.z));
+  assert.equal(combine(g,old.id,fresh.id),null);
+  const id=g.selectedPlaced;
+  assert.equal(moveBindingResult(g,id,fresh.x,fresh.z),null);
+  assert.equal(undoBinding(g,id),null);
+  assert.deepEqual(g.towers,[old]);
+  assert.ok(g.placements.includes(fresh));
+  assert.ok(canDemolish(g,old.x,old.z));
+  assert.equal(g.walls.size,0);
+  assert.equal(g.used.length,5);
+  assert.ok(undoBinding(g,id));
+});
+
+test("chained binds unwind separately and starting combat commits the rest",()=>{
+  const g=paperBoard(),[a,b,c,d]=g.placements;
+  assert.equal(combine(g,a.id,b.id),null);
+  const first=g.selectedPlaced;
+  assert.equal(combine(g,c.id,d.id),null);
+  const second=g.selectedPlaced;
+  assert.equal(combine(g,first,second),null);
+  assert.ok(undoBinding(g,first));
+  assert.equal(undoBinding(g,g.selectedPlaced),null);
+  assert.equal(undoBinding(g,first),null);
+  assert.equal(confirmKeeper(g,second),null);
+  assert.ok(undoBinding(g,second));
+  assert.equal(g.bindingHistory,undefined);
+  beginNextWave(g,()=>0);
+  assert.ok(undoBinding(g,second));
 });

@@ -1000,12 +1000,17 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
 
 /* Sky Atlas lobby */
 #modeStart{
- position:fixed;inset:0;z-index:10000;display:grid;align-items:center;overflow:auto;
- padding:var(--top) var(--right) var(--bottom) max(5vw,env(safe-area-inset-left));
- background:linear-gradient(90deg,#060e29e8,#0b193d85 31%,transparent 57%),
- linear-gradient(0deg,#050e2d75,transparent 25%),#13234d url("./assets/sky-atlas.webp") center/cover no-repeat;
+ position:fixed;inset:0;z-index:10000;overflow:hidden;
+ background:linear-gradient(0deg,#040c25f7,#09143399 16%,transparent 36%),
+ linear-gradient(115deg,#081537be,transparent 46%),#13234d url("./assets/sky-atlas.webp") center/cover no-repeat;
 }
-#modeStart .mode-panel{width:min(39vw,480px);text-align:center;filter:drop-shadow(0 5px 12px #07112a66)}
+.lobby-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lobby-title{position:absolute;left:max(5vw,var(--left));top:max(15%,var(--top));width:min(39vw,480px);text-align:center}
+#modeStart .mode-panel{
+ position:absolute;bottom:max(5dvh,var(--bottom));left:var(--left);right:var(--right);
+ display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:clamp(7px,1.4vw,25px);align-items:end;
+ width:min(93%,1120px);margin:auto;filter:drop-shadow(0 5px 12px #07112a80)
+}
 #modeStart h1{
  margin:0;font:bold min(6vw,74px,13dvh)/1.15 Georgia,serif;letter-spacing:-.045em;text-transform:uppercase;
  color:#ffe69b;background:linear-gradient(#fffbdc 24%,#ffe38a 53%,#f7ac43 75%,#fff4b7);
@@ -1016,8 +1021,8 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
 .mode-subtitle:after{transform:scaleX(-1)}
 #modeStart .mode-option{
  display:grid;grid-template-columns:1.65em 1fr auto;align-items:center;gap:.65em;
- width:100%;padding:.52em .8em;margin:0 0 1.7dvh;text-align:left;text-decoration:none;
- font:800 clamp(16px,min(2.35vw,5dvh),29px)/1.05 system-ui;color:#fff7d9;
+ width:100%;padding:.65em .75em;margin:0;text-align:left;text-decoration:none;
+ font:800 clamp(14px,min(2.12vw,5dvh),26px)/1.05 system-ui;color:#fff7d9;
  background:linear-gradient(110deg,#4163a1a6,transparent 50%),linear-gradient(#263f70f7,#101d41fa);
  border:1px solid #edca88;border-radius:6px 18px 6px 18px;
  box-shadow:inset 0 2px #ffffff30,inset 0 -4px #080d2733,0 3px 0 #090f23;
@@ -1026,19 +1031,42 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
 .mode-option svg{width:100%;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;fill:none;color:var(--gold)}
 #modeStart .mode-option small{display:block;color:#dbe9ff;font:500 clamp(10px,1.19vw,15px)/1.2 system-ui;margin-top:.38em}
 #modeStart .mode-option:after{content:"";width:.38em;height:.38em;transform:rotate(45deg);border:solid currentColor;border-width:3px 3px 0 0}
-#modeStart #guidedMode{background:var(--action);border-color:#fff4bd;color:#361f18;box-shadow:inset 0 2px #fff9cc,inset 0 -4px #bd621153,0 3px #723c20,0 5px 20px #ffb43433}
-#guidedMode svg,#modeStart #guidedMode small{color:#512d19}
-#modeStart .mode-option:is(:hover,:focus-visible):not(:disabled){transform:translateX(5px);filter:brightness(1.14)}
-#modeStart .mode-note{font:500 clamp(10px,1.05vw,13px) system-ui;color:#cfdbf3;margin:0;text-shadow:0 1px 3px #000}
-@media(max-height:420px){
- #modeStart .mode-panel{width:min(43vw,390px)}
- #modeStart .mode-subtitle{margin:.25em 0 3dvh}
- #modeStart .mode-option{padding:.4em .65em}
+#modeStart #soloMode{padding-block:.83em;background:var(--action);border-color:#fff4bd;color:#361f18;box-shadow:inset 0 2px #fff9cc,inset 0 -4px #bd621153,0 3px #723c20,0 5px 20px #ffb43433}
+#soloMode svg,#modeStart #soloMode small{color:#512d19}
+#modeStart .mode-option:is(:hover,:focus-visible):not(:disabled){transform:translateY(-4px);filter:brightness(1.14)}
+#modeStart .mode-option span{min-width:0}
+#modeStart .mode-option small{font-size:clamp(9px,1.15vw,14px)}
+.sky-stars use,.sky-wings use{transform-box:fill-box;transform-origin:center}
+.sky-stars use{animation:twinkle 3.6s ease-in-out infinite;filter:drop-shadow(0 0 5px #ffc24c)}
+.sky-wings use{animation:paperDrift 10s linear infinite}
+.sky-wings use:nth-child(2){animation-delay:-4s;animation-duration:13s}
+.sky-wings use:nth-child(3){animation-delay:-7s;animation-duration:9s}
+.ink-trail{fill:none;stroke:#fff4ba;stroke-width:3;stroke-linecap:round;stroke-dasharray:55 1000;filter:drop-shadow(0 0 6px #ffb537)}
+.ink-trail path{animation:inkSpark 6s ease-in-out infinite}
+.ink-trail path+path{animation-delay:-3s}
+@keyframes inkSpark{0%{stroke-dashoffset:60;opacity:0}15%{opacity:1}60%,100%{stroke-dashoffset:-990;opacity:0}}
+@keyframes twinkle{0%,75%,100%{opacity:0;transform:scale(.2)}38%{opacity:1;transform:scale(1.16)}}
+@keyframes paperDrift{
+ 0%{opacity:0;transform:translate(-140px,60px) rotate(-24deg)}
+ 18%{opacity:1}35%{transform:translate(-25px,-50px) rotate(20deg)}
+ 64%{transform:translate(90px,-78px) rotate(-16deg)}80%{opacity:.9}
+ 100%{opacity:0;transform:translate(210px,-210px) rotate(12deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ .lobby-sky{display:none}
+ #modeStart .mode-option{transition:none}
+}
+@media(max-width:820px),(max-height:410px){
+ #modeStart .mode-option{grid-template-columns:1.5em 1fr;gap:.45em;padding:.62em .55em}
+ #modeStart .mode-option:after{display:none}
+ #modeStart .mode-option small{font-size:clamp(9px,1.36vw,11px)}
 }
 @media(orientation:portrait){
- #modeStart{justify-items:center;padding:var(--top) var(--right);background-position:66% center}
- #modeStart .mode-panel{width:min(88vw,420px);background:#0b1535dc;padding:16px;border-radius:18px}
- #modeStart h1{font-size:10vw}
+ #modeStart{background-position:66% center}
+ .lobby-sky{display:none}
+ .lobby-title{width:90%;left:5%;top:7%}
+ #modeStart h1{font-size:12vw}
+ #modeStart .mode-panel{grid-template-columns:1fr;width:min(86%,420px)}
 }
 #app :is(.primary,.bind-confirm,.recipe-quick-bind),#suggest{
  background:var(--action);font-family:system-ui;font-weight:800;box-shadow:inset 0 2px #fff6bb88,inset 0 -3px #ab4f1a44

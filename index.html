@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101938">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=sky1">
+  <link rel="stylesheet" href="./style.css?v=sky2">
   <link rel="stylesheet" href="./planner.css?v=sky1">
   <script type="importmap">
     {
@@ -19,22 +19,55 @@
 </head>
 <body>
   <section id="modeStart" aria-labelledby="modeTitle">
-    <div class="mode-panel">
+    <svg class="lobby-sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <g id="paperWing"><path fill="#fff4ce" d="M-22 -8L20 0L-8 5L-14 15Z"/><path fill="#db944e" d="M-22 -8L20 0L-10 1L-14 15Z"/><path fill="#ffdfa0" d="M-10 1L20 0L-8 5Z"/></g>
+        <path id="glint" d="M0 -12L2 -2L9 0L2 2L0 12L-2 2L-9 0L-2 -2Z" fill="#ffffd5"/>
+      </defs>
+      <g class="ink-trail">
+        <path d="M490 591Q660 477 950 549T1430 438"/>
+        <path d="M741 216Q921 66 1020 100T1270 75"/>
+      </g>
+      <g class="sky-wings">
+        <use href="#paperWing" x="545" y="425"/>
+        <use href="#paperWing" x="1280" y="523"/>
+        <use href="#paperWing" x="640" y="657"/>
+      </g>
+      <g class="sky-stars">
+        <use href="#glint" x="829" y="116" style="animation-delay:-0.00s"/>
+        <use href="#glint" x="1102" y="390" style="animation-delay:-0.47s"/>
+        <use href="#glint" x="1410" y="189" style="animation-delay:-0.94s"/>
+        <use href="#glint" x="663" y="261" style="animation-delay:-1.41s"/>
+        <use href="#glint" x="1237" y="81" style="animation-delay:-1.88s"/>
+        <use href="#glint" x="939" y="481" style="animation-delay:-2.35s"/>
+        <use href="#glint" x="541" y="573" style="animation-delay:-2.82s"/>
+        <use href="#glint" x="1420" y="570" style="animation-delay:-3.29s"/>
+        <use href="#glint" x="789" y="562" style="animation-delay:-3.76s"/>
+        <use href="#glint" x="149" y="488" style="animation-delay:-4.23s"/>
+        <use href="#glint" x="436" y="367" style="animation-delay:-4.70s"/>
+        <use href="#glint" x="1022" y="176" style="animation-delay:-5.17s"/>
+        <use href="#glint" x="1154" y="248" style="animation-delay:-5.64s"/>
+        <use href="#glint" x="1356" y="417" style="animation-delay:-6.11s"/>
+        <use href="#glint" x="690" y="127" style="animation-delay:-6.58s"/>
+      </g>
+    </svg>
+    <div class="lobby-title">
       <h1 id="modeTitle">Mazequill</h1>
       <p class="mode-subtitle">The Living Atlas</p>
+    </div>
+    <div class="mode-panel" role="group" aria-label="Choose a game mode">
       <button id="guidedMode" class="mode-option" type="button" disabled>
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 10Q14 7 24 15Q34 7 44 10V37Q34 34 24 41Q14 34 4 37Z M24 15V41 M10 17L18 20 M10 24L18 27 M30 20L38 17 M30 27L38 24"/></svg>
-        <span>Tutorial<small>Learn to place, keep and bind towers</small></span>
+        <span>Tutorial<small>Guided first waves</small></span>
       </button>
       <button id="soloMode" class="mode-option" type="button">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5V17L15 23L12 36H8V42H40V36H36L33 23L39 17V5H31V11H27V5H21V11H17V5Z M15 23H33 M12 36H36 M24 28V32"/></svg>
-        <span>Single Player<small>Choose five scrolls · Endless waves</small></span>
+        <span>Single Player<small>Endless waves</small></span>
       </button>
       <a class="mode-option" href="./race.html">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 5L15 7L36 31L31 36L7 15Z M27 39L39 27 M34 34L42 42 M41 5L33 7L26 15L33 22L41 15Z M15 26L10 31L17 38L22 33 M9 27L21 39 M14 34L6 42"/></svg>
-        <span>Multiplayer<small>Atlas Race · Four players</small></span>
+        <span>Multiplayer<small>Atlas Race · Server required</small></span>
       </a>
-      <p class="mode-note">Multiplayer preview requires a game server.</p>
     </div>
   </section>
   <script>document.getElementById("soloMode").addEventListener("click",()=>{document.getElementById("modeStart").hidden=true;});</script>

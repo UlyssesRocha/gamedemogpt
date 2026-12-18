@@ -1,6 +1,8 @@
 // Keep progress in ground-route units so targeting, rewind and seals agree.
 export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
-  const frog=e.variant==='hopper';
+  const frog=['hopper','mantis'].includes(e.variant);
+  const phase=['wisp','mirror'].includes(e.variant);
+  const reach=phase||e.variant==='worm'?4:frog?2:3;
   e.rest=Math.max(0,(e.rest??0)-dt);
   if(e.walk){
     const w=e.walk;
@@ -28,7 +30,7 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
         for(let n=1;n<run;n++){
           if(blocked.has((a.x+n*sx)+','+(a.z+n*sz)))last=n;
         }
-        if(last===1||(!frog&&last===2&&blocked.has((a.x+sx)+','+(a.z+sz)))){
+        if(last>0 && last<reach && blocked.has((a.x+sx)+","+ (a.z+sz))){
           const len=last+1;
           e.crossing={i,j:i+len+(end-i-run),len,dx:sx*len,dz:sz*len,f:0};
           distance-=i-e.progress;
@@ -37,8 +39,13 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
         }
       }
       if(!e.crossing)for(let j=Math.min(end,i+8);j>=i+4;j--){
-        const b=route[j],dx=b.x-a.x,dz=b.z-a.z,len=Math.abs(dx)+Math.abs(dz);
-        if((dx&&dz)||len<2||len>(frog?2:3)||j-i<=len)continue;
+        const b=route[j],dx=b.x-a.x,dz=b.z-a.z,len=phase?Math.hypot(dx,dz):Math.abs(dx)+Math.abs(dz);
+        if((!phase&&dx&&dz)||len<2||len>reach||j-i<=len)continue;
+        if(phase && dx && dz){
+          let wall=false;
+          for(let n=1;n<10;n++)if(blocked?.has(Math.round(a.x+dx*n/10)+","+Math.round(a.z+dz*n/10)))wall=true;
+          if(!wall)continue;
+        }
         // A straight open corridor would already be the shortest route.
         if(route[i+1].x===a.x+Math.sign(dx)&&route[i+1].z===a.z+Math.sign(dz))continue;
         e.crossing={i,j,len,dx,dz,f:0};
@@ -53,7 +60,7 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
   c.f+=distance/c.len;
   if(c.f>=1){
     e.progress=c.j+(c.f-1)*c.len;
-    e.rest=frog?5:7;
+    e.rest=phase?8:e.variant==='worm'?10:e.variant==='mantis'?6:frog?5:7;
     delete e.crossing;
     if(c.walk?.length){
       e.walk={...c.walk,start:c.j,done:0};
@@ -67,6 +74,31 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
   return true;
 }
 
+// Map physical flight distance to the corresponding fraction of each ground leg.
+const flightPaths=new WeakMap();
+export function advanceFlight(e,route,distance,checkpoints){
+  if(!flightPaths.has(route))flightPaths.set(route,checkpoints(route));
+  const stops=flightPaths.get(route);
+  for(let k=1;k<stops.length;k++){
+    const j=stops[k];
+    if(j<=e.progress)continue;
+    const i=stops[k-1];
+    const a=route[i],b=route[j],dx=b.x-a.x,dz=b.z-a.z;
+    const length=Math.hypot(dx,dz);
+    const left=length*(j-e.progress)/(j-i);
+    if(distance>=left){
+      distance-=left;
+      e.progress=j;
+      e.x=b.x;e.z=b.z;
+      continue;
+    }
+    e.progress+=distance*(j-i)/length;
+    const f=(e.progress-i)/(j-i);
+    e.x=a.x+dx*f;e.z=a.z+dz*f;
+    e.heading=Math.atan2(-dx,-dz);
+    break;
+  }
+}
 export function splitRevenant(game,e,out){
   const hp=Math.floor(e.maxHp*.175);
   if(!hp)return;

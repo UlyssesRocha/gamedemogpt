@@ -1,5 +1,5 @@
-import { advanceCrossing, splitRevenant } from "./ink-crossings.js";
-import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=ink3";
+import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=flock1";
+import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=flock1";
 import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=round-damage1";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
@@ -673,13 +673,17 @@ export const MOB_TYPES=[
   {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.65,speedFactor:.78,color:0xe4bc72},
   {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85},
   {id:"quill",name:"Quill Stalker",category:"Swift",hpFactor:1.32,speedFactor:1.16,color:0x48cfbf,unlock:7},
-  {id:"moth",name:"Parchment Moth",category:"Swift",hpFactor:1.04,speedFactor:1.28,color:0xf4dfb0,unlock:8},
+  {id:"moth",name:"Parchment Moth",category:"Swift",flying:true,hpFactor:.65,speedFactor:1.12,color:0xf4dfb0,unlock:8},
   {id:"wax",name:"Wax Colossus",category:"Heavy",hpFactor:2.3,speedFactor:.68,color:0xfa9b49,unlock:9},
   {id:"burrower",name:"Ink Silverfish",category:"Standard",hpFactor:1.36,speedFactor:1.02,color:0xbacde6,unlock:11},
   {id:"revenant",name:"Obsidian Revenant",category:"Heavy",hpFactor:1.62,speedFactor:.84,color:0xc1c8df,unlock:12},
   {id:"mirror",name:"Mirror Shade",category:"Swift",hpFactor:1.25,speedFactor:1.30,color:0x8ee7f8,unlock:13},
   {id:"bloom",name:"Abyssal Bloom",category:"Elite",hpFactor:2.45,speedFactor:.90,color:0xf47ab6,unlock:14},
-  {id:"hopper",name:"Foldhopper",category:"Swift",hpFactor:.98,speedFactor:1.06,color:0x96df67,unlock:16}
+  {id:"hopper",name:"Foldhopper",category:"Swift",hpFactor:.98,speedFactor:1.06,color:0x96df67,unlock:16},
+  {id:"bat",name:"Blotwing",category:"Easy",flying:true,hpFactor:.36,speedFactor:1.34,color:0xc587ff,unlock:17},
+  {id:"mantis",name:"Margin Mantis",category:"Heavy",hpFactor:1.52,speedFactor:.82,color:0x75df76,unlock:18},
+  {id:"worm",name:"Bookworm",category:"Heavy",hpFactor:1.67,speedFactor:.76,color:0xffac35,unlock:19},
+  {id:"raven",name:"Ink Raven",category:"Heavy",flying:true,hpFactor:1.19,speedFactor:.81,color:0x929aff,unlock:21}
 ];
 export const BOSS_TYPE=Object.freeze({id:"boss",name:"Ink Sovereign",category:"Boss",hpFactor:1,speedFactor:1,color:0xffc45e});
 export const BOSS_TYPES=Object.freeze([BOSS_TYPE,Object.freeze({id:"scribe",name:"Hollow Scribe",category:"Boss",hpFactor:1,speedFactor:1,color:0x8e9dff}),Object.freeze({id:"unwritten",name:"The Unwritten",category:"Boss",hpFactor:1,speedFactor:1,color:0xf2eee5})]);
@@ -703,13 +707,14 @@ function mobWeights(wave){
 // the next family near the end of the roster; bosses retain their own chapters.
 const OPENING_MIX={
   1:[0,0,0],2:[0,1,1],3:[1,2,2],4:[2,3,2],
-  6:[3,4,2],7:[4,5,1],8:[5,6,2],9:[6,7,2],
+  6:[3,4,2],7:[4,5,1],8:[5,6,2],9:[5,7,2],
   11:[7,8,2],12:[8,9,2],13:[9,10,3],14:[10,11,3]
 };
 function openingMix(wave){
   const entry=OPENING_MIX[wave];
   if(!entry)return null;
   const [primary,secondary,support]=entry;
+  if(wave===9)return [[primary,normalWaveStats(wave).count-support-2],[6,2],[secondary,support]];
   return [[primary,normalWaveStats(wave).count-support],[secondary,support]];
 }
 function rosterWeights(wave){
@@ -749,9 +754,19 @@ export function planWave(wave,rng=Math.random){
     const fraction=.70-.20*Math.max(0,Math.min(1,(wave-16)/8));
     const dominant=Math.max(Math.floor(count/2)+1,Math.floor(count*fraction)+1);
     const roster=Array.from({length:count},(_,i)=>i<dominant?{...primary}:mobTypeFor(wave,rng));
-    return {wave,roster};
+    return limitFlight(wave,roster);
   }
-  return {wave,roster:Array.from({length:count},()=>mobTypeFor(wave,rng))};
+  return limitFlight(wave,Array.from({length:count},()=>mobTypeFor(wave,rng)));
+}
+// Keep ground defenses relevant. Cluster small bats without adding extra spawns.
+function limitFlight(wave,roster){
+  let slots=Math.max(1,Math.floor(roster.length*.30));
+  const capped=roster.map(m=>m.flying && --slots<0 ? mobForm(wave,MOB_TYPES[1]) : m);
+  const bats=capped.filter(m=>m.id==="bat");
+  const first=capped.findIndex(m=>m.id==="bat");
+  const rest=capped.filter(m=>m.id!=="bat");
+  if(first>=0)rest.splice(first,0,...bats);
+  return {wave,roster:rest};
 }
 function prepareWavePlans(game,rng){
   const previous=game.wavePlans??[];
@@ -773,7 +788,7 @@ function spawnEnemy(game,group=null) {
   const wave=group?.wave??game.wave,route=group?.route??game.route;
   const variant=(group?.plan??game.wavePlans[0]).roster[group?.spawned??game.spawned],{hp,speed}=mobStats(wave,variant);
   game.spawnSequence=(game.spawnSequence??0)+1;
-  game.enemies.push({id:++game.nextId,variant:variant.id,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
+  game.enemies.push({id:++game.nextId,variant:variant.id,flying:!!variant.flying,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
     age:0,progress:0,x:route[0].x,z:route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0,wave});
   if(group)group.spawned++;else game.spawned++;
 }
@@ -802,7 +817,7 @@ function shotEvent(game,t,e,from=t,hop=0){
 function attack(game,t,e,amount,mult=1,show=true,untargeted=false,from=t,hop=0){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
- const hit=Math.max(0,amount*mult*fraction*(e.variant==="burrower"&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
+ const hit=Math.max(0,amount*mult*fraction*(["burrower","worm"].includes(e.variant)&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
  damageEnemy(game,t.id,e,hit);
  if(t.abilities?.includes("erosion")){e.erosion=Math.min(.4,.10+(t.grade??1)*.025+(t.stage??0)*.045);e.erosionTime=2.5;}
  if(t.abilities?.includes("link")){e.linkTime=2.5;e.linkShare=.18+stageOf(t)*.04;}
@@ -968,7 +983,9 @@ export function stepCombat(game,dt,rng=Math.random) {
     }
   }else{
     game.spawnClock+=dt;
-    const spawnInterval=waveStats(game.wave).spawnInterval;
+    const pack=game.wavePlans?.[0]?.roster;
+    const swarm=pack?.[game.spawned]?.id==="bat"&&pack[game.spawned-1]?.id==="bat";
+    const spawnInterval=waveStats(game.wave).spawnInterval*(swarm?.42:1);
     if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
       game.spawnClock-=spawnInterval;
       spawnEnemy(game);
@@ -980,12 +997,14 @@ export function stepCombat(game,dt,rng=Math.random) {
     enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>recordRoundDamage(game,source,hpBefore,amount));
     if(enemy.hp<=0)continue;
     const step=(enemy.possessed??0)>0?0:distance;
-    if(enemy.variant==="hopper"||enemy.variant==="burrower"){
+    if(enemy.flying){
+      advanceFlight(enemy,route,step,checkpointIndices);
+    }else if(["hopper","burrower","mantis","worm","wisp","mirror"].includes(enemy.variant)){
       advanceCrossing(enemy,route,step,dt,checkpointIndices,game.race?game.activeWaves.find(w=>w.wave===enemy.wave)?.blocks:game.crossingBlocks);
     }else enemy.progress+=step;
     // Remember the furthest live creature even if it dies or exits later this tick.
     if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,route.length-1));
-    if(enemy.crossing||enemy.walk)continue;
+    if(enemy.crossing||enemy.walk||(enemy.flying&&enemy.progress<route.length-1))continue;
     const index=Math.floor(enemy.progress), t=enemy.progress-index;
     if(index>=route.length-1) {const end=route.at(-1);enemy.x=end.x;enemy.z=end.z;enemy.progress=route.length-1;enemy.escaped=true;continue;}
     const a=route[index],b=route[index+1];
@@ -999,7 +1018,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     if(e.escaped&&e.hp>0) {const before=game.lives;const damage=Math.min(before,escapeDamage(e));game.lives=before-damage;if(damage>0)game.mobEscapes.push({...e,damage,loss:MAX_PURITY-game.lives});continue;}
     if(e.hp<=0) {
       if(e.variant==="revenant")splitRevenant(game,e,survived);
-      game.kills++;game.mobDeaths.push({id:e.id,variant:e.variant,categoryColor:e.categoryColor,tier:e.tier,boss:e.boss,x:e.x,z:e.z,progress:e.progress,statuses:{...e.statuses},hp:e.hp,maxHp:e.maxHp});continue;}
+      game.kills++;game.mobDeaths.push({id:e.id,variant:e.variant,flying:e.flying,categoryColor:e.categoryColor,tier:e.tier,boss:e.boss,x:e.x,z:e.z,progress:e.progress,statuses:{...e.statuses},hp:e.hp,maxHp:e.maxHp});continue;}
     survived.push(e);
   }
   game.enemies=survived;

@@ -1,6 +1,6 @@
 // Bestiary flavour and UI-only combat inspection data. Never changes combat balance.
 import { activeMobStatuses, effectiveMobSpeed, statusTime, MOB_STATUS } from "./mob-status.js?v=40";
-import { escapeDamage } from "./corruption-rules.js?v=ink3";
+import { escapeDamage } from "./corruption-rules.js?v=flock1";
 
 export const MOB_LORE=Object.freeze({
   blot:"Every ruined manuscript begins with a single careless drop.",
@@ -11,6 +11,10 @@ export const MOB_LORE=Object.freeze({
   quill:"Once a scribe's faithful instrument, now it hunts the hand that writes.",
   moth:"Drawn to the brightness of untouched parchment, it leaves only darkness.",
   wax:"Forged from broken seals, it remembers every promise ever betrayed.",
+  raven:"It collects the last words of unfinished letters.",
+  bat:"A stray comma sprouted ears and a pair of wings.",
+  mantis:"Its gilded blades trim the margins of the Atlas.",
+  worm:"It reads a book by eating its way through the spine.",
   hopper:"Its folded legs spring from the margin in a single stroke of jade.",
   shard:"A sliver of the Revenant still remembers the way.",
   burrower:"It seeks the hidden fibres beneath the words, where ink first takes root.",
@@ -39,6 +43,10 @@ export function mobTraits(mob){
   const roleIcon=mob.category==="Swift"?"speed":"hp";
   return [
     ...({
+      ...Object.fromEntries(["bat","raven","moth"].map(id=>[id,[{icon:"sky",label:"Skyborne",detail:"Flies directly between seals. Paper, Thread, Coal and Feather basics can hit it."}]])),
+      ...Object.fromEntries(["wisp","mirror"].map(id=>[id,[{icon:"phase",label:"Phasewalker",detail:"Passes through walls up to 4 tiles every 8 seconds. Remains targetable."}]])),
+      mantis:[{icon:"leap",label:"Jumper",detail:"Vaults one wall tile, then rests 6 seconds."}],
+      worm:[{icon:"tunnel",label:"Burrower",detail:"Tunnels up to 4 tiles every 10 seconds with 40% less direct attack damage."}],
       hopper:[{icon:"leap",label:"Jumper",detail:"Vaults one tile. Rests 5 seconds after landing."}],
       burrower:[{icon:"tunnel",label:"Burrower",detail:"Tunnels up to 3 tiles every 7 seconds. Takes 40% less direct attack damage underground."}],
       revenant:[{icon:"fracture",label:"Splitter",detail:"Breaks into two Obsidian Shards with up to 35% combined health."}],

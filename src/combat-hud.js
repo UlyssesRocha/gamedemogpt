@@ -1,5 +1,5 @@
-import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats, waveRemaining } from "./mob-inspection.js?v=ink3";
-import { statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=ink3";
+import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats, waveRemaining } from "./mob-inspection.js?v=flock1";
+import { statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=flock1";
 
 function node(tag,cls,text){
   const el=document.createElement(tag);

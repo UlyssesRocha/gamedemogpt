@@ -1,4 +1,4 @@
-import { inkModels } from "./ink-models.js";
+import { inkModels } from "./ink-models.js?v=flock1";
 import { animateOpeningMob } from "./opening-motion.js";
 import { batchDetails } from "./atelier.js";
 import * as THREE from "three";

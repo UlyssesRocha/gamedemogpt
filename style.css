@@ -1,13 +1,13 @@
 :root {
-  color-scheme:dark; --gold:#ffd694; --ivory:#fff0cd; --ink:#051f24;
-  --muted:#b8d2d0; --aqua:#6cf8e2; --line:#ad874b88;
-  --atlas:radial-gradient(ellipse at 35% 0%,#134343,#051f24 55%,#03151b);
-  --panel:linear-gradient(145deg,#10373bfa,#041c22fa);
-  --card:linear-gradient(120deg,#134147,#061d22);
-  --inset:#061d22; --selected:#164a49;
-  --action:linear-gradient(#ffe19b,#db9c38);
-  --frame:0 4px 16px #00111466,inset 0 1px #ffedc316;
-  --glass:linear-gradient(145deg,#10373bf0,#041c22ed); --border:#cda561ad;
+  color-scheme:dark; --gold:#ffdb80; --ivory:#fff6db; --ink:#101938;
+  --muted:#c5d6f2; --aqua:#80eaff; --line:#efc67c66;
+  --atlas:radial-gradient(ellipse at 40% 0%,#304986,#141f42 55%,#090f26);
+  --panel:linear-gradient(145deg,#223660fa,#101932fc);
+  --card:linear-gradient(145deg,#2e4778,#131f41);
+  --inset:#0d1632; --selected:#244e88;
+  --action:linear-gradient(#fff1a8,#ffc04d 53%,#e88c29);
+  --frame:0 4px 10px #02091e70,inset 0 1px #ffedc336;
+  --glass:linear-gradient(145deg,#233862ef,#0c1631ea); --border:#e8bd74ad;
   --left:max(10px,env(safe-area-inset-left)); --right:max(10px,env(safe-area-inset-right));
   --top:max(8px,env(safe-area-inset-top)); --bottom:max(8px,env(safe-area-inset-bottom));
   font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -965,29 +965,6 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
 #bindDialog .bind-result-actions button{min-height:36px}
 
 /* Opening folio */
-#modeStart{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:clamp(8px,4vw,24px);overflow:auto;background:var(--atlas);color:var(--ivory);font-family:Georgia,serif}
-    #modeStart[hidden]{display:none}
-    #modeStart .mode-panel{width:min(440px,100%);padding:28px;border:1px solid #a98b5b;border-radius:12px;background:var(--panel);box-shadow:0 16px 60px #0008;text-align:center}
-    #modeStart .mode-crest{color:#c4a772;font-size:30px;margin:0}
-    #modeStart h1{font-size:clamp(21px,min(7vw,10vh),46px);letter-spacing:.08em;margin:8px 0 0}
-    #modeStart .mode-subtitle{font:11px system-ui;letter-spacing:.22em;color:var(--muted);margin:4px 0 24px}
-    #modeStart .mode-option{display:block;width:100%;box-sizing:border-box;text-align:left;padding:14px 16px;margin:10px 0;color:var(--ivory);background:var(--card);border:1px solid #a98b5b;border-radius:6px;text-decoration:none;font:600 19px Georgia,serif;cursor:pointer}
-    #modeStart .mode-option:hover,#modeStart .mode-option:focus-visible{background:var(--selected);outline:2px solid #d1b57e;outline-offset:2px}
-    #modeStart .mode-option small{display:block;font:12px system-ui;color:var(--muted);margin-top:5px}
-    #modeStart .mode-note{font:11px system-ui;color:var(--muted);margin:16px 0 0}
-    @media(max-height:450px){#modeStart{padding:10px}#modeStart .mode-panel{padding:14px}#modeStart .mode-crest{display:none}#modeStart .mode-subtitle{margin-bottom:8px}#modeStart .mode-option{padding:9px 12px;margin:6px 0}#modeStart .mode-note{margin-top:8px}}
-
-/* Shared typography and interaction states */
-#modeStart .mode-crest {color:var(--gold)}
-#modeStart .mode-crest::before,#modeStart .mode-crest::after {
-  content:"";display:inline-block;vertical-align:middle;width:24%;height:1px;
-  margin:0 12px;background:linear-gradient(90deg,transparent,var(--gold));
-}
-#modeStart .mode-crest::after {transform:rotate(180deg)}
-#modeStart .mode-option::before {content:"›";float:right;color:var(--gold);font:24px Georgia}
-#modeStart .mode-option:is(:hover,:focus-visible) {outline-color:var(--aqua)}
-#modeStart .mode-option small {padding-right:12px}
-#modeStart .mode-panel {min-width:0;max-height:100%;overflow:auto}
 #app :is(.stats,.damage-ranking,.minimap,.inspector,.tool-button,.hud-btn,.camera-controls button),
 #nextWaveBody,#nextWaveToggle {
   border-color:var(--border);box-shadow:var(--frame);border-radius:9px;
@@ -1015,14 +992,56 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
   }
 }
 
-#modeStart #guidedMode{border-color:var(--aqua);background:var(--selected)}
+
 #coach{display:flex;align-items:center;gap:5px;max-width:min(48vw,460px);padding:4px 5px 4px 10px;background:var(--glass);border:1px solid var(--border);border-radius:9px;box-shadow:var(--frame);font:500 clamp(11px,1.55vw,14px)/1.25 system-ui;pointer-events:auto}
 #coach button{min-height:34px;flex:none;padding:4px 7px;font-weight:700}
 #suggest{color:var(--ink);background:var(--action);max-width:78px}
 #skipGuide{font-size:18px;min-width:32px;border:0;background:transparent}
-@media(max-height:390px){
- #modeStart .mode-panel{padding:8px 14px}
- #modeStart .mode-option{padding:6px 10px;font-size:16px}
- #modeStart .mode-option small{margin-top:2px;font-size:11px}
- #modeStart h1,#modeStart .mode-note{margin-top:2px}
+
+/* Sky Atlas lobby */
+#modeStart{
+ position:fixed;inset:0;z-index:10000;display:grid;align-items:center;overflow:auto;
+ padding:var(--top) var(--right) var(--bottom) max(5vw,env(safe-area-inset-left));
+ background:linear-gradient(90deg,#060e29e8,#0b193d85 31%,transparent 57%),
+ linear-gradient(0deg,#050e2d75,transparent 25%),#13234d url("./assets/sky-atlas.webp") center/cover no-repeat;
 }
+#modeStart .mode-panel{width:min(39vw,480px);text-align:center;filter:drop-shadow(0 5px 12px #07112a66)}
+#modeStart h1{
+ margin:0;font:bold min(6vw,74px,13dvh)/1.15 Georgia,serif;letter-spacing:-.045em;text-transform:uppercase;
+ color:#ffe69b;background:linear-gradient(#fffbdc 24%,#ffe38a 53%,#f7ac43 75%,#fff4b7);
+ background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px #7d3a1c) drop-shadow(0 3px 3px #02071d)
+}
+#modeStart .mode-subtitle{display:flex;align-items:center;gap:1em;color:#ffeab0;text-transform:uppercase;letter-spacing:.28em;font:700 clamp(10px,1.2vw,15px) system-ui;margin:.5em 0 5dvh}
+.mode-subtitle:before,.mode-subtitle:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#ffd980)}
+.mode-subtitle:after{transform:scaleX(-1)}
+#modeStart .mode-option{
+ display:grid;grid-template-columns:1.65em 1fr auto;align-items:center;gap:.65em;
+ width:100%;padding:.52em .8em;margin:0 0 1.7dvh;text-align:left;text-decoration:none;
+ font:800 clamp(16px,min(2.35vw,5dvh),29px)/1.05 system-ui;color:#fff7d9;
+ background:linear-gradient(110deg,#4163a1a6,transparent 50%),linear-gradient(#263f70f7,#101d41fa);
+ border:1px solid #edca88;border-radius:6px 18px 6px 18px;
+ box-shadow:inset 0 2px #ffffff30,inset 0 -4px #080d2733,0 3px 0 #090f23;
+ transition:transform .17s,filter .17s
+}
+.mode-option svg{width:100%;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;fill:none;color:var(--gold)}
+#modeStart .mode-option small{display:block;color:#dbe9ff;font:500 clamp(10px,1.19vw,15px)/1.2 system-ui;margin-top:.38em}
+#modeStart .mode-option:after{content:"";width:.38em;height:.38em;transform:rotate(45deg);border:solid currentColor;border-width:3px 3px 0 0}
+#modeStart #guidedMode{background:var(--action);border-color:#fff4bd;color:#361f18;box-shadow:inset 0 2px #fff9cc,inset 0 -4px #bd621153,0 3px #723c20,0 5px 20px #ffb43433}
+#guidedMode svg,#modeStart #guidedMode small{color:#512d19}
+#modeStart .mode-option:is(:hover,:focus-visible):not(:disabled){transform:translateX(5px);filter:brightness(1.14)}
+#modeStart .mode-note{font:500 clamp(10px,1.05vw,13px) system-ui;color:#cfdbf3;margin:0;text-shadow:0 1px 3px #000}
+@media(max-height:420px){
+ #modeStart .mode-panel{width:min(43vw,390px)}
+ #modeStart .mode-subtitle{margin:.25em 0 3dvh}
+ #modeStart .mode-option{padding:.4em .65em}
+}
+@media(orientation:portrait){
+ #modeStart{justify-items:center;padding:var(--top) var(--right);background-position:66% center}
+ #modeStart .mode-panel{width:min(88vw,420px);background:#0b1535dc;padding:16px;border-radius:18px}
+ #modeStart h1{font-size:10vw}
+}
+#app :is(.primary,.bind-confirm,.recipe-quick-bind),#suggest{
+ background:var(--action);font-family:system-ui;font-weight:800;box-shadow:inset 0 2px #fff6bb88,inset 0 -3px #ab4f1a44
+}
+#app :is(.hud-btn,.camera-controls button,.tool-button,.secondary){background:var(--card)}
+#app :is(.inspector,.stats,.damage-ranking,.minimap),#nextWaveBody,#nextWaveToggle{background:var(--glass)}

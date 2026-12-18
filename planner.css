@@ -75,3 +75,10 @@
 #bindDialog .bind-result-hero .codex-tower-portrait>.painted,
 .codex-tower-portrait>.tower-icon.painted{width:95%;height:95%}
 #bindDialog .bind-tower-card>.painted{width:clamp(36px,6vw,76px);height:clamp(36px,6vw,76px)}
+
+#scrollSelection{background:linear-gradient(115deg,#0c1634fa,#14264cef),url("./assets/sky-atlas.webp") center/cover}
+#scrollSelection .seal{background:radial-gradient(#385990,#101b3c);box-shadow:var(--frame)}
+#scrollSelection .planCard{border-color:#7990ba80;box-shadow:var(--frame)}
+#scrollSelection .planStage:nth-child(2) .planCard{border-color:#aa8bda99}
+#scrollSelection .planStage:nth-child(3) .planCard{border-color:#ebbc6caa}
+#scrollSelection :is(#beginFight,#applySwap){font-weight:800;border-color:#ffeaad;box-shadow:var(--frame)}

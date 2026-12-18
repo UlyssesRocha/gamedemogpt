@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#051f24">
+  <meta name="theme-color" content="#101938">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=guide1">
-  <link rel="stylesheet" href="./planner.css?v=atlas2">
+  <link rel="stylesheet" href="./style.css?v=sky1">
+  <link rel="stylesheet" href="./planner.css?v=sky1">
   <script type="importmap">
     {
       "imports": {
@@ -20,13 +20,21 @@
 <body>
   <section id="modeStart" aria-labelledby="modeTitle">
     <div class="mode-panel">
-      <p class="mode-crest" aria-hidden="true">✦</p>
-      <h1 id="modeTitle">MAZEQUILL</h1>
-      <p class="mode-subtitle">THE LIVING ATLAS</p>
-      <button id="guidedMode" class="mode-option" type="button" disabled>Tutorial<small>Start with five scrolls picked for you. Place five towers, keep one and turn the rest into walls.</small></button>
-      <button id="soloMode" class="mode-option" type="button">Single Player<small>Choose your own five scrolls · endless waves</small></button>
-      <a class="mode-option" href="./race.html">Multiplayer<small>Atlas Race · four players · last Atlas standing</small></a>
-      <p class="mode-note">Multiplayer preview requires a running game server.</p>
+      <h1 id="modeTitle">Mazequill</h1>
+      <p class="mode-subtitle">The Living Atlas</p>
+      <button id="guidedMode" class="mode-option" type="button" disabled>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 10Q14 7 24 15Q34 7 44 10V37Q34 34 24 41Q14 34 4 37Z M24 15V41 M10 17L18 20 M10 24L18 27 M30 20L38 17 M30 27L38 24"/></svg>
+        <span>Tutorial<small>Learn to place, keep and bind towers</small></span>
+      </button>
+      <button id="soloMode" class="mode-option" type="button">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5V17L15 23L12 36H8V42H40V36H36L33 23L39 17V5H31V11H27V5H21V11H17V5Z M15 23H33 M12 36H36 M24 28V32"/></svg>
+        <span>Single Player<small>Choose five scrolls · Endless waves</small></span>
+      </button>
+      <a class="mode-option" href="./race.html">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 5L15 7L36 31L31 36L7 15Z M27 39L39 27 M34 34L42 42 M41 5L33 7L26 15L33 22L41 15Z M15 26L10 31L17 38L22 33 M9 27L21 39 M14 34L6 42"/></svg>
+        <span>Multiplayer<small>Atlas Race · Four players</small></span>
+      </a>
+      <p class="mode-note">Multiplayer preview requires a game server.</p>
     </div>
   </section>
   <script>document.getElementById("soloMode").addEventListener("click",()=>{document.getElementById("modeStart").hidden=true;});</script>

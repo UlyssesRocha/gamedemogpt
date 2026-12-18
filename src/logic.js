@@ -1,3 +1,4 @@
+import {compareBindingResults} from "./binding-selector.js?v=bindicons1";
 import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
 import { movement } from "./movement.js?v=inkskills1";
 import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=inkskills1";
@@ -649,22 +650,28 @@ export function startCombat(game,rng=Math.random) {
 export function confirmKeeper(game,id){
   const error=keepElement(game,id);return error||startCombat(game);
 }
-// Each active recipe gets a shared colour and letter. Multiple distinct recipes
-// or multiple legal partners get a magenta marker with all relevant letters.
+// Keep the same result order as the Bind sheet. Extra copies of a piece
+// provide alternate destinations, not additional tower designs.
 export function bindingMarkerGroups(game){
- const pool=bindingPool(game),visible=bindingMarkerIds(game),selected=(game.selectedTowers??[]).map(id=>pool.find(t=>t.id===id)).filter(Boolean),palette=["#39e0df","#ffb84f","#8fdb62","#bca1ff","#ff8b80","#70acff"],groups=new Map();
+ const pool=bindingPool(game), hints=new Map();
+ if(!pool.length)return hints;
+ const selected=pool.filter(t=>game.selectedTowers?.includes(t.id));
  const exact=selected.length>1?findRecipe(...selected.map(t=>t.type)):null;
- ALL_BINDINGS.forEach((r,i)=>{
-  if(!availableBindings(game).includes(r)||exact&&exact.id!==r.id)return;
-  for(const t of pool){
-   if(!visible.has(t.id)||!recipeAccepts(r,t.type))continue;
-   const req=[...selected];if(!req.some(p=>p.id===t.id))req.push(t);if(!match(r,pool,req))continue;
-   const left=[...r.ingredients];for(const p of req)removeIngredient(r,left,p.type);
-   const alternatives=[...new Set(left)].some(type=>pool.filter(p=>ingredientMatches(r,type,p.type)&&!req.some(q=>q.id===p.id)).length>left.filter(x=>x===type).length);
-   const g=groups.get(t.id)??[];g.push({color:palette[i%palette.length],code:String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26)+1:""),alternatives,partners:r.ingredients.length-1});groups.set(t.id,g);
-  }
- });
- return new Map([...groups].map(([id,g])=>{const multi=g.length>1||g.some(x=>x.alternatives);return [id,{color:multi?"#f47fe8":g[0].color,codes:g.map(x=>x.code),multi,partners:Math.max(...g.map(x=>x.partners))}];}));
+ const recipes=availableBindings(game).filter(r=>!exact||r.id===exact.id).sort(compareBindingResults);
+ for(const tower of pool){
+   if(exact&&!selected.includes(tower))continue;
+   const required=selected.includes(tower)?selected:[...selected,tower];
+   const results=new Map();
+   for(const recipe of recipes){
+     if(!recipeAccepts(recipe,tower.type)||!match(recipe,pool,required))continue;
+     results.set(recipe.id,recipe);
+     if(results.size===2)break;
+   }
+   if(!results.size)continue;
+   const first=results.values().next().value;
+   hints.set(tower.id,{result:first.id,upgrade:!!first.refinement,multi:results.size>1});
+ }
+ return hints;
 }
 export function beginNextWave(game,rng=Math.random) {
   game.wave++;

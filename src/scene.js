@@ -1,3 +1,4 @@
+import {atlasKeys} from "./tower-atlas.js";
 import { poseInk, inkModels } from "./ink-models.js?v=inkskills1";
 import { lightAtlas, boardShadows } from "./atelier.js";
 import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
@@ -18,7 +19,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=signatures1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=inkskills1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=bindicons1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -27,21 +28,54 @@ const cone = (r,h,color,n=4) => new THREE.Mesh(new THREE.ConeGeometry(r,h,n),new
 const sphere = (r,col) => new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshStandardMaterial({color:col,roughness:.45}));
 const group = () => new THREE.Group();
 // A small camera-facing crafting rune, rendered above an eligible defender.
-function bindRuneTexture(hint) {
-  const canvas=document.createElement("canvas");canvas.width=160;canvas.height=160;
-  const ctx=canvas.getContext("2d"),color=hint.color;
-  const glow=ctx.createRadialGradient(80,80,24,80,80,79);
-  glow.addColorStop(0,color+"80");glow.addColorStop(1,color+"00");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,160,160);
-  ctx.beginPath();ctx.arc(80,80,57,0,Math.PI*2);ctx.fillStyle="#182331";ctx.fill();
-  ctx.lineWidth=6;ctx.strokeStyle=color;ctx.stroke();
-  ctx.fillStyle=color;ctx.font="bold 39px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(hint.multi?"✳":hint.codes[0],80,hint.multi?61:80);
-  if(hint.multi){
-    ctx.font="bold 21px system-ui";
-    ctx.fillText(hint.codes.length>3?hint.codes.slice(0,2).join("·")+"+":hint.codes.join("·"),80,103);
+let bindAtlas;
+function bindRuneTexture({result,upgrade,multi}) {
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=160;
+  const ctx=canvas.getContext("2d");
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  const info=elementInfo(result),slot=atlasKeys.indexOf(info.design||info.root);
+  const ring=upgrade?"#62e3df":"#f6ce83";
+  function disc(x,y,r,edge,fill){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=edge;ctx.stroke();
   }
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+  function paint(){
+    ctx.clearRect(0,0,160,160);
+    if(multi)disc(99,61,56,"#d7a8ff","#483567");
+    disc(80,80,57,ring,"#101932");
+    if(upgrade){
+      ctx.strokeStyle=ring;ctx.lineWidth=10;ctx.lineJoin=ctx.lineCap="round";
+      for(const y of [72,98]){
+        ctx.beginPath();ctx.moveTo(57,y);ctx.lineTo(80,y-18);ctx.lineTo(103,y);ctx.stroke();
+      }
+    }else if(slot>=0&&bindAtlas?.naturalWidth){
+      const w=bindAtlas.naturalWidth/8,h=bindAtlas.naturalHeight/8;
+      ctx.save();ctx.beginPath();ctx.arc(80,80,54,0,Math.PI*2);ctx.clip();
+      ctx.globalCompositeOperation="screen";
+      ctx.drawImage(bindAtlas,slot%8*w,Math.floor(slot/8)*h,w,h,26,26,108,108);
+      ctx.restore();
+    }else{
+      ctx.fillStyle=ring;ctx.font="bold 54px Georgia";ctx.textAlign="center";
+      ctx.fillText(info.name[0],80,98);
+    }
+    if(multi){
+      disc(124,119,22,"#ffe7b2","#503565");
+      ctx.fillStyle="#fff7dc";ctx.fillRect(112,116,24,6);ctx.fillRect(121,107,6,24);
+    }
+    texture.needsUpdate=true;
+  }
+  if(!upgrade&&!bindAtlas){
+    bindAtlas=new Image();
+    bindAtlas.src=new URL("../atlas-icons.webp",import.meta.url).href;
+  }
+  if(!upgrade&&!bindAtlas.complete){
+    bindAtlas.addEventListener("load",paint,{once:true});
+    texture.addEventListener("dispose",()=>bindAtlas.removeEventListener("load",paint));
+  }
+  paint();
+  return texture;
 }
 function makeTower(t) {
   return makeAtlasTower({...t,color:t.color??MATERIALS[t.type]?.color});

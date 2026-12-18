@@ -11,10 +11,13 @@ export function groupBindingOptions(options,findRecipe,exactSize=null){
     if(!groups.has(recipe.id))groups.set(recipe.id,{recipe,variants:[]});
     groups.get(recipe.id).variants.push(option);
   }
-  return [...groups.values()].sort((a,b)=>
-    Number(!!a.recipe.refinement)-Number(!!b.recipe.refinement)||
-    (b.recipe.stage??0)-(a.recipe.stage??0)||
-    b.recipe.ingredients.length-a.recipe.ingredients.length||
-    (b.recipe.grade??0)-(a.recipe.grade??0)||
-    a.recipe.name.localeCompare(b.recipe.name));
+  return [...groups.values()].sort((a,b)=>compareBindingResults(a.recipe,b.recipe));
+}
+
+export function compareBindingResults(a,b){
+  return Number(!!a.refinement)-Number(!!b.refinement)||
+    (b.stage??0)-(a.stage??0)||
+    b.ingredients.length-a.ingredients.length||
+    (b.grade??0)-(a.grade??0)||
+    a.name.localeCompare(b.name);
 }

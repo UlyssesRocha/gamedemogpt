@@ -1,13 +1,14 @@
+import {atlasKeys} from "./tower-atlas.js";
 import {atlasFor,crestSVG} from "./atlases.js";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
 import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=atlas56";
-import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
+import { groupBindingOptions } from "./binding-selector.js?v=bindicons1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=inkskills1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=bindicons1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
-import { AtlasScene } from "./scene.js?v=inkskills1";
+import { AtlasScene } from "./scene.js?v=bindicons1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -267,7 +268,7 @@ function mobIcon(id,tier=1,animated=false){
  }
  const el=baseMobIcon(id,tier);enhanceMobPortrait(el,id,animated);return el;}
 // Row-major atlas order stays independent of the recipe sort order.
-const atlasKeys = "paper poison wax thread coal water sand feather glass-prism steam-geyser paper-lantern phoenix-fold venom-tide venom-quill viper-web cursed-seal sandstorm crane-fold seal-press living-manuscript clay-sentinel wind-kite frost-quill toxic-furnace ember-loom cinder-stamp venom-script blight-loom venom-stamp river-script steam-folio venom-font frost-seal ash-kite solar-bombard puppet-master chronos-engine patient-zero stasis-sanctuary tempest-engine sealbolt-ballista silk-sluice incandescent-loom suture-quill skipping-droplet steam-coil venom-ricochet blot-garden kiln-mortar signal-rocket tide-stamp spore-rocket silt-snare solar-codex overcharge-spindle fortune-seal far-reaching-quill catalytic-reactor enduring-script mark-of-ruin binding-testament miasma-crucible tension-clock dune-harrier".split(" ");
+
 function towerIcon(type){
   const info=elementInfo(type), identity=towerIdentity(type,info);
   const el=makeNode("span","tower-icon");

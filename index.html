@@ -7,7 +7,7 @@
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
   <link rel="stylesheet" href="./style.css?v=owl2">
-  <link rel="stylesheet" href="./planner.css?v=glyph2">
+  <link rel="stylesheet" href="./planner.css?v=atlas56">
   <script type="importmap">
     {
       "imports": {
@@ -191,6 +191,7 @@
             </div>
           </section>
         </div>
+        <button type="button" id="runAtlas" class="atlasBadge" hidden></button>
         <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
       </div>
       <aside id="coach" hidden>
@@ -294,11 +295,22 @@
         <button id="allTowersOpen" aria-haspopup="dialog">Codex ↗</button></header>
       <div id="scrollChoices"></div>
       <div id="planStages"></div>
-      <footer><div id="coverage" title="Compatible families by role"></div><small id="planNote"></small>
+      <footer><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
         <button id="cancelSwap" hidden>Cancel</button><button id="applySwap" hidden>Confirm swap</button>
         <button id="beginFight" disabled>Start match</button></footer>
     </section>
     <div id="scrollRitual" class="scroll-ritual" role="status" hidden>Attuning the five seals…</div>
+    <dialog id="atlasProfile" class="overlay-panel" aria-labelledby="atlasName">
+      <header class="panel-heading"><span id="atlasEmblem"></span><div><small class="eyebrow" id="atlasNumber"></small><h2 id="atlasName"></h2></div><button data-close="atlasProfile" aria-label="Close Atlas">✕</button></header>
+      <div id="atlasRoots" class="scroll-loadout"></div>
+      <div id="atlasBreakdown"></div>
+      <div class="atlasColumns">
+        <div><h3 id="atlasStyle"></h3><p id="atlasStrategy"></p>
+          <strong>Strength</strong><p id="atlasStrength"></p>
+          <strong>Watch out for</strong><p id="atlasWeakness"></p></div>
+        <button id="atlasSignature" type="button"></button>
+      </div>
+    </dialog>
     <dialog id="menuDialog" class="overlay-panel">
       <div class="panel-heading"><div><span class="eyebrow">GAME MENU</span><h2>Your Atlas</h2></div><button data-close="menuDialog" aria-label="Close menu">✕</button></div>
       <h3 class="menu-section-title">Board view</h3>
@@ -319,6 +331,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=glyph2"></script>
+  <script type="module" src="./src/app.js?v=atlas56"></script>
 </body>
 </html>

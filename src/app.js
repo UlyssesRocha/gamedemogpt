@@ -1,5 +1,6 @@
+import {atlasFor,crestSVG} from "./atlases.js";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner,showPlanDetail} from "./planner.js?v=glyph2";
+import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=atlas56";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
@@ -381,7 +382,7 @@ function renderInspector(){
     upcomingInspection=null;
   }
   combatHud.hide();
-  if(game.phase==="gameover"){inspect("Atlas overrun","Game over","The Ancient Scrolls are completely corrupted. The magic of the Atlas is lost.","Play again to build a new maze.");return;}
+  if(game.phase==="gameover"){inspect(runAtlas?.name??"Atlas overrun","Game over","Overrun in chapter "+game.wave+" · "+game.kills+" enemies defeated.","Play again to build a new maze.");return;}
   const tile=game.inspectedTile;
   if(tile){
     const {x,z}=tile;
@@ -1163,16 +1164,50 @@ document.addEventListener("keydown",e=>{
     case "escape":clearSelection();scene.update(game);renderUI();break;
   }
 });
-let chosenScrolls=[], disposePlanner;
+let chosenScrolls=[], disposePlanner, runAtlas=null;
+function atlasBadge(button,atlas,roots,preview,swap=false){
+ button.hidden=!atlas;
+ if(!atlas){button.replaceChildren();button.onclick=null;return;}
+ const mark=makeNode("span","atlasMark");
+ mark.innerHTML=crestSVG(atlas);
+ const title=makeNode("span","atlasLabel");
+ title.append(makeNode("b","",(swap?"Preview · ":"")+atlas.name));
+ if(preview&&!swap)title.append(makeNode("small","",atlas.style+" · "+atlas.signature.r.name));
+ button.replaceChildren(mark,title,makeNode("span","atlasArrow","›"));
+ button.setAttribute("aria-haspopup","dialog");
+ button.onclick=()=>openAtlas(atlas,roots,preview,swap);
+}
+function openAtlas(atlas,roots,preview,swap){
+ $("atlasEmblem").innerHTML=crestSVG(atlas);
+ $("atlasNumber").textContent=(swap?"SWAP PREVIEW · ":"ATLAS ")+String(atlas.index+1).padStart(2,"0")+" / 56";
+ $("atlasName").textContent=atlas.name;
+ $("atlasRoots").replaceChildren(...roots.map(elementBadge));
+ $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Early","Mid","Late"][i]+" · "+n)));
+ for(const key of ["style","strategy","strength","weakness"])$("atlas"+key[0].toUpperCase()+key.slice(1)).textContent=atlas[key];
+ const r=atlas.signature.r, sig=$("atlasSignature");
+ sig.replaceChildren(makeNode("small","","Signature tower"),towerIcon(r.id),makeNode("strong","",r.name),makeNode("small","",swap?"Late game":"View recipe ›"));
+ sig.disabled=swap;
+ sig.onclick=()=>openRecipePath(r.id,preview);
+ $("atlasProfile").showModal();
+ $("atlasProfile").scrollTop=0;
+}
+function showSelectionAtlas(atlas,roots,swap){
+ atlasBadge($("chosenAtlas"),atlas,[...roots],true,swap);
+}
+
 function openScrollSelection(){
+ runAtlas=null;atlasBadge($("runAtlas"),null);
  disposePlanner?.();
  chosenScrolls=[];
  $("scrollSelection").hidden=false;
- disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,path:openRecipePath,track:toggleRecipePin});
+ disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,path:openRecipePath,showAtlas:showSelectionAtlas});
  $("scrollChoices").querySelector("button").focus({preventScroll:true});
 }
 function beginMatch(){
  if(game.phase!=="select"||!validScrolls(chosenScrolls)||!landscape())return;
+ runAtlas=atlasFor(chosenScrolls,plans);
+ atlasBadge($("runAtlas"),runAtlas,[...chosenScrolls],false);
+ $("scrollRitual").textContent=runAtlas.name+" · Attuning the five seals…";
  game=createGame(Math.random,chosenScrolls);game.phase="attune";shownPhase=game.phase;shownWave=game.wave;
  disposePlanner?.();
  $("scrollSelection").hidden=true;$("scrollRitual").hidden=false;

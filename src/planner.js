@@ -1,3 +1,4 @@
+import {atlasFor} from "./atlases.js";
 import { plannerIcon } from "./planner-icons.js";
 import { towerProfile } from "./tower-inspector.js?v=boost-hud1";
 import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=undo1";
@@ -119,7 +120,7 @@ export function showPlanDetail(id,{chosen,pins,icon,track}){
   detail.hidden=false;
 }
 
-export function mountPlanner({chosen,pins,icon,path,track}) {
+export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   const $ = id=>document.getElementById(id);
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
   const tabs = ["Available","Not available","All"];
@@ -228,6 +229,9 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
       $("planStages").replaceChildren(prompt);
     }else $("planStages").replaceChildren(...groups);
 
+    const atlas=atlasFor(preview,plans);
+    showAtlas(atlas,preview,!!outgoing);
+    $("planNote").hidden=!!atlas;
     const families=after.filter(p=>p.r.stage===1);
     const damage=p=>p.r.damage>0;
     const control=p=>["trap","curse","control"].includes(p.r.power)||skills(p.r).some(s=>["slow","stun","freeze"].includes(s));

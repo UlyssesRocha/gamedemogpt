@@ -1185,7 +1185,7 @@ openScrollSelection();
 
 $("guidedMode").disabled=false;
 $("guidedMode").onclick=()=>{
-  if(!landscape()){ $("guidedMode").querySelector("small").textContent="Rotate to landscape, then tap Guided solo.";return; }
+  if(!landscape()){ $("guidedMode").querySelector("small").textContent="Rotate to landscape, then tap Tutorial.";return; }
   guided=true;
   chosenScrolls=[...starter];
   $("modeStart").hidden=true;

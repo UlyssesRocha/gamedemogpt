@@ -1,6 +1,6 @@
 // Bestiary flavour and UI-only combat inspection data. Never changes combat balance.
 import { activeMobStatuses, effectiveMobSpeed, statusTime, MOB_STATUS } from "./mob-status.js?v=40";
-import { escapeDamage } from "./corruption-rules.js?v=42";
+import { escapeDamage } from "./corruption-rules.js?v=ink3";
 
 export const MOB_LORE=Object.freeze({
   blot:"Every ruined manuscript begins with a single careless drop.",
@@ -11,6 +11,8 @@ export const MOB_LORE=Object.freeze({
   quill:"Once a scribe's faithful instrument, now it hunts the hand that writes.",
   moth:"Drawn to the brightness of untouched parchment, it leaves only darkness.",
   wax:"Forged from broken seals, it remembers every promise ever betrayed.",
+  hopper:"Its folded legs spring from the margin in a single stroke of jade.",
+  shard:"A sliver of the Revenant still remembers the way.",
   burrower:"It seeks the hidden fibres beneath the words, where ink first takes root.",
   revenant:"The ashes of a burned manuscript rose, unwilling to be forgotten.",
   mirror:"It wears the reflection of a word that was never written.",
@@ -36,8 +38,14 @@ export function mobTraits(mob){
   const roles={Easy:"Light creature",Standard:"Balanced creature",Swift:"Fast movement",Heavy:"High vitality",Elite:"Enhanced vitality",Boss:"Boss vitality"};
   const roleIcon=mob.category==="Swift"?"speed":"hp";
   return [
+    ...({
+      hopper:[{icon:"leap",label:"Jumper",detail:"Vaults one tile. Rests 5 seconds after landing."}],
+      burrower:[{icon:"tunnel",label:"Burrower",detail:"Tunnels up to 3 tiles every 7 seconds. Takes 40% less direct attack damage underground."}],
+      revenant:[{icon:"fracture",label:"Splitter",detail:"Breaks into two Obsidian Shards with up to 35% combined health."}],
+      shard:[{icon:"fracture",label:"Fragment",detail:"Cannot split again."}]
+    }[mob.variant]??[]),
     {icon:roleIcon,label:roles[mob.category]??"Ink creature",detail:"Category: "+(mob.category??"Standard")},
-    {icon:"speed",label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."},
+    ...(mob.variant==="shard"?[]:[{icon:"speed",label:"Ink emergence",detail:"Accelerates from 30% to full movement speed over 3 seconds."}]),
     {icon:"corruption",label:"Ancient Scrolls stain",detail:"Scroll Integrity damage scales with remaining health and creature category. Maximum: "+escapeDamage({...mob,hp:mob.maxHp})+" points."},
     ...(mob.boss?[{icon:"resistance",label:"Control resistance",detail:"Half duration of freeze, stun and slow; slowing reduces speed by only 25%."}]:[])
   ];

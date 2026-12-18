@@ -9,6 +9,8 @@ export const MOB_ANIMATION_PROFILES=Object.freeze({
   moth:{spawn:520,death:950,style:"spectral",motion:"hover"},
   wax:{spawn:760,death:1400,style:"melt",motion:"heavy"},
   scribe:{spawn:850,death:2500,style:"bossSpectral",motion:"hover"},
+  hopper:{spawn:500,death:950,style:"liquid",motion:"bound"},
+  shard:{spawn:200,death:710,style:"shatter",motion:"hover"},
   burrower:{spawn:630,death:1100,style:"liquid",motion:"slither"},
   revenant:{spawn:650,death:1300,style:"shatter",motion:"hover"},
   mirror:{spawn:520,death:1000,style:"spectral",motion:"hover"},
@@ -39,3 +41,4 @@ export function crawlerGait(progress,index,side){
   const phase=progress*Math.PI*2/.60+(index+(side>0?1:0))*Math.PI;
   return {sweep:Math.cos(phase)*.32,lift:Math.max(0,Math.sin(phase))*.048};
 }
+

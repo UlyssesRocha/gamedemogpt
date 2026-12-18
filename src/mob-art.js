@@ -1,3 +1,4 @@
+import { inkModels } from "./ink-models.js";
 import { animateOpeningMob } from "./opening-motion.js";
 import { batchDetails } from "./atelier.js";
 import * as THREE from "three";
@@ -80,7 +81,8 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss
   tier=Math.max(1,Math.min(4,tier??1));
   const opening=["blot","crawler","wisp"].includes(variant);
   root.userData.opening=opening;
-  if(POLISHED_MOBS.includes(variant))buildPolishedMob(body,variant,tier);
+  if(Object.hasOwn(inkModels,variant))inkModels[variant](body);
+  else if(POLISHED_MOBS.includes(variant))buildPolishedMob(body,variant,tier);
   else switch(variant){
     case "serpent":
       for(let i=0;i<4;i++){const seg=orb(body,.19-i*.023,i%2?edge:dark,0,.21-i*.026,-.23+i*.18,1,.9,1.25);seg.userData.motion="snake";}
@@ -171,3 +173,4 @@ export function animateMob(root,e,route,time,reduced=false){
     if(p.kind==="bossHalo")p.o.rotation.z+=still?0:t*.65;
   }
 }
+

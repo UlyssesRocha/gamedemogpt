@@ -1,5 +1,5 @@
-import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats, waveRemaining } from "./mob-inspection.js?v=54";
-import { statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=53";
+import { MOB_LORE, FORM_LABELS, liveMobs, selectedMob, healthFraction, mobTraits, inspectionStats, waveRemaining } from "./mob-inspection.js?v=atlas28";
+import { statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=flock1";
 
 function node(tag,cls,text){
   const el=document.createElement(tag);
@@ -147,3 +147,4 @@ export class CombatHud{
     if(mob)this.updateDetail(mob,game);else {if(this.detailId!=null)closeStatInfo();this.detailId=null;}
   }
 }
+

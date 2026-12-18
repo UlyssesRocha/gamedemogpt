@@ -1,6 +1,11 @@
 // Shared original vector glyphs. Shape identifies the stat independently of colour.
 const entry=(label,color,art)=>Object.freeze({label,color,art});
 export const STAT_ICONS=Object.freeze({
+  sky:entry("Skyborne","#8bd9ff",'<path d="M3 20Q4 5 21 3L16 10 9 12 16 12 10 17Z"/>'),
+  phase:entry("Phasewalker","#cea0ff",'<path d="M9 2v6m6-6v6M9 16v6m6-6v6M2 12h20l-5-5m5 5-5 5"/>'),
+  leap:entry("Jumper","#a9de64",'<path d="M2 16Q12 -6 22 16l-5-2m5 2-1-6M9 21v-6h6v6Z"/>'),
+  tunnel:entry("Burrower","#bdd9ff",'<path d="M2 6h5l2 5h6l2-5h5M3 12q9 17 18 0" />'),
+  fracture:entry("Splitter","#db96ff",'<path d="M12 22V3m-4 4 4-4 4 4M12 18 3 9v5M3 9h5m4 9 9-9v5m0-5h-5"/>'),
   boost:entry("Received boosts","#83d8ad",'<path d="M5 15l7-7 7 7M5 9l7-7 7 7M8 21h8" stroke-width="2"/>'),
   attack:entry("Attack damage","#dfb783",'<path d="M20 3 19 9 9 19 5 15 15 5Z" fill="currentColor" fill-opacity=".32"/><path d="m20 3-1 6L9 19m11-16-5 2L5 15m10-9-8 9M3 13l8 8M7 17l-4 4"/>'),
   defense:entry("Defence","#8ebbd4",'<path d="M12 3 20 6v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z" fill="currentColor" fill-opacity=".18"/><path d="M12 6v11m-4-6 4-4 4 4"/>'),

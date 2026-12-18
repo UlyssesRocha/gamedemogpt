@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { statusTime } from "./mob-status.js?v=40";
-import { mobAnimationProfile,isSpectralDeath,isShatterDeath,clamp01,smooth,easeOut,angleDelta,smoothHeading,spawnDuration,deathDuration,deathStyle,crawlerGait } from "./mob-motion.js?v=40";
+import { mobAnimationProfile,isSpectralDeath,isShatterDeath,clamp01,smooth,easeOut,angleDelta,smoothHeading,spawnDuration,deathDuration,deathStyle,crawlerGait } from "./mob-motion.js?v=atlas28";
 
 const INK=0x211a34, HIT=new THREE.Color(0xe0ecff);
 const CAP=384, DEATH_CAP=72;
@@ -155,7 +155,7 @@ export class MobLifecycle{
     const s=root.userData.lifecycle;if(!s){dispose(root);return;}
     s.birth.value=0;root.userData.healthBar.visible=false;
     for(const g of Object.values(root.userData.statusVisuals))g.visible=false;
-    root.position.set(e.x-8,.10,e.z-8);this.remains.add(root);delete root.userData.mobId;
+    root.position.set(e.x-8,e.flying?.60:.10,e.z-8);this.remains.add(root);delete root.userData.mobId;
     const style=deathStyle(e),duration=deathDuration(e.variant,style,reduced),body=root.userData.body;
     const parts=body.children.map((o,i)=>({o,p:o.position.clone(),r:o.rotation.clone(),s:o.scale.clone(),angle:i*2.39996}));
     this.dead.push({root,e,s,style,duration,born:now,bodyScale:body.scale.clone(),bodyPos:body.position.clone(),parts,burst:false,reduced});
@@ -182,6 +182,11 @@ export class MobLifecycle{
       if(p>=1){dispose(d.root);this.dead.splice(i,1);continue;}
       const spectral=isSpectralDeath(d.style),shard=isShatterDeath(d.style),boss=!!d.e.boss;
       const settle=smooth((p-(boss?.16:0))/(boss?.72:.78)),breakup=easeOut((p-(boss?.28:.18))/(boss?.72:.82));
+      if(d.e.flying){
+        d.root.position.y=.60-.50*q;
+        d.s.shadow.position.y=.092-d.root.position.y;
+        if(!d.reduced)body.rotation.z=q*1.25;
+      }
       body.position.copy(d.bodyPos);body.scale.copy(d.bodyScale);
       if(!d.reduced){
         if(spectral){body.position.y+=settle*(boss?.62:.34);body.scale.set(body.scale.x*(1-.5*settle),body.scale.y*(1+.22*settle),body.scale.z*(1-.5*settle));}
@@ -213,3 +218,4 @@ export class MobLifecycle{
     this.batch.count=n;this.batch.instanceMatrix.needsUpdate=true;if(this.batch.instanceColor)this.batch.instanceColor.needsUpdate=true;
   }
 }
+

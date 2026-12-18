@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mazequill · Ink bestiary</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141225;color:#f8deaf;font:16px Georgia,serif;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+header,footer{display:flex;justify-content:center;gap:12px;align-items:center;padding:12px;flex-wrap:wrap}
+b{letter-spacing:.13em;font-size:13px}
+select,button{color:inherit;background:#29223e;border:1px solid #95704d;padding:9px 12px;border-radius:7px;font:inherit}
+main{min-height:0;background:radial-gradient(ellipse,#fff1cc,#cca673);border-block:2px solid #b89153}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+footer{font:14px system-ui;color:#d6cdea}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body>
+<header><b>INK BESTIARY</b><select aria-label="Creature" id="species"></select>
+<select aria-label="Form" id="tier"><option>Base</option><option>Ascended</option><option>Corrupted</option><option>Mythic</option></select>
+<button id="play">Pause</button><button id="replay">Replay</button></header>
+<main><canvas aria-label="3D preview of selected ink creature"></canvas></main>
+<footer><span id="role"></span> · Drag to rotate · Pinch or scroll to zoom</footer>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {lightAtlas} from './src/atelier.js';
+import {movement} from "./src/movement.js";
+import {MOB_TYPES} from './src/logic.js?v=atlas28';
+import {makeMob,animateMob} from './src/mob-art.js?v=atlas28';
+import {poseInk} from './src/ink-models.js?v=atlas28';
+import {MobLifecycle} from './src/mob-lifecycle.js?v=atlas28';
+const el=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'),scene=new T.Scene();
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+const camera=new T.PerspectiveCamera(35,1,.01,30);
+const controls=new OrbitControls(camera,canvas);
+controls.enablePan=false;controls.minDistance=.65;controls.maxDistance=7;
+lightAtlas(scene,true);
+const life=new MobLifecycle(scene,{});
+const route=[{x:0,z:0},{x:0,z:-1}];
+const ids=[...new Set([...['hare','ram','cricket','mole','pangolin','squid','fox','mask','jelly','dragonfly','ray','raven','bat','mantis','worm','moth','hopper','burrower','wisp','mirror','shard'],...MOB_TYPES.map(m=>m.id)])];
+const types=ids.map(id=>MOB_TYPES.find(m=>m.id===id)??{id,name:'Obsidian Shard',color:0xca86ff});
+for(const m of types)el('species').add(new Option(m.name,m.id));
+let root,e,time=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function load(){
+ if(root){
+   scene.remove(root);
+   root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+ }
+ const m=types[el('species').selectedIndex],tier=el('tier').selectedIndex+1;
+ e={id:1,variant:m.id,tier,flying:m.flying,categoryColor:m.color,progress:0,hp:100,maxHp:100,statuses:{}};
+ root=makeMob(m.id,m.color,tier);
+ scene.add(root);life.prepare(root,e,0);root.userData.healthBar.visible=false;
+ time=paused?1200:0;
+ const jump=movement(m.id).style==='Jumper';
+ el('role').textContent=m.id==='shard'?'Fragment':movement(m.id).style;
+ const focus=jump?.78:m.flying?.55:.27;
+ controls.target.set(0,focus,0);
+ camera.position.set(-1,1.12,-1.92).multiplyScalar((jump?1.43:1)*(1+.105*(tier-1))/Math.min(1,camera.aspect));
+ camera.position.y+=focus;controls.update();
+}
+function resize(){
+ const {clientWidth:w,clientHeight:h}=canvas;
+ renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
+}
+resize();new ResizeObserver(resize).observe(canvas);
+el('species').onchange=el('tier').onchange=load;
+function label(){el('play').textContent=paused?'Play':'Pause'}
+el('play').onclick=()=>{paused=!paused;label()};
+el('replay').onclick=()=>{paused=false;label();load()};
+label();load();
+renderer.setAnimationLoop(now=>{
+ if(!paused)time+=Math.min(50,now-last);
+ last=now;
+ const f=(time%4200-1500)/1400;
+ e.progress=time*.001;
+ e.crossing=movement(e.variant).reach&&f>=0&&f<1?{dx:0,dz:-2,f}:null;
+ e.rest=f>=1?(movement(e.variant).rest??0)-(f-1)*1.4:0;
+ root.position.y=e.flying?.46:0;
+ animateMob(root,e,route,time,false);
+ life.animate(root,e,time,false);
+ root.userData.healthBar.visible=false;
+ root.userData.lifecycle.shadow.position.y=-root.position.y;
+ if(movement(e.variant).icon||e.variant==='shard')poseInk(root,e,time,false);
+ renderer.render(scene,camera);
+});
+</script></body></html>

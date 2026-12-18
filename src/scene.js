@@ -1,3 +1,4 @@
+import { poseInk, inkModels } from "./ink-models.js?v=atlas28";
 import { lightAtlas, boardShadows } from "./atelier.js";
 import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
@@ -10,9 +11,9 @@ import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wal
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
-import { makeMob, animateMob } from "./mob-art.js?v=opening1";
+import { makeMob, animateMob } from "./mob-art.js?v=atlas28";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
-import { MobLifecycle } from "./mob-lifecycle.js?v=opening1";
+import { MobLifecycle } from "./mob-lifecycle.js?v=atlas28";
 import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=signatures1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
@@ -342,7 +343,7 @@ export class AtlasScene {
     for(const e of game.enemies) {
       if(!this.enemyMap.has(e.id)){
         const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;
-        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
+        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];if(e.variant!=="shard")entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
       }
       const visual=this.enemyMap.get(e.id);
       if(this.embedded){if(!visual.userData.networkTarget)visual.position.set(e.x-8,.10,e.z-8);visual.userData.networkTarget=new THREE.Vector3(e.x-8,.10,e.z-8);}
@@ -601,6 +602,9 @@ export class AtlasScene {
         if(this.embedded&&visual.userData.networkTarget)visual.position.lerp(visual.userData.networkTarget,reduced?1:1-Math.exp(-dt*15));
         const route=this.game.activeRoutes?.get(e.wave)??this.game.route;
         animateMob(visual,e,route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);
+        if(Object.hasOwn(inkModels,e.variant)||e.flying||e.crossing)poseInk(visual,e,t,reduced);
+        visual.position.y=e.flying?.60:.10;
+        if(e.flying)visual.userData.lifecycle.shadow.position.y=-.508;
         const selected=this.game.phase==="combat"&&!this.game.inspectedTile&&this.game.inspectedMob===e.id;
         const facing=this.embedded?visual.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.camera.quaternion):this.camera.quaternion;
         updateMobOverhead(visual,e,facing,selected);
@@ -614,3 +618,4 @@ export class AtlasScene {
     requestAnimationFrame(time=>this.tick(time));}
   }
 }
+

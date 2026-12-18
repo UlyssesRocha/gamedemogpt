@@ -1,7 +1,7 @@
-import { poseInk, inkModels } from "./ink-models.js?v=atlas28";
+import { poseInk, inkModels } from "./ink-models.js?v=inkskills1";
 import { lightAtlas, boardShadows } from "./atelier.js";
 import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
-import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
+import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=inkskills1";
 import * as THREE from "three";
 import { makeInkRoute } from "./ink-art.js?v=32";
 import { makeFloatingAtlas } from "./atlas-art.js?v=atelier1";
@@ -11,14 +11,14 @@ import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wal
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
-import { makeMob, animateMob } from "./mob-art.js?v=atlas28";
-import { updateMobOverhead } from "./mob-overhead.js?v=1";
-import { MobLifecycle } from "./mob-lifecycle.js?v=atlas28";
+import { makeMob, animateMob } from "./mob-art.js?v=inkskills1";
+import { updateMobOverhead } from "./mob-overhead.js?v=inkskills1";
+import { MobLifecycle } from "./mob-lifecycle.js?v=inkskills1";
 import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=signatures1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=signatures1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=inkskills1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -74,7 +74,7 @@ export class AtlasScene {
     else{
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x24150e);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia("(pointer: coarse)").matches?1.5:2));
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.camera=new THREE.OrthographicCamera(-18,18,12,-12,.1,150);
     this.camera.position.set(23,30,23);this.camera.lookAt(0,0,0);
@@ -343,7 +343,7 @@ export class AtlasScene {
     for(const e of game.enemies) {
       if(!this.enemyMap.has(e.id)){
         const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;
-        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];if(e.variant!=="shard")entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
+        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];if(!e.summoned&&e.variant!=="shard")entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
       }
       const visual=this.enemyMap.get(e.id);
       if(this.embedded){if(!visual.userData.networkTarget)visual.position.set(e.x-8,.10,e.z-8);visual.userData.networkTarget=new THREE.Vector3(e.x-8,.10,e.z-8);}
@@ -403,6 +403,7 @@ export class AtlasScene {
     };
     const reduced=this.reducedMotion.matches;
     for(const t of game.towers){
+      if(t.haze>0)draw(t.id+":haze",t.x,t.z,.46,0xda9bff,.59);
       const model=this.towerObjects.get(t.id),data=model?.userData;
       const c=data?.signature?.color??t.color??0xe7c784;
       if(data&&t.fieldCast&&data.castSequence!==t.fieldCast.sequence){
@@ -459,6 +460,8 @@ export class AtlasScene {
       (t.summons??[]).forEach((u,i)=>draw(t.id+":summon:"+i,u.x,u.z,1,c,.9,"unit"));
     }
     for(const e of game.enemies){
+      const cue=e.shield>0?0xffcb66:e.healing?0x96ef8a:e.dash>0?0x87f8ff:e.resist>0?0xb6baff:0;
+      if(cue)draw("ability:"+e.id,e.x,e.z,.42,cue,.8);
       if(e.curse>0)draw("curse:"+e.id,e.x,e.z,.35,0xa879d2,.52);
       if(e.possessed>0){draw("ally:"+e.id,e.x,e.z,.40,0x8bdeb6,.65);const t=game.towers.find(t=>t.id===e.possessedBy);if(t){const key="puppet:"+e.id;active.add(key);let line=this.powerVisualMap.get(key);if(!line){line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x82cfad,transparent:true,opacity:.8}));this.powerVisualMap.set(key,line);this.powerVisuals.add(line);}const pos=line.geometry.attributes.position;pos.setXYZ(0,t.x-8,1.05,t.z-8);pos.setXYZ(1,e.x-8,.45,e.z-8);pos.needsUpdate=true;line.frustumCulled=false;}}
     }

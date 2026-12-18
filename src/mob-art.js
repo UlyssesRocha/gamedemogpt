@@ -1,10 +1,10 @@
-import { inkModels } from "./ink-models.js?v=atlas28";
+import { inkModels } from "./ink-models.js?v=inkskills1";
 import { animateOpeningMob } from "./opening-motion.js";
 import { batchDetails } from "./atelier.js";
 import * as THREE from "three";
 import { POLISHED_MOBS, buildPolishedMob } from "./mob-models.js?v=opening1";
 import { MOB_STATUS, activeMobStatuses, statusTime } from "./mob-status.js?v=40";
-import { makeMobOverhead } from "./mob-overhead.js?v=1";
+import { makeMobOverhead } from "./mob-overhead.js?v=inkskills1";
 
 // Five gameplay categories use distinct silhouettes and tier accents.
 const dark=0x292640,edge=0x4c436c,eye=0xf3c7f4;

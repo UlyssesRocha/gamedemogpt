@@ -1,7 +1,8 @@
-import {movementTraits} from "./movement.js";
+import {abilityTraits} from "./ink-abilities.js?v=inkskills1";
+import {movementTraits} from "./movement.js?v=inkskills1";
 // Bestiary flavour and UI-only combat inspection data. Never changes combat balance.
 import { activeMobStatuses, effectiveMobSpeed, statusTime, MOB_STATUS } from "./mob-status.js?v=40";
-import { escapeDamage } from "./corruption-rules.js?v=flock1";
+import { escapeDamage } from "./corruption-rules.js?v=inkskills1";
 
 export const MOB_LORE=Object.freeze({
   blot:"Every ruined manuscript begins with a single careless drop.",
@@ -12,6 +13,7 @@ export const MOB_LORE=Object.freeze({
   quill:"Once a scribe's faithful instrument, now it hunts the hand that writes.",
   moth:"Drawn to the brightness of untouched parchment, it leaves only darkness.",
   wax:"Forged from broken seals, it remembers every promise ever betrayed.",
+  spider:"Its eight gilded feet follow the ridges between pages.",
   hare:"Its ears were once bookmarks in a book of escapes.",
   mole:"It follows the faint scratch of a pen beneath the page.",
   fox:"Three violet flames mark where it almost was.",
@@ -54,6 +56,7 @@ export function mobTraits(mob){
   const roles={Easy:"Light creature",Standard:"Balanced creature",Swift:"Fast movement",Heavy:"High vitality",Elite:"Enhanced vitality",Boss:"Boss vitality"};
   const roleIcon=mob.category==="Swift"?"speed":"hp";
   return [
+    ...abilityTraits(mob),
     ...movementTraits(mob.variant),
     ...({
       revenant:[{icon:"fracture",label:"Splitter",detail:"Breaks into two Obsidian Shards with up to 35% combined health."}],
@@ -68,7 +71,7 @@ export function mobTraits(mob){
 export function inspectionStats(mob,route){
   return {
     hp:Math.max(0,Math.ceil(mob.hp)),maxHp:mob.maxHp,
-    speed:effectiveMobSpeed(mob),baseSpeed:mob.speed,
+    speed:effectiveMobSpeed(mob)*(mob.speedScale??1),baseSpeed:mob.speed,
     route:routeFraction(mob,route),health:healthFraction(mob),purityDamage:escapeDamage(mob),
     effects:activeMobStatuses(mob).map(id=>({id,label:MOB_STATUS[id].label,color:MOB_STATUS[id].color,time:statusTime(mob,id)})),
     recovery:Math.max(0,mob.controlLock??0)
@@ -84,8 +87,8 @@ export function previewMob(row,wave){
 }
 // Includes living enemies and scheduled enemies that have not spawned yet.
 export function waveRemaining(game){
-  const total=Math.max(0,game.spawnTotal??0);
+  const total=Math.max(0,game.spawnTotal??0)+(game.extraSpawned??0);
   const live=liveMobs(game).length;
-  const remaining=Math.min(total,Math.max(0,total-(game.spawned??0)+live));
+  const remaining=Math.min(total,Math.max(0,total-(game.extraSpawned??0)-(game.spawned??0)+live));
   return {remaining,total,percent:total?Math.ceil(remaining/total*100):0};
 }

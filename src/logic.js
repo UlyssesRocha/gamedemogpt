@@ -1,6 +1,7 @@
-import { movement } from "./movement.js";
-import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=atlas28";
-import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=flock1";
+import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
+import { movement } from "./movement.js?v=inkskills1";
+import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=inkskills1";
+import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=inkskills1";
 import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=round-damage1";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
 export const SIZE = 17;
@@ -621,6 +622,7 @@ export function rankedRoundDamage(game){
   return Object.values(game.roundDamage?.rows??{}).sort((a,b)=>b.damage-a.damage||a.id-b.id);
 }
 function damageEnemy(game,towerId,enemy,amount){
+  amount=absorb(enemy,amount);
   recordRoundDamage(game,towerId,enemy.hp,amount);
   enemy.hp-=amount;
 }
@@ -634,7 +636,9 @@ export function startCombat(game,rng=Math.random) {
   game.waveFrontier=-1;
   game.spawned=0;
   game.spawnTotal=game.wavePlans[0].roster.length;
-  game.spawnClock=waveStats(game.wave).spawnInterval;
+  game.extraSpawned=0;
+  game.spawnInterval=waveStats(game.wave).spawnInterval;
+  game.spawnClock=game.spawnInterval;
   game.enemies=[];
   game.shots=[];
   game.mobDeaths=[];game.mobEscapes=[];
@@ -671,15 +675,15 @@ export const MOB_TYPES=[
   {id:"blot",name:"Ink Blot",category:"Easy",hpFactor:1,speedFactor:.90,color:0x80cba2},
   {id:"crawler",name:"Blot Crawler",category:"Standard",hpFactor:1.15,speedFactor:1,color:0x93b9ec},
   {id:"wisp",name:"Ink Wisp",category:"Swift",hpFactor:.90,speedFactor:1.22,color:0xb9a3ef},
-  {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.65,speedFactor:.78,color:0xe4bc72},
-  {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85},
-  {id:"quill",name:"Quill Stalker",category:"Swift",hpFactor:1.32,speedFactor:1.16,color:0x48cfbf,unlock:7},
+  {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.43,speedFactor:.78,color:0xe4bc72},
+  {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:1.82,speedFactor:1.05,color:0xed8a85},
+  {id:"quill",name:"Quill Stalker",category:"Swift",hpFactor:1.23,speedFactor:1.16,color:0x48cfbf,unlock:7},
   {id:"moth",name:"Parchment Moth",category:"Swift",hpFactor:.65,speedFactor:1.12,color:0xf4dfb0,unlock:8},
-  {id:"wax",name:"Wax Colossus",category:"Heavy",hpFactor:2.3,speedFactor:.68,color:0xfa9b49,unlock:9},
+  {id:"wax",name:"Wax Colossus",category:"Heavy",hpFactor:2.07,speedFactor:.68,color:0xfa9b49,unlock:9},
   {id:"burrower",name:"Ink Silverfish",category:"Standard",hpFactor:1.36,speedFactor:1.02,color:0xbacde6,unlock:11},
   {id:"revenant",name:"Obsidian Revenant",category:"Heavy",hpFactor:1.62,speedFactor:.84,color:0xc1c8df,unlock:12},
-  {id:"mirror",name:"Mirror Shade",category:"Swift",hpFactor:1.25,speedFactor:1.30,color:0x8ee7f8,unlock:13},
-  {id:"bloom",name:"Abyssal Bloom",category:"Elite",hpFactor:2.45,speedFactor:.90,color:0xf47ab6,unlock:14},
+  {id:"mirror",name:"Mirror Shade",category:"Swift",hpFactor:1.08,speedFactor:1.30,color:0x8ee7f8,unlock:13},
+  {id:"bloom",name:"Abyssal Bloom",category:"Elite",hpFactor:2.12,speedFactor:.90,color:0xf47ab6,unlock:14},
   {id:"hopper",name:"Foldhopper",category:"Swift",hpFactor:.98,speedFactor:1.06,color:0x96df67,unlock:16},
   {id:"bat",name:"Blotwing",category:"Easy",hpFactor:.36,speedFactor:1.34,color:0xc587ff,unlock:17},
   {id:"mantis",name:"Margin Mantis",category:"Heavy",hpFactor:1.52,speedFactor:.82,color:0x75df76,unlock:18},
@@ -695,6 +699,7 @@ export const MOB_TYPES=[
   {id:"ray",name:"Starveil Ray",category:"Standard",hpFactor:.93,speedFactor:.94,color:0x889df7,unlock:31},
   {id:"cricket",name:"Nib Cricket",category:"Easy",hpFactor:.72,speedFactor:1.13,color:0x9dd85b,unlock:32},
   {id:"squid",name:"Inkwell Squid",category:"Swift",hpFactor:.92,speedFactor:1.17,color:0x50dfed,unlock:33},
+  {id:"spider",name:"Ink Spider",category:"Standard",hpFactor:1.14,speedFactor:.96,color:0xe75663,unlock:36},
   {id:"jelly",name:"Lantern Bell",category:"Standard",hpFactor:1.26,speedFactor:.97,color:0x68f3d8,unlock:34}
 ].map(m=>({...m,flying:movement(m.id).style==="Skyborne"}));
 export const BOSS_TYPE=Object.freeze({id:"boss",name:"Ink Sovereign",category:"Boss",hpFactor:1,speedFactor:1,color:0xffc45e});
@@ -779,7 +784,19 @@ function limitFlight(wave,roster){
     const count=debut.id==="bat"?3:2;
     for(let i=0;i<Math.min(count,roster.length);i++)roster[i]=mobForm(wave,debut);
   }
-  const capped=roster.map(m=>m.flying && --slots<0 ? mobForm(wave,MOB_TYPES[1]) : m);
+  const capped=roster.map(m=>{
+    if(!m.flying)return m;
+    if(!slots)return mobForm(wave,MOB_TYPES[1]);
+    slots--;
+    return m;
+  });
+  // Replace slots, keeping both the wave size and aerial cap unchanged.
+  let pack=capped.filter(m=>m.id==="bat").length;
+  for(let i=capped.length-1;pack>0&&pack<3&&i>=2;i--){
+    if(capped[i].id==="bat"||(!capped[i].flying&&!slots))continue;
+    if(!capped[i].flying)slots--;
+    capped[i]=mobForm(wave,MOB_TYPES.find(m=>m.id==="bat"));pack++;
+  }
   const bats=capped.filter(m=>m.id==="bat");
   const first=capped.findIndex(m=>m.id==="bat");
   const rest=capped.filter(m=>m.id!=="bat");
@@ -836,7 +853,7 @@ function attack(game,t,e,amount,mult=1,show=true,untargeted=false,from=t,hop=0){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
  const hit=Math.max(0,amount*mult*fraction*(movement(e.variant).style==="Burrower"&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
- damageEnemy(game,t.id,e,hit);
+ damageEnemy(game,t.id,e,blockHit(e,t,hit));
  if(t.abilities?.includes("erosion")){e.erosion=Math.min(.4,.10+(t.grade??1)*.025+(t.stage??0)*.045);e.erosionTime=2.5;}
  if(t.abilities?.includes("link")){e.linkTime=2.5;e.linkShare=.18+stageOf(t)*.04;}
  if(hit>0&&e.linkTime>0)for(const other of game.enemies.filter(x=>x!==e&&targetable(t,x,true)&&x.linkTime>0&&dist(x,e)<=2.3).slice(0,2))damageEnemy(game,t.id,other,hit*(e.linkShare??.2)*rootFraction(t,other));
@@ -862,7 +879,7 @@ export function boostsFor(t,towers,time,sources=null){
 }
 // Nominal values before critical rolls, target resistance, falloff and temporary enemy debuffs.
 export function boostedCombatStats(t,boost){
- return {damage:t.damage*(1+boost.power),range:t.range*(1+boost.range),interval:t.interval/(1+boost.speed)};
+ return {damage:t.damage*(1+boost.power),range:t.range*(1+boost.range),interval:t.interval/(1+boost.speed)/(1-(t.haze??0))};
 }
 function impactPoint(t,route){
  if(t.fixedTarget)return t.fixedTarget;
@@ -999,26 +1016,29 @@ export function stepCombat(game,dt,rng=Math.random) {
       group.clock+=dt;
       if(group.spawned<group.plan.roster.length&&group.clock>=group.interval){group.clock-=group.interval;spawnEnemy(game,group);}
     }
-  }else{
+  }else if(game.spawned<game.spawnTotal){
     game.spawnClock+=dt;
     const pack=game.wavePlans?.[0]?.roster;
     const swarm=pack?.[game.spawned]?.id==="bat"&&pack[game.spawned-1]?.id==="bat";
-    const spawnInterval=waveStats(game.wave).spawnInterval*(swarm?.42:1);
+    const spawnInterval=game.spawnInterval*(swarm?.42:1);
     if(game.spawned<game.spawnTotal && game.spawnClock>=spawnInterval) {
       game.spawnClock-=spawnInterval;
       spawnEnemy(game);
     }
   }
+  tickAbilities(game,dt);
   const routes=game.race?new Map(game.activeWaves.map(w=>[w.wave,w.route])):null;
   for(const enemy of game.enemies) {
     const route=routes?.get(enemy.wave)??game.route;
-    enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>recordRoundDamage(game,source,hpBefore,amount));
+    enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>{enemy.quiet=0;recordRoundDamage(game,source,hpBefore,amount)});
     if(enemy.hp<=0)continue;
-    const step=(enemy.possessed??0)>0?0:distance;
+    const step=(enemy.possessed??0)>0?0:distance*(enemy.speedScale??1);
     if(enemy.flying){
       advanceFlight(enemy,route,step,checkpointIndices);
-    }else if(movement(enemy.variant).reach){
+    }else if(enemy.variant==="scribe"?(enemy.phaseCharges>0||enemy.crossing||enemy.walk):movement(enemy.variant).reach){
+      const wasCrossing=enemy.crossing;
       advanceCrossing(enemy,route,step,dt,checkpointIndices,game.race?game.activeWaves.find(w=>w.wave===enemy.wave)?.blocks:game.crossingBlocks);
+      if(enemy.variant==="scribe"&&!wasCrossing&&enemy.crossing)enemy.phaseCharges--;
     }else enemy.progress+=step;
     // Remember the furthest live creature even if it dies or exits later this tick.
     if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,route.length-1));
@@ -1040,6 +1060,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     survived.push(e);
   }
   game.enemies=survived;
+  if(!survived.length)for(const t of game.towers)t.haze=0;
   if(game.lives===0) {game.phase="gameover";game.message="The final parchment is completely stained. The Atlas is lost.";return;}
   if(game.race){
     const live=new Set(game.enemies.map(e=>e.wave));

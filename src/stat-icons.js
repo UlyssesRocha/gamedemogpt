@@ -1,6 +1,12 @@
 // Shared original vector glyphs. Shape identifies the stat independently of colour.
 const entry=(label,color,art)=>Object.freeze({label,color,art});
 export const STAT_ICONS=Object.freeze({
+  climb:entry("Climber","#ff9875",'<path d="M3 21v-7h7V7h7V3m-4 18v-5l7-7m-6 0h6v6"/>'),
+  guard:entry("Wax seal","#ffcb66",'<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><circle cx="12" cy="11" r="4"/>'),
+  dash:entry("Dash","#87f8ff",'<path d="m8 4 8 8-8 8m6-16 8 8-8 8M2 9h5m-6 6h6"/>'),
+  heal:entry("Rebloom","#96ef8a",'<path d="M12 22V9m-4 5h8M12 9Q4 5 12 2q8 3 0 7ZM12 19Q1 19 2 8q8 0 10 11 2-11 10-11 1 11-10 11Z"/>'),
+  adaptive:entry("Reflection","#b6baff",'<path d="M12 2 3 12l9 10 9-10ZM12 2v20M7 12l3-4m4 8 3-4"/>'),
+  disrupt:entry("Ink haze","#da9bff",'<path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a2 2 0 1 0-2-2M5 16h8a3 3 0 1 1-3 3"/>'),
   sky:entry("Skyborne","#8bd9ff",'<path d="M3 20Q4 5 21 3L16 10 9 12 16 12 10 17Z"/>'),
   phase:entry("Phasewalker","#cea0ff",'<path d="M9 2v6m6-6v6M9 16v6m6-6v6M2 12h20l-5-5m5 5-5 5"/>'),
   leap:entry("Jumper","#a9de64",'<path d="M2 16Q12 -6 22 16l-5-2m5 2-1-6M9 21v-6h6v6Z"/>'),

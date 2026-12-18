@@ -27,7 +27,7 @@ test('flight visits every seal in order at physical distance, including after re
  advanceFlight(e,route,4,checkpointIndices);
  assert.ok(Math.hypot(e.x-6,e.z-8)<1e-9);
 });
-for(const id of ['raven','bat','moth','worm','mantis','wisp','mirror']){
+for(const id of ['raven','bat','moth','dragonfly','ray','worm','mantis','wisp','mirror']){
  test(id+' bypasses a barrier and finishes the chapter',()=>{
    const g=trial(id);
    let seen=false;
@@ -46,7 +46,7 @@ test('all 56 scroll combinations deal damage to every flying species',()=>{
    const roots=SCROLL_ROOTS.filter((_,i)=>mask&(1<<i));
    if(roots.length!==5)continue;
    sets++;
-   for(const id of ['bat','raven','moth']){
+   for(const id of ['bat','raven','moth','dragonfly','ray']){
      const g=trial(id),e=g.enemies[0];
      g.towers=roots.map((root,i)=>({...MATERIALS[root],id:i+10,x:e.x+1,z:e.z,type:root}));
      stepCombat(g,.05);

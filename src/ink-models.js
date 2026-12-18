@@ -1,4 +1,4 @@
-import { movement } from "./movement.js";
+import { movement } from "./movement.js?v=inkskills1";
 import {reflections,taperedTube} from "./atelier.js";
 import * as T from 'three';
 
@@ -308,7 +308,25 @@ const additions={
   dragonfly:p=>sky(p,true),ray:p=>sky(p,false)
 };
 
-export const inkModels={...additions,raven:p=>flier(p,false),bat:p=>flier(p,true),mantis,worm,hopper:frog,burrower:silverfish,shard};
+function spider(p){
+  bead(p,ink,0,.28,.13,.22,.21,.26);
+  bead(p,ink,0,.21,-.14,.17,.14,.15);
+  stroke(p,[[-.14,.42,.17],[0,.49,.09],[.14,.42,.17]],.018,gold);
+  gem(p,gold,0,.48,.19,.05,.013,.082);
+  for(const s of [-1,1]){
+    for(const i of [0,1]){
+      const r=i?.028:.051;
+      bead(p,0xed223d,s*(.062+i*.065),.24+i*.035,-.28+i*.05,r,r,r);
+    }
+    for(let i=0;i<4;i++){
+      const z=(i-1.5)*.071,x=s*(.34-Math.abs(z)*.7);
+      const leg=joint(p,'clawLeg',s*.1,.19,z);
+      stroke(leg,[[0,0,0],[x*.62,.14,z],[x,.05,z*1.8],[x*1.04,-.17,z*2.4]],.023,ink);
+      gem(leg,gold,x*.62,.14,z,.041,.042,.05);
+    }
+  }
+}
+export const inkModels={spider,...additions,raven:p=>flier(p,false),bat:p=>flier(p,true),mantis,worm,hopper:frog,burrower:silverfish,shard};
 export function poseInk(root,e,time,reduced){
   const body=root.userData.body,c=e.crossing;
 
@@ -325,6 +343,16 @@ export function poseInk(root,e,time,reduced){
     if(p.kind==='ear')p.o.rotation.x=.26+arc*.91+.13*Math.sin(phase);
     if(p.kind==='plume')p.o.rotation.y=.24*Math.sin(rhythm+p.x*18);
     if(p.kind==='ribbon')p.o.rotation.z=.37*Math.sin(rhythm+p.x*23+p.z*13);
+  }
+  if(style==='Climber'){
+    body.position.y+=.86*Math.min(1,arc*1.8);
+    body.rotation.x=arc*.44*Math.cos(Math.PI*(c?.f??0));
+    for(const p of root.userData.parts)if(p.kind==='clawLeg'){
+      const step=reduced?0:Math.sin(phase*1.7+p.z*44+(p.x<0?Math.PI:0));
+      p.o.rotation.y=step*.31;
+      p.o.position.y=p.y+.06*Math.max(0,step);
+    }
+    return;
   }
   if(e.flying){
 

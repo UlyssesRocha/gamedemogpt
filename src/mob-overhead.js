@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { STAT_ICONS } from "./stat-icons.js?v=53";
+import { STAT_ICONS } from "./stat-icons.js?v=inkskills1";
 import { overheadState } from "./mob-overhead-state.js?v=1";
 
 // One shared texture per status, with the exact same glyph and colour as the HUD.
@@ -55,3 +55,4 @@ export function updateMobOverhead(root,enemy,cameraQuaternion,selected){
     badge.visible=true;badge.position.x=(i-(state.statuses.length-1)/2)*step;
   });
 }
+

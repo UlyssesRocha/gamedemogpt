@@ -1,7 +1,8 @@
-import { movement } from "./movement.js";
+import { movement } from "./movement.js?v=inkskills1";
 // Keep progress in ground-route units so targeting, rewind and seals agree.
 export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
   const {style,reach,rest}=movement(e.variant);
+  const climb=style==='Climber';
   const phase=style==='Phasewalker';
   e.rest=Math.max(0,(e.rest??0)-dt);
   if(e.walk){
@@ -20,7 +21,8 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
   if(!e.crossing && !e.rest && distance>0){
     const i=Math.ceil(e.progress), a=route[i];
     if(a && i<=e.progress+distance){
-      const end=checkpoints(route).find(k=>k>i)??i;
+      if(!flightPaths.has(route))flightPaths.set(route,checkpoints(route));
+      const end=flightPaths.get(route).find(k=>k>i)??i;
       // A shortest path can stay in the adjacent lane long after the wall.
       // Accept a clear straight run from the landing tile to this seal.
       const goal=route[end],x=goal.x-a.x,z=goal.z-a.z;
@@ -30,7 +32,7 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
         for(let n=1;n<run;n++){
           if(blocked.has((a.x+n*sx)+','+(a.z+n*sz)))last=n;
         }
-        if(last>0 && last<reach && blocked.has((a.x+sx)+","+ (a.z+sz))){
+        if((!climb||last<3||blocked.has((a.x+2*sx)+","+(a.z+2*sz))) && last>0 && last<reach && blocked.has((a.x+sx)+","+ (a.z+sz))){
           const len=last+1;
           e.crossing={i,j:i+len+(end-i-run),len,dx:sx*len,dz:sz*len,f:0};
           distance-=i-e.progress;
@@ -41,6 +43,11 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
       if(!e.crossing)for(let j=Math.min(end,i+8);j>=i+4;j--){
         const b=route[j],dx=b.x-a.x,dz=b.z-a.z,len=phase?Math.hypot(dx,dz):Math.abs(dx)+Math.abs(dz);
         if((!phase&&dx&&dz)||len<2||len>reach||j-i<=len)continue;
+        if(climb){
+          let connected=true;
+          for(let n=1;n<len;n++)if(!blocked?.has((a.x+n*Math.sign(dx))+","+(a.z+n*Math.sign(dz))))connected=false;
+          if(!connected)continue;
+        }
         if(phase && dx && dz){
           let wall=false;
           for(let n=1;n<10;n++)if(blocked?.has(Math.round(a.x+dx*n/10)+","+Math.round(a.z+dz*n/10)))wall=true;
@@ -103,6 +110,7 @@ export function splitRevenant(game,e,out){
   const hp=Math.floor(e.maxHp*.175);
   if(!hp)return;
   for(const side of [-1,1]){
+    game.extraSpawned=(game.extraSpawned??0)+1;
     out.push({id:++game.nextId,variant:'shard',name:'Obsidian Shard',
       category:'Easy',categoryColor:0xca86ff,tier:e.tier,boss:false,
       age:3,progress:e.progress,x:e.x,z:e.z,hp,maxHp:hp,

@@ -6,7 +6,7 @@ export const ESCAPE_DAMAGE=Object.freeze({
 export function escapeDamage(mob){
  if(!(mob.hp>0)||!(mob.maxHp>0))return 0;
  const boss=mob.boss||mob.category==="Boss";
- const cap=mob.variant==="shard"?3:boss?ESCAPE_DAMAGE.Boss:(ESCAPE_DAMAGE[mob.category]??ESCAPE_DAMAGE.Standard);
+ const cap=mob.summoned?1:mob.variant==="shard"?3:boss?ESCAPE_DAMAGE.Boss:(ESCAPE_DAMAGE[mob.category]??ESCAPE_DAMAGE.Standard);
  const floor=boss?2:1;
  const fraction=Math.min(1,Math.max(0,mob.hp/mob.maxHp));
  return Math.round(floor+(cap-floor)*fraction);

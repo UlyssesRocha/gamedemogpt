@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { statusTime } from "./mob-status.js?v=40";
-import { mobAnimationProfile,isSpectralDeath,isShatterDeath,clamp01,smooth,easeOut,angleDelta,smoothHeading,spawnDuration,deathDuration,deathStyle,crawlerGait } from "./mob-motion.js?v=atlas28";
+import { mobAnimationProfile,isSpectralDeath,isShatterDeath,clamp01,smooth,easeOut,angleDelta,smoothHeading,spawnDuration,deathDuration,deathStyle,crawlerGait } from "./mob-motion.js?v=inkskills1";
 
 const INK=0x211a34, HIT=new THREE.Color(0xe0ecff);
 const CAP=384, DEATH_CAP=72;

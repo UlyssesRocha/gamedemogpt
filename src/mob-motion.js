@@ -1,6 +1,7 @@
 // Pure timing and motion helpers. All lifecycle effects are renderer-only.
 export const MOB_ANIMATION_PROFILES=Object.freeze({
   blot:{spawn:530,death:850,style:"liquid",motion:"liquid"},
+  spider:{spawn:540,death:920,style:"shatter",motion:"walker"},
   crawler:{spawn:570,death:1050,style:"shatter",motion:"walker"},
   wisp:{spawn:470,death:900,style:"spectral",motion:"hover"},
   fox:{spawn:470,death:900,style:"spectral",motion:"hover"},

@@ -23,11 +23,11 @@ footer{font:14px system-ui;color:#d6cdea}
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {lightAtlas} from './src/atelier.js';
-import {movement} from "./src/movement.js";
-import {MOB_TYPES} from './src/logic.js?v=atlas28';
-import {makeMob,animateMob} from './src/mob-art.js?v=atlas28';
-import {poseInk} from './src/ink-models.js?v=atlas28';
-import {MobLifecycle} from './src/mob-lifecycle.js?v=atlas28';
+import {movement} from "./src/movement.js?v=inkskills1";
+import {MOB_TYPES} from './src/logic.js?v=inkskills1';
+import {makeMob,animateMob} from './src/mob-art.js?v=inkskills1';
+import {poseInk} from './src/ink-models.js?v=inkskills1';
+import {MobLifecycle} from './src/mob-lifecycle.js?v=inkskills1';
 const el=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),scene=new T.Scene();
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -52,7 +52,7 @@ function load(){
  root=makeMob(m.id,m.color,tier);
  scene.add(root);life.prepare(root,e,0);root.userData.healthBar.visible=false;
  time=paused?1200:0;
- const jump=movement(m.id).style==='Jumper';
+ const jump=['Jumper','Climber'].includes(movement(m.id).style);
  el('role').textContent=m.id==='shard'?'Fragment':movement(m.id).style;
  const focus=jump?.78:m.flying?.55:.27;
  controls.target.set(0,focus,0);

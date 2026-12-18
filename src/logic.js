@@ -371,16 +371,23 @@ export function createGame(rng = Math.random, roots = SCROLL_ROOTS) {
   else {game.olderTiles=new Set();game.message="Choose five scrolls.";}
   return game;
 }
+export function canBuildOnWall(game,x,z) {
+  const key=keyOf(x,z);
+  return game.phase==="place" && game.walls.has(key) && game.olderTiles?.has(key)
+    && !game.towers.some(t=>t.x===x&&t.z===z) && !game.placements.some(t=>t.x===x&&t.z===z);
+}
 export function placeElement(game, x, z, handIndex) {
   if (game.phase !== "place") return "Finish the current phase first.";
   if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected seal, ink pool or parchment.";
   if (game.used.includes(handIndex) || !game.hand[handIndex]) return "Select an unused Atlas element.";
-  if (occupiedCells(game).has(keyOf(x,z))) return "This tile is occupied.";
+  const replacingWall=canBuildOnWall(game,x,z);
+  if (occupiedCells(game).has(keyOf(x,z))&&!replacingWall) return "This tile is occupied.";
   if(game.race && game.activeWaves.some(w=>w.route.some(p=>p.x===x&&p.z===z))) return "Active ink routes cannot be blocked until their waves clear.";
   const route=calculateRoute(game,keyOf(x,z));
   if (!route) return "That placement blocks a required checkpoint route.";
   const type=game.hand[handIndex],info=elementInfo(type);
   const piece={...info,id:++game.nextId,x,z,type,cooldown:0};
+  if(replacingWall){game.walls.delete(keyOf(x,z));game.olderTiles.delete(keyOf(x,z));}
   game.placements.push(piece);
   game.used.push(handIndex);
   game.route=route;

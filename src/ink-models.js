@@ -1,3 +1,4 @@
+import { movement } from "./movement.js";
 import {reflections,taperedTube} from "./atelier.js";
 import * as T from 'three';
 
@@ -174,16 +175,160 @@ function worm(p){
     }
   }
 }
-export const inkModels={raven:p=>flier(p,false),bat:p=>flier(p,true),mantis,worm,hopper:frog,burrower:silverfish,shard};
+const cyan=0x36efed,ruby=0xe72e50,pink=0xff6db5;
+function eyes(p,y,z,x,c,r=.038){
+  for(const s of [-1,1]){
+    bead(p,c,s*x,y,z,r*1.24,r,r*.79);
+    bead(p,ink,s*x,y,z-r*.72,r*.29,r*.76,r*.18);
+  }
+}
+function beast(p,id){
+  const hare=id==='hare',ram=id==='ram',fox=id==='fox',mole=id==='mole';
+  const high=hare||ram||fox;
+  const y=high?.34:.19;
+  const accent=hare?pink:ram?ruby:fox?violet:gold;
+  bead(p,ink,0,.204,.061,.192,.16,.253);
+  bead(p,ink,0,y,-.177,.159,.147,.156);
+  bead(p,ink,0,y-.041,-.292,.093,.078,fox?.151:.101);
+  bead(p,mole?pink:ink,0,y-.013,fox?-.433:-.38,.047,.031,.029);
+  eyes(p,y+.032,-.291,.087,accent);
+  for(const s of [-1,1]){
+    for(const z of [-.111,.17]){
+      const limb=joint(p,z>0?'hind':'paw',s*.136,.17,z);
+      bead(limb,ink,0,-.036,0,.067,.103,z>0?.101:.071);
+      bead(limb,ram?0xd79c32:ink,0,-.121,-.035,.061,.046,.089);
+      if(mole&&z<0){
+        bead(limb,ink,s*.075,-.04,-.082,.103,.092,.106);
+        for(let n=-1;n<=1;n++)nib(limb,[[s*.075+n*.052,-.008,-.132],[s*.086+n*.052,-.026,-.208],[s*.092+n*.052,-.111,-.27]],.03,silver);
+      }
+    }
+    if(hare||fox){
+      const ear=joint(p,'ear',s*.079,.427,-.16);
+      ear.rotation.z=-s*.34;
+      const h=hare?.17:.079;
+      const shape=hare?bead:gem;
+      shape(ear,ink,0,h,0,.066,h+.02,.047);
+      shape(ear,accent,0,h,-.032,.038,h*.83,.017);
+    }
+    if(ram){
+      const curve=[];
+      for(let k=0;k<=12;k++){
+        const a=k*.47,r=.167-k*.009;
+        curve.push([s*(.123+.011*k),.354+r*Math.sin(a),-.148+r*Math.cos(a)]);
+      }
+      nib(p,curve,.058,0xffad2e);
+      for(const k of [2,4,6])bead(p,0x7d3d15,...curve[k],.059,.055,.055);
+    }
+  }
+  if(hare)bead(p,0xffcedf,0,.285,.287,.085,.087,.085);
+  if(fox)for(const n of [-1,0,1]){
+    const tail=joint(p,'plume',n*.065,.214,.195);
+    nib(tail,[[0,0,0],[n*.096,.054,.142],[n*.121,.206,.206],[n*.166,.31,.123]],.081,0x722cb5);
+    nib(tail,[[n*.122,.187,.21],[n*.152,.279,.184],[n*.166,.354,.119]],.044,violet);
+  }
+  if(id==='pangolin'){
+    for(let i=0;i<5;i++)for(let j=-2;j<=2;j++){
+      const a=j*.59;
+      const plate=gem(p,(i+j)%2?0xb95629:0xe38c42,.191*Math.sin(a),.194+.179*Math.cos(a)-.014*(i-2)**2,-.164+i*.106,.108,.052,.143);
+      plate.rotation.z=-a;plate.rotation.x=-.3;
+    }
+    nib(p,[[0,.175,.177],[0,.098,.344],[.099,.045,.517]],.125,0x9b471e);
+  }
+}
+function cricket(p){
+  gem(p,0x236c39,0,.19,.087,.123,.096,.286);
+  bead(p,ink,0,.251,-.161,.128,.124,.128);
+  eyes(p,.286,-.244,.088,jade,.052);
+  for(const s of [-1,1]){
+    const k=joint(p,'hind',s*.098,.172,.06);
+    nib(k,[[0,0,0],[s*.101,.22,.158],[s*.136,.26,.206]],.038,jade);
+    stroke(k,[[s*.122,.244,.194],[s*.16,.07,.249],[s*.19,-.124,.25]],.019,ink);
+    nib(p,[[s*.056,.324,-.191],[s*.091,.41,-.252],[s*.18,.53,-.294]],.012,ink);
+    for(const z of [-.145,-.053])stroke(p,[[s*.065,.183,z],[s*.169,.166,z-.031],[s*.214,.031,z-.096]],.015,ink);
+  }
+}
+function spirit(p,id){
+  const mask=id==='mask',bell=id==='jelly';
+  if(mask){
+    gem(p,0xffdea3,0,.336,-.012,.217,.25,.119);
+    for(const s of [-1,1]){
+      nib(p,[[s*.099,.391,0],[s*.185,.504,0],[s*.12,.681,.026]],.05,0xf6af3d);
+      gem(p,ink,s*.074,.374,-.088,.071,.028,.03).rotation.z=s*.45;
+    }
+    gem(p,gold,0,.462,-.08,.029,.056,.018);
+  }else if(bell){
+    bead(p,0x253760,0,.376,0,.238,.173,.238);
+    bead(p,cyan,0,.305,0,.233,.055,.233);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3; nib(p,[[0,.55,0],[.165*Math.cos(a),.505,.165*Math.sin(a)],[.234*Math.cos(a),.37,.234*Math.sin(a)]],.012,0xf9bd61);}
+    for(let i=0;i<8;i++)bead(p,0xf6bf55,.212*Math.sin(i*.785),.347,.212*Math.cos(i*.785),.023,.029,.023);
+  }else{
+    gem(p,0x19485e,0,.228,.138,.192,.192,.285);
+    bead(p,ink,0,.191,-.085,.174,.15,.167);
+    eyes(p,.245,-.226,.107,cyan,.055);
+  }
+  const count=mask?4:8;
+  for(let i=0;i<count;i++){
+    const a=i*Math.PI*2/count,x=Math.cos(a),z=Math.sin(a);
+    const arm=joint(p,'ribbon',x*.095,bell?.311:mask?.273:.151,mask?.067:bell?z*.095:-.117);
+    const color=mask?ink:i%2?cyan:0x164261;
+    const path=mask?[[0,0,0],[x*.222,.122,.06],[x*.278,.033,.151],[x*.142,-.139,.213]]:
+      bell?[[0,0,0],[x*.062,-.129,z*.062],[x*.022,-.235,z*.022],[x*.092,-.279,z*.092]]:
+      [[0,0,0],[x*.116,z*.064,-.119],[x*.18,z*.093,-.214],[x*.125,z*.121,-.313]];
+    nib(arm,path,mask?.031:bell?.019:.028,color);
+  }
+}
+function sky(p,dragon){
+  bead(p,ink,0,.225,0,.112,.093,.22);
+  bead(p,ink,0,.246,-.184,.128,.094,.095);
+  eyes(p,.269,-.232,.092,dragon?ruby:0x8299fb,dragon?.059:.032);
+  if(dragon)for(let i=0;i<4;i++)bead(p,ruby,0,.238,.15+i*.047,.04,.019,.011);
+  nib(p,[[0,.23,.061],[0,.188,.327],[.07,.201,.542]],dragon?.047:.071,ink);
+  for(const s of [-1,1]){
+    if(dragon){
+      for(const j of [-1,1]){
+        const wing=joint(p,'wing',s*.064,.271,j*.056);
+        wing.userData.side=s;
+        bead(wing,0xac153e,s*.199,0,j*.104,.252,.024,.082).rotation.y=-s*j*.51;
+        nib(wing,[[0,.021,0],[s*.224,.024,j*.098],[s*.421,.015,j*.207]],.011,0xffcd83);
+      }
+    }else{
+      const wing=joint(p,'wing',s*.041,.218,0);
+      wing.userData.side=s;
+      gem(wing,0x1a245c,s*.174,0,0,.31,.057,.275);
+      nib(wing,[[0,.018,-.206],[s*.219,.031,-.191],[s*.473,.042,-.024]],.024,0xfac273);
+      for(let i=0;i<5;i++)gem(wing,gold,s*(.08+i*.063),.048,.09*Math.sin(i*2),.015,.012,.021);
+      nib(p,[[s*.092,.202,-.188],[s*.152,.239,-.26],[s*.124,.332,-.311]],.031,ink);
+    }
+  }
+}
+const additions={
+  hare:p=>beast(p,'hare'),ram:p=>beast(p,'ram'),cricket,
+  mole:p=>beast(p,'mole'),pangolin:p=>beast(p,'pangolin'),squid:p=>spirit(p,'squid'),
+  fox:p=>beast(p,'fox'),mask:p=>spirit(p,'mask'),jelly:p=>spirit(p,'jelly'),
+  dragonfly:p=>sky(p,true),ray:p=>sky(p,false)
+};
+
+export const inkModels={...additions,raven:p=>flier(p,false),bat:p=>flier(p,true),mantis,worm,hopper:frog,burrower:silverfish,shard};
 export function poseInk(root,e,time,reduced){
   const body=root.userData.body,c=e.crossing;
 
   const arc=c?Math.sin(Math.PI*c.f):0;
   const phase=reduced?0:e.progress*8;
 
+  const {style,rest}=movement(e.variant);
+  const rhythm=reduced?0:time*.004+e.id;
+  for(const p of root.userData.parts){
+    const stride=Math.sin(phase+(p.x<0?Math.PI:0));
+    if(p.kind==='hind'||p.kind==='paw'){
+      p.o.rotation.x=(reduced?0:stride*(p.kind==='hind'?.38:-.38))+arc*(p.kind==='hind'?-.84:.68);
+    }
+    if(p.kind==='ear')p.o.rotation.x=.26+arc*.91+.13*Math.sin(phase);
+    if(p.kind==='plume')p.o.rotation.y=.24*Math.sin(rhythm+p.x*18);
+    if(p.kind==='ribbon')p.o.rotation.z=.37*Math.sin(rhythm+p.x*23+p.z*13);
+  }
   if(e.flying){
 
-    const rate=e.variant==='bat'?.028:e.variant==='raven'?.011:.019;
+    const rate=e.variant==='dragonfly'?.038:e.variant==='ray'?.006:e.variant==='bat'?.028:e.variant==='raven'?.011:.019;
     const cycle=time*rate+e.id;
     const raven=e.variant==='raven';
     // Slow recovery, fast downstroke, brief glide for the heavier raven.
@@ -204,23 +349,23 @@ export function poseInk(root,e,time,reduced){
     }
     return;
   }
-  if(['wisp','mirror'].includes(e.variant)){
+  if(style==='Phasewalker'){
     body.scale.x*=1-.65*arc;
     body.scale.z*=1-.65*arc;
     body.position.y+=arc*.46;
     return;
   }
-  if(['hopper','mantis'].includes(e.variant)){
+  if(style==='Jumper'){
     body.position.y+=arc*1.12;
     if(c)body.rotation.x=arc*(.5-c.f);
-    const cooldown=e.variant==='mantis'?6:5;
+    const cooldown=rest;
     const settle=Math.max(0,1-(cooldown-(e.rest??0))/.24);
     if(!reduced&&settle){
       const squeeze=.19*Math.sin(settle*Math.PI);
       body.scale.y*=1-squeeze;
       body.scale.x*=1+squeeze*.55;
     }
-  }else if(['burrower','worm'].includes(e.variant)){
+  }else if(style==='Burrower'){
     body.position.y-=arc*.13;
     body.scale.y*=1-arc*.7;
   }else body.position.y+=.04+(reduced?0:.044*Math.sin(time*.009));

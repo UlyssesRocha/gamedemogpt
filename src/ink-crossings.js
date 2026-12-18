@@ -1,8 +1,8 @@
+import { movement } from "./movement.js";
 // Keep progress in ground-route units so targeting, rewind and seals agree.
 export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
-  const frog=['hopper','mantis'].includes(e.variant);
-  const phase=['wisp','mirror'].includes(e.variant);
-  const reach=phase||e.variant==='worm'?4:frog?2:3;
+  const {style,reach,rest}=movement(e.variant);
+  const phase=style==='Phasewalker';
   e.rest=Math.max(0,(e.rest??0)-dt);
   if(e.walk){
     const w=e.walk;
@@ -60,7 +60,7 @@ export function advanceCrossing(e,route,distance,dt,checkpoints,blocked) {
   c.f+=distance/c.len;
   if(c.f>=1){
     e.progress=c.j+(c.f-1)*c.len;
-    e.rest=phase?8:e.variant==='worm'?10:e.variant==='mantis'?6:frog?5:7;
+    e.rest=rest;
     delete e.crossing;
     if(c.walk?.length){
       e.walk={...c.walk,start:c.j,done:0};

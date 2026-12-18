@@ -1,4 +1,5 @@
-import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=flock1";
+import { movement } from "./movement.js";
+import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=atlas28";
 import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=flock1";
 import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=round-damage1";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
@@ -673,18 +674,29 @@ export const MOB_TYPES=[
   {id:"scarab",name:"Paper Scarab",category:"Heavy",hpFactor:1.65,speedFactor:.78,color:0xe4bc72},
   {id:"serpent",name:"Stain Serpent",category:"Elite",hpFactor:2.10,speedFactor:1.05,color:0xed8a85},
   {id:"quill",name:"Quill Stalker",category:"Swift",hpFactor:1.32,speedFactor:1.16,color:0x48cfbf,unlock:7},
-  {id:"moth",name:"Parchment Moth",category:"Swift",flying:true,hpFactor:.65,speedFactor:1.12,color:0xf4dfb0,unlock:8},
+  {id:"moth",name:"Parchment Moth",category:"Swift",hpFactor:.65,speedFactor:1.12,color:0xf4dfb0,unlock:8},
   {id:"wax",name:"Wax Colossus",category:"Heavy",hpFactor:2.3,speedFactor:.68,color:0xfa9b49,unlock:9},
   {id:"burrower",name:"Ink Silverfish",category:"Standard",hpFactor:1.36,speedFactor:1.02,color:0xbacde6,unlock:11},
   {id:"revenant",name:"Obsidian Revenant",category:"Heavy",hpFactor:1.62,speedFactor:.84,color:0xc1c8df,unlock:12},
   {id:"mirror",name:"Mirror Shade",category:"Swift",hpFactor:1.25,speedFactor:1.30,color:0x8ee7f8,unlock:13},
   {id:"bloom",name:"Abyssal Bloom",category:"Elite",hpFactor:2.45,speedFactor:.90,color:0xf47ab6,unlock:14},
   {id:"hopper",name:"Foldhopper",category:"Swift",hpFactor:.98,speedFactor:1.06,color:0x96df67,unlock:16},
-  {id:"bat",name:"Blotwing",category:"Easy",flying:true,hpFactor:.36,speedFactor:1.34,color:0xc587ff,unlock:17},
+  {id:"bat",name:"Blotwing",category:"Easy",hpFactor:.36,speedFactor:1.34,color:0xc587ff,unlock:17},
   {id:"mantis",name:"Margin Mantis",category:"Heavy",hpFactor:1.52,speedFactor:.82,color:0x75df76,unlock:18},
   {id:"worm",name:"Bookworm",category:"Heavy",hpFactor:1.67,speedFactor:.76,color:0xffac35,unlock:19},
-  {id:"raven",name:"Ink Raven",category:"Heavy",flying:true,hpFactor:1.19,speedFactor:.81,color:0x929aff,unlock:21}
-];
+  {id:"raven",name:"Ink Raven",category:"Heavy",hpFactor:1.19,speedFactor:.81,color:0x929aff,unlock:21},
+  {id:"hare",name:"Ribbon Hare",category:"Swift",hpFactor:.83,speedFactor:1.25,color:0xf47bad,unlock:22},
+  {id:"mole",name:"Folio Mole",category:"Standard",hpFactor:1.23,speedFactor:1.04,color:0xc6bed8,unlock:23},
+  {id:"fox",name:"Violet Vixen",category:"Swift",hpFactor:.96,speedFactor:1.15,color:0xbe79fc,unlock:24},
+  {id:"dragonfly",name:"Ruby Skimmer",category:"Swift",hpFactor:.52,speedFactor:1.24,color:0xff5572,unlock:26},
+  {id:"ram",name:"Gilt Ram",category:"Heavy",hpFactor:1.82,speedFactor:.72,color:0xffbb55,unlock:27},
+  {id:"pangolin",name:"Copper Pangolin",category:"Heavy",hpFactor:1.53,speedFactor:.86,color:0xe78954,unlock:28},
+  {id:"mask",name:"Hollow Masque",category:"Heavy",hpFactor:1.58,speedFactor:.82,color:0xffdb97,unlock:29},
+  {id:"ray",name:"Starveil Ray",category:"Standard",hpFactor:.93,speedFactor:.94,color:0x889df7,unlock:31},
+  {id:"cricket",name:"Nib Cricket",category:"Easy",hpFactor:.72,speedFactor:1.13,color:0x9dd85b,unlock:32},
+  {id:"squid",name:"Inkwell Squid",category:"Swift",hpFactor:.92,speedFactor:1.17,color:0x50dfed,unlock:33},
+  {id:"jelly",name:"Lantern Bell",category:"Standard",hpFactor:1.26,speedFactor:.97,color:0x68f3d8,unlock:34}
+].map(m=>({...m,flying:movement(m.id).style==="Skyborne"}));
 export const BOSS_TYPE=Object.freeze({id:"boss",name:"Ink Sovereign",category:"Boss",hpFactor:1,speedFactor:1,color:0xffc45e});
 export const BOSS_TYPES=Object.freeze([BOSS_TYPE,Object.freeze({id:"scribe",name:"Hollow Scribe",category:"Boss",hpFactor:1,speedFactor:1,color:0x8e9dff}),Object.freeze({id:"unwritten",name:"The Unwritten",category:"Boss",hpFactor:1,speedFactor:1,color:0xf2eee5})]);
 export const BASE_MOB_ROSTER=Object.freeze([...MOB_TYPES,...BOSS_TYPES]);
@@ -761,6 +773,12 @@ export function planWave(wave,rng=Math.random){
 // Keep ground defenses relevant. Cluster small bats without adding extra spawns.
 function limitFlight(wave,roster){
   let slots=Math.max(1,Math.floor(roster.length*.30));
+  // Reserve slots before the air cap so an unlucky roll cannot hide a debut.
+  const debut=MOB_TYPES.find(m=>m.unlock===wave);
+  if(debut){
+    const count=debut.id==="bat"?3:2;
+    for(let i=0;i<Math.min(count,roster.length);i++)roster[i]=mobForm(wave,debut);
+  }
   const capped=roster.map(m=>m.flying && --slots<0 ? mobForm(wave,MOB_TYPES[1]) : m);
   const bats=capped.filter(m=>m.id==="bat");
   const first=capped.findIndex(m=>m.id==="bat");
@@ -817,7 +835,7 @@ function shotEvent(game,t,e,from=t,hop=0){
 function attack(game,t,e,amount,mult=1,show=true,untargeted=false,from=t,hop=0){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
- const hit=Math.max(0,amount*mult*fraction*(["burrower","worm"].includes(e.variant)&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
+ const hit=Math.max(0,amount*mult*fraction*(movement(e.variant).style==="Burrower"&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
  damageEnemy(game,t.id,e,hit);
  if(t.abilities?.includes("erosion")){e.erosion=Math.min(.4,.10+(t.grade??1)*.025+(t.stage??0)*.045);e.erosionTime=2.5;}
  if(t.abilities?.includes("link")){e.linkTime=2.5;e.linkShare=.18+stageOf(t)*.04;}
@@ -999,7 +1017,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     const step=(enemy.possessed??0)>0?0:distance;
     if(enemy.flying){
       advanceFlight(enemy,route,step,checkpointIndices);
-    }else if(["hopper","burrower","mantis","worm","wisp","mirror"].includes(enemy.variant)){
+    }else if(movement(enemy.variant).reach){
       advanceCrossing(enemy,route,step,dt,checkpointIndices,game.race?game.activeWaves.find(w=>w.wave===enemy.wave)?.blocks:game.crossingBlocks);
     }else enemy.progress+=step;
     // Remember the furthest live creature even if it dies or exits later this tick.

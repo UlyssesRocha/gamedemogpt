@@ -1,3 +1,4 @@
+import {movementTraits} from "./movement.js";
 // Bestiary flavour and UI-only combat inspection data. Never changes combat balance.
 import { activeMobStatuses, effectiveMobSpeed, statusTime, MOB_STATUS } from "./mob-status.js?v=40";
 import { escapeDamage } from "./corruption-rules.js?v=flock1";
@@ -11,6 +12,17 @@ export const MOB_LORE=Object.freeze({
   quill:"Once a scribe's faithful instrument, now it hunts the hand that writes.",
   moth:"Drawn to the brightness of untouched parchment, it leaves only darkness.",
   wax:"Forged from broken seals, it remembers every promise ever betrayed.",
+  hare:"Its ears were once bookmarks in a book of escapes.",
+  mole:"It follows the faint scratch of a pen beneath the page.",
+  fox:"Three violet flames mark where it almost was.",
+  dragonfly:"Its four wings gleam with stolen vermilion.",
+  ram:"Its horns curl like the capitals of an illuminated chapter.",
+  pangolin:"Every copper scale is a letter struck from a printing plate.",
+  mask:"A nameless face slips through the seams of the story.",
+  ray:"It carries a drowned constellation on its back.",
+  cricket:"Its knees click like a nib against an empty inkwell.",
+  squid:"It pulls itself through the page by eight strokes of ink.",
+  jelly:"A lantern from the deep that drifts between lines.",
   raven:"It collects the last words of unfinished letters.",
   bat:"A stray comma sprouted ears and a pair of wings.",
   mantis:"Its gilded blades trim the margins of the Atlas.",
@@ -42,13 +54,8 @@ export function mobTraits(mob){
   const roles={Easy:"Light creature",Standard:"Balanced creature",Swift:"Fast movement",Heavy:"High vitality",Elite:"Enhanced vitality",Boss:"Boss vitality"};
   const roleIcon=mob.category==="Swift"?"speed":"hp";
   return [
+    ...movementTraits(mob.variant),
     ...({
-      ...Object.fromEntries(["bat","raven","moth"].map(id=>[id,[{icon:"sky",label:"Skyborne",detail:"Flies directly between seals. Paper, Thread, Coal and Feather basics can hit it."}]])),
-      ...Object.fromEntries(["wisp","mirror"].map(id=>[id,[{icon:"phase",label:"Phasewalker",detail:"Passes through walls up to 4 tiles every 8 seconds. Remains targetable."}]])),
-      mantis:[{icon:"leap",label:"Jumper",detail:"Vaults one wall tile, then rests 6 seconds."}],
-      worm:[{icon:"tunnel",label:"Burrower",detail:"Tunnels up to 4 tiles every 10 seconds with 40% less direct attack damage."}],
-      hopper:[{icon:"leap",label:"Jumper",detail:"Vaults one tile. Rests 5 seconds after landing."}],
-      burrower:[{icon:"tunnel",label:"Burrower",detail:"Tunnels up to 3 tiles every 7 seconds. Takes 40% less direct attack damage underground."}],
       revenant:[{icon:"fracture",label:"Splitter",detail:"Breaks into two Obsidian Shards with up to 35% combined health."}],
       shard:[{icon:"fracture",label:"Fragment",detail:"Cannot split again."}]
     }[mob.variant]??[]),

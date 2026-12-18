@@ -93,19 +93,46 @@ export function atlasFor(roots,plans){
  const strengths=[
   [group,"crowd damage"],[fast,"rapid attacks"],[control,"crowd control"],[air,"air defence"],[support,"global boosts"]
  ].sort((a,b)=>b[0]-a[0]);
- const [n,role]=strengths[0];
- const advice={
-   "crowd damage":"Space out attackers to cover longer stretches of the path.",
-   "rapid attacks":"Keep a fast basic tower to cover gaps between volleys.",
-   "crowd control":"Use walls to keep enemies in range longer.",
-   "air defence":"Keep an air-capable basic tower for flying waves.",
-   "global boosts":"Prioritise strong attackers when planning upgrades."
+ const [,role]=strengths[0];
+ const benefits={
+   "crowd damage":"Hits several enemies at once.",
+   "rapid attacks":"Short gaps between volleys.",
+   "crowd control":"Keeps enemies in range longer.",
+   "air defence":"Strong coverage against fliers.",
+   "global boosts":"Boosts attackers across the map."
+ };
+ const synergy={
+   "control/crowd damage":"Slowed packs take more group hits.",
+   "chain/crowd damage":"Attacks jump through tightly packed waves.",
+   "control/air defence":"Slows on the path leave more time to target fliers.",
+   "area/crowd damage":"Damages whole packs as they cross the field.",
+   "curse/rapid attacks":"Rapid hits make the most of each curse.",
+   "nuker/air defence":"Air cover between heavy blasts.",
+   "curse/air defence":"Air cover and harder hits on cursed targets.",
+   "boost/crowd control":"Slows give boosted towers more time to fire.",
+   "beam/air defence":"Air cover while beams focus on tough targets.",
+   "beam/crowd control":"Slows give beams time to build damage.",
+   "multi/crowd damage":"Splits fire across several targets at once.",
+   "directional/air defence":"Covers flying routes and long ground lanes.",
+   "summoner/crowd damage":"Group attacks thin out packs around summons.",
+   "control/crowd control":"Holds waves near your strongest towers.",
+   "directional/crowd damage":"Hits several enemies lined up on a path.",
+   "boost/air defence":"Global boosts strengthen your air defence.",
+   "anti-air/air defence":"Dedicated firepower against flying waves.",
+   "artillery/air defence":"Air cover while artillery bombards the path.",
+   "artillery/crowd damage":"Heavy hits against tightly packed waves.",
+   "splash/air defence":"Air cover alongside splash damage.",
+   "pulse/crowd control":"Slowed enemies stay in range for more pulses.",
+   "directional/crowd control":"Slows keep enemies in the firing lane.",
+   "area/rapid attacks":"Rapid fire picks off enemies leaving the field.",
+   "curse/crowd damage":"Group attacks hit cursed enemies harder.",
+   "multi/air defence":"Strong air defence against flocks."
  };
  const [few,limited]=strengths.at(-1);
- const weakness=(few===0?"No families offer ":few===1?"Just one family offers ":few+" of "+families.length+" families offer ")+limited+". "+advice[limited];
+ const weakness=(few===0?"No ":"Limited ")+limited+".";
  return {...entry,signature,counts:[0,1,2].map(i=>pool.filter(p=>p.tier===i).length),
   style:signature.r.powerLabel+" · "+role,strategy:entry.key==="VCWSF"?"Poison groups with Spore Rocket, then aim the burning vortex down a long lane.":tactics[signature.r.power],
-  strength:n+" of "+families.length+" tower families offer "+role+".",weakness,direct,air,group};
+  strength:synergy[signature.r.power+"/"+role]??benefits[role],weakness,direct,air,group};
 }
 
 // The eight gem positions follow the picker. Lit stones encode the five scrolls.

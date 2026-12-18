@@ -4,7 +4,7 @@ import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=atlas56";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=guide1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=wallbuild1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=sealwall1";
@@ -36,7 +36,7 @@ function toast(message,type=null){
 function chosenTowers(){return game.selectedTowers.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean);}
 function placementError(x,z){
   if(protectedTile(x,z))return portalArea(x,z)?"That tile is a protected ink pool or parchment area.":"That tile is a protected seal.";
-  if(occupiedCells(game).has(keyOf(x,z)))return "That tile is occupied.";
+  if(occupiedCells(game).has(keyOf(x,z))&&!canBuildOnWall(game,x,z))return "That tile is occupied.";
   if(!calculateRoute(game,keyOf(x,z)))return "That placement blocks a required route.";
   return null;
 }
@@ -414,12 +414,12 @@ function renderInspector(){
     }
   }
   if(pending&&game.phase==="place"){
-    inspect("Unknown element",pending.error?"Invalid tile":"Placement preview",pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place","The element is revealed only after placement.","?");return;
+    inspect("Unknown element",pending.error?"Invalid tile":canBuildOnWall(game,pending.x,pending.z)?"Replace wall":"Placement preview",pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place","The element is revealed only after placement.","?");return;
   }
   if(game.phase==="place"&&isBossWave(game.wave)){
     const boss=waveStats(game.wave);
-    inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile to place.","♛");
-  }else if(game.phase==="place")inspect("Place a piece",game.used.length+"/5 placed","Tap an empty tile to preview, then place.",game.wave<=3?"Its random element is revealed on placement.":"");
+    inspect("Boss chapter "+game.wave,game.used.length+"/5 placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile or older wall to place.","♛");
+  }else if(game.phase==="place")inspect("Place a piece",game.used.length+"/5 placed","Tap an empty tile or older wall to preview, then place.",game.wave<=3?"Its random element is revealed on placement.":"");
   else if(game.phase==="choose")inspect("Choose your defender","Keep 1","Bind matching pieces or select one defender to keep.","Keep starts the wave. Other candidates become barriers.");
   else inspect("Ready to defend","Ready","Bind compatible defenders or remove older tiles.","");
 }
@@ -635,7 +635,7 @@ function handleTile(x,z,mobId=null){
   const tower=game.towers.find(t=>at(t,x,z)),piece=game.placements.find(t=>at(t,x,z));
   const wall=game.walls.has(keyOf(x,z)),seal=protectedTile(x,z);
   if(!tower&&!piece)recipeOpen=false;
-  if(game.phase==="place"&&!tower&&!piece&&!wall&&!seal){
+  if(game.phase==="place"&&!tower&&!piece&&(!wall||canBuildOnWall(game,x,z))&&!seal){
     if(pending&&pending.x===x&&pending.z===z&&pending.handIndex===game.selectedHand&&!pending.error)confirmPlacement();
     else preview(x,z);
     return;

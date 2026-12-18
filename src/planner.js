@@ -1,4 +1,4 @@
-import { statIcon } from "./stat-icons.js?v=boost-hud1";
+import { plannerIcon } from "./planner-icons.js";
 import { towerProfile } from "./tower-inspector.js?v=boost-hud1";
 import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=undo1";
 
@@ -56,22 +56,40 @@ export function plannerStats(r){
     const cap=r.power==="area"?Math.max(5,r.targetLimit??5):r.power==="pulse"?7:r.targetLimit??2;
     stats.push({label:"Max targets",value:String(cap),icon:"attack"});
   }
+  const push=stats.find(s=>s.label==="Rewind");
+  if(push)push.label="Pushback";
+  if(r.power==="control"&&r.special.includes("freeze"))stats.push({label:"Duration",value:"0.8s",icon:"attackSpeed"});
   return stats;
 }
+const brief={"Damage / tick":"Tick dmg","Base / tick":"Base tick","Vulnerability":"Dmg taken","Damage boost":"Damage","Range boost":"Range","Attack rate":"Atk speed","Crit chance":"Crit","Overcharge":"Burst dmg","Max targets":"Targets"};
 function statRow(r,compact){
   const row=node("span","planStats");
-  const short={"Damage / tick":"Dmg/tick","Base / tick":"Base/tick","Vulnerability":"Dmg taken","Damage boost":"Damage","Range boost":"Range","Attack rate":"Atk rate"};
-  for(const stat of plannerStats(r).slice(0,compact?3:undefined)){
+  const stats=plannerStats(r);
+  for(const stat of stats.slice(0,compact && !stats.some(s=>s.label==="Impact")?3:undefined)){
     const cell=node("span","planMetric");
-    const label=compact?short[stat.label]||stat.label:stat.label;
-    const caption=node("span","metricLabel",label);
-    const value=node("b","metricNumber",stat.value);
-    value.prepend(statIcon(stat.icon));
-    cell.append(caption,value);
-    cell.title=stat.explanation||stat.label;
+    let label=compact?brief[stat.label]||stat.label:stat.label,value=stat.value;
+    if(stat.label==="Interval"){
+      const ability=["control","curse","trap","artillery","nuker"].includes(r.power);
+      const tick=["area","beam"].includes(r.power)||r.design==="tempest-engine";
+      if(ability)label="Cooldown";
+      else{
+        label=tick?"Ticks/s":compact?"Atk/s":"Attacks/s";
+        value=String(+(1/(r.power==="summoner" ? .7 : r.interval)).toFixed(2));
+      }
+    }
+    if(stat.label==="Pushback"){label=compact?"Tiles":"Pushback";if(!compact)value+=" tiles";}
+    if(stat.label==="Duration"&&r.power==="control")label=r.special.includes("freeze")?"Freeze":"Control";
+    cell.append(plannerIcon(stat.label),node("span","metricLabel",label),node("b","metricNumber",value));
+    cell.title=label+" "+value+(stat.explanation&&stat.label!=="Interval"?" · "+stat.explanation:"");
     row.append(cell);
   }
   return row;
+}
+function combatRole(r){
+  if(r.power==="control")return r.special.includes("rewind")?"Pushes enemies back":r.special.includes("possess")?"Turns enemies into allies":"Freezes enemies";
+  if(r.power==="curse")return "Amplifies damage";
+  if(r.power==="boost")return r.special.includes("overcharge")?"3s boost every 10s":"Allied tower boost";
+  return r.powerLabel;
 }
 
 export function showPlanDetail(id,{chosen,pins,icon,track}){
@@ -83,7 +101,7 @@ export function showPlanDetail(id,{chosen,pins,icon,track}){
   art.append(icon(id));
   const body=node("div","detailBody");
   const line=node("div","detailRole");
-  line.append(node("strong","",profile.power+" · "+profile.tags[2]));
+  line.append(node("strong","",combatRole(r)+" · "+profile.tags[2]));
   const allowed=roots.every(root=>chosen.includes(root));
   const pin=node("button","planPin");
   pin.type="button";
@@ -106,7 +124,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
   const tabs = ["Available","Not available","All"];
   const stages = ["Early game","Mid game","Late game"];
-  let tab=0, incoming=null, outgoing=null, previous=new Set();
+  let tab=0, incoming=null, outgoing=null;
   const fits = (p,list)=>p.roots.every(id=>list.includes(id));
   const buttons=SCROLL_ROOTS.map(id=>{
     const b=node("button","seal");
@@ -147,9 +165,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
     art.dataset.id=r.id;
     art.append(icon(r.id));
     const info=node("span","planInfo");
-    info.append(node("strong","",r.name),node("small","",r.powerLabel));
-    const effects=skills(r).map(k=>k==="corrosion"?"poison":k);
-    if(effects.length)info.append(node("em","",(exclusive.length?"★ ":"")+effects.join(" · ")));
+    info.append(node("strong","",r.name),node("small","",combatRole(r)));
     const parts=node("span","planParts");
     for(const id of r.ingredients) {
       const part=icon(id);
@@ -163,7 +179,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
     const label=status||(missing.length?"Needs "+missing.map(name).join(", "):pins.has(r.id)?"Tracked":"");
     footer.append(parts,node("span","pieceCost",pieces+" pcs"));
     if(label)footer.append(node("span","flag",label));
-    b.append(art,info,statRow(r,true),footer);
+    b.append(info,art,statRow(r,true),footer);
     b.onclick=()=>path(r.id,true);
     return b;
   }
@@ -197,7 +213,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
       col.append(node("h2","",title+" · "+rows.length),list);
       for(const p of rows){
         const ok=current.has(p.r.id);
-        list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):ok&&!previous.has(p.r.id)?"New":""));
+        list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):""));
       }
       if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":"No matching towers"));
       return col;
@@ -211,7 +227,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
         node("p","","Tap scrolls on the left to see which towers you can build."));
       $("planStages").replaceChildren(prompt);
     }else $("planStages").replaceChildren(...groups);
-    previous=current;
+
     const families=after.filter(p=>p.r.stage===1);
     const damage=p=>p.r.damage>0;
     const control=p=>["trap","curse","control"].includes(p.r.power)||skills(p.r).some(s=>["slow","stun","freeze"].includes(s));

@@ -16,7 +16,7 @@ import { makeMob, animateMob } from "./mob-art.js?v=inkskills1";
 import { updateMobOverhead } from "./mob-overhead.js?v=inkskills1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=inkskills1";
 import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
-import { makeAtlasTower } from "./tower-art.js?v=signatures1";
+import { makeAtlasTower } from "./tower-art.js?v=growth1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=bindpair1";

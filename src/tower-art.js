@@ -382,7 +382,7 @@ export function makeAtlasTower(t){
    buildHybrid(core,art,stage,kit);
    fittings(g,t.damageRoots??info.damageRoots,stage);
    g.userData.source=core.userData.source;
-   core.scale.y=1+.046*(stage-1);
+
  }else{
    (sculpt[root]??sculpt.paper)(core,grade);
    const sourceKind={paper:"messenger",poison:"seed",thread:"pick",wax:"stamp",water:"crestDrop",
@@ -391,6 +391,13 @@ export function makeAtlasTower(t){
      if(!g.userData.source&&part.userData.atlasMotion===sourceKind)g.userData.source=part;
    });
  }
+ // Scale the sculpture about the top of the plinth, leaving the tile and label unchanged.
+ const level=stage||grade;
+ const growth=[0,0,.06,.11,.15,.18,.20][level]??0;
+ // Keep broad wings clear of adjacent towers.
+ const width=1+growth*(design==="dune-harrier"?0:["crane-fold","ash-kite"].includes(design) ? .35 : .8);
+ core.scale.set(width,1+growth,width);
+ core.position.y-=.18*growth;
  if(t.temp)cyl(g,.43,.43,.022,0x8eb8bd,0,.064,0,24);
  batchDetails(g);
  return g;

@@ -1,4 +1,4 @@
-import { poseInk, inkModels } from "./ink-models.js?v=flock1";
+import { poseInk, inkModels } from "./ink-models.js?v=quills2";
 import { lightAtlas, boardShadows } from "./atelier.js";
 import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
 import { MAX_PURITY, stainPoint, stainSlot } from "./corruption-rules.js?v=42";
@@ -11,7 +11,7 @@ import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wal
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
-import { makeMob, animateMob } from "./mob-art.js?v=flock1";
+import { makeMob, animateMob } from "./mob-art.js?v=quills2";
 import { updateMobOverhead } from "./mob-overhead.js?v=1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=flock1";
 import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";

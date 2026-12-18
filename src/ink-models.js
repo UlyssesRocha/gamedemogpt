@@ -1,4 +1,4 @@
-import {reflections} from "./atelier.js";
+import {reflections,taperedTube} from "./atelier.js";
 import * as T from 'three';
 
 const ink=0x19132f,jade=0xa5eb43,gold=0xffbf42,silver=0xdce4ff,violet=0xee65ff;
@@ -68,46 +68,88 @@ function shard(p){
     gem(joint(p,'splinter',s*.116,.295,.131),0x9d51e9,0,0,0,.036,.063,.04);
   }
 }
+// Curved strokes narrow to a nib, like ink pulled off the page.
+function nib(parent,points,r,color){
+  const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)));
+  return part(parent,taperedTube(curve,9,6,t=>r*(1-.96*t*t)),color,0,0,0,1,1,1);
+}
+function membrane(wing,s){
+  const wrist=[s*.25,.108,-.185];
+  const fingers=[[.53,.03,-.052],[.416,-.02,.126],[.265,-.045,.197],[.084,-.05,.217],[0,0,.12]];
+  const vertices=[];
+  for(let i=0;i<fingers.length;i++){
+    const [x,y,z]=fingers[i],tip=[s*x,y,z];
+    nib(wing,[wrist,[s*(x+.25)/2,y+.085,(z-.185)/2],tip],.016,ink);
+    if(!i)continue;
+    const [u,v,w]=fingers[i-1],prev=[s*u,v,w];
+    const notch=[s*(x+u)*.45,(y+v)*.5+.029,(z+w)*.5-.063];
+    vertices.push(...wrist,...prev,...notch,...wrist,...notch,...tip);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.computeVertexNormals();
+  const web=part(wing,geo,0x973c97,0,0,0,1,1,1);
+  web.material.side=T.DoubleSide;
+  nib(wing,[[0,0,.025],[s*.125,.08,-.055],wrist,[s*.292,.162,-.19]],.033,ink);
+}
+function pinions(wing,s){
+  for(let i=0;i<6;i++){
+    const x=.065+i*.067;
+    const feather=bead(wing,i%2?0x302969:0x171737,s*x,.022+.12*x,.099-.031*i,.067,.024,.213-.009*i);
+    feather.rotation.y=s*(.18+.155*i);
+    nib(wing,[[s*x,.046+.12*x,.01-.028*i],[s*(x+.057),.045+.12*x,.135-.037*i],
+      [s*(x+.065+i*.022),.012+.12*x,.352-.059*i]],.035,i%2?0x3c4180:ink);
+  }
+  for(let i=0;i<4;i++){
+    gem(wing,0x54518c,s*(.09+i*.072),.071+i*.009,-.032-i*.025,.063,.027,.134).rotation.y=s*.6;
+  }
+  nib(wing,[[0,.039,0],[s*.204,.114,-.127],[s*.486,.132,-.172]],.024,0xd69b47);
+}
 function flier(p,bat){
   const b=joint(p,'flight',0,0,0);
-  if(bat)b.scale.setScalar(.72);
+  if(bat)b.scale.setScalar(.76);
   bead(b,ink,0,.225,0,.15,.16,bat?.155:.24);
   bead(b,ink,0,.315,-.16,.155,.14,.14);
   if(!bat){
-    gem(b,gold,0,.29,-.315,.08,.056,.151).rotation.x=-.16;
+    nib(b,[[0,.3,-.233],[0,.305,-.382],[0,.248,-.491]],.072,0xe6a63b);
+    nib(b,[[0,.278,-.24],[0,.268,-.36],[0,.252,-.461]],.046,ink);
     for(let n=-1;n<=1;n++)gem(b,0x343668,n*.067,.2,.237,.064,.036,.18).rotation.y=n*.26;
   }
   for(const s of [-1,1]){
-    bead(b,bat?violet:gold,s*.091,.34,-.267,.042,.035,.025);
+    bead(b,bat?violet:gold,s*.091,.34,-.267,.048,.039,.027);
+    bead(b,ink,s*.093,.34,-.29,.012,.031,.008);
+    bead(b,0xfff8db,s*.083,.361,-.291,.009,.01,.008);
     if(bat){
-      gem(b,0x763680,s*.112,.44,-.126,.085,.177,.06).rotation.z=-s*.31;
+      bead(b,ink,s*.128,.45,-.126,.073,.161,.041).rotation.z=-s*.37;
+      bead(b,0x923a89,s*.128,.46,-.156,.051,.122,.024).rotation.z=-s*.37;
       gem(b,silver,s*.047,.22,-.27,.017,.046,.015);
+    }else{
+      nib(b,[[s*.047,.351,-.288],[s*.12,.395,-.218],[s*.164,.435,-.008]],.024,0x39376c);
+      nib(b,[[s*.02,.424,-.212],[s*.053,.449,-.136],[s*.06,.437,.063]],.031,0x302969);
     }
     const wing=joint(b,'wing',s*.108,.247,0);
     wing.userData.side=s;
-    stroke(wing,inkPoints(s),.031,ink);
-    for(let i=0;i<5;i++){
-      const x=.08+i*.074;
-      const feather=gem(wing,bat?0x903b91:i%2?0x424881:0x242245,s*x,.042+x*.21,.058-i*.018,.089,.033,bat?.16-i*.013:.213-i*.016);
-      feather.rotation.y=s*(.21+i*.16);
-      feather.rotation.z=s*.2;
-    }
-    bead(wing,ink,s*.438,.098,-.044,.024,.048,.024);
-    bead(b,ink,s*.13,.107,.204,.022,.038,.022);
+    if(bat)membrane(wing,s);else pinions(wing,s);
+    const drop=joint(wing,'drip',s*.42,.027,.039);
+    bead(drop,ink,0,0,0,.019,.036,.019);
   }
 }
-function inkPoints(s){return [[0,0,0],[s*.185,.102,-.127],[s*.426,.136,-.098]];}
 function mantis(p){
   gem(p,0x16634d,0,.194,.115,.132,.11,.261);
   stroke(p,[[0,.20,.1],[0,.28,-.047],[0,.434,-.125]],.059,ink);
   gem(p,ink,0,.43,-.156,.195,.122,.128);
   for(const s of [-1,1]){
-    gem(p,jade,s*.092,.454,-.21,.06,.061,.06);
+    bead(p,jade,s*.092,.454,-.21,.073,.057,.052).rotation.z=s*.48;
+    bead(p,ink,s*.096,.464,-.253,.014,.035,.014);
+    gem(p,0x239864,s*.049,.231,.109,.074,.067,.247).rotation.y=s*.14;
+    nib(p,[[0,.392,-.166],[s*.026,.382,-.222],[s*.04,.331,-.257]],.015,0xffba44);
     stroke(p,[[s*.06,.47,-.17],[s*.12,.56,-.15],[s*.192,.6,-.23]],.009,ink);
     const claw=joint(p,'blade',s*.072,.31,-.102);
     stroke(claw,[[0,0,0],[s*.136,-.11,0],[s*.202,.083,-.118]],.028,ink);
     gem(claw,0x288655,s*.17,.054,-.175,.064,.06,.153).rotation.y=s*.43;
-    stroke(claw,[[s*.218,.082,-.125],[s*.152,.043,-.248],[s*.108,-.045,-.317]],.014,gold);
+    nib(claw,[[s*.204,.095,-.11],[s*.206,.124,-.261],[s*.145,.063,-.361],[s*.064,-.034,-.391]],.041,0x127644);
+    nib(claw,[[s*.184,.116,-.12],[s*.184,.145,-.254],[s*.131,.078,-.351],[s*.064,-.034,-.391]],.018,0xffc956);
+    for(let k=0;k<3;k++)gem(claw,0xe3b245,s*(.159-k*.018),.118-k*.021,-.228-k*.038,.028,.014,.022);
     for(const z of [0,.153]){
       const leg=joint(p,'leg',s*.065,.174,z);
       stroke(leg,[[0,0,0],[s*.141,.063,.054],[s*.203,-.15,.085]],.018,ink);
@@ -120,25 +162,46 @@ function worm(p){
     const r=.19-i*.013;
     bead(ring,ink,0,0,0,r,r,.116);
     bead(ring,0xf49c26,0,0,.043,r*1.015,r*1.015,.042);
+    for(const s of [-1,1]){
+      bead(ring,0x492345,s*r*.51,r*.66,-.017,r*.47,r*.32,.074).rotation.z=-s*.5;
+      gem(ring,0xe59828,s*r*.72,r*.75,-.031,.022,.029,.037);
+      nib(ring,[[s*r*.64,-.056,0],[s*r*1.08,-.091,-.021],[s*r*1.13,-.133,-.034]],.024,ink);
+    }
     if(i===0)for(const s of [-1,1]){
+      nib(ring,[[s*.061,.12,-.07],[s*.134,.162,-.118],[s*.157,.162,-.18]],.013,ink);
       bead(ring,gold,s*.097,.033,-.1,.04,.03,.024);
-      stroke(ring,[[s*.121,-.028,-.056],[s*.126,-.084,-.131],[s*.061,-.104,-.18]],.023,ink);
+      nib(ring,[[s*.121,-.028,-.056],[s*.155,-.064,-.149],[s*.098,-.079,-.21],[s*.043,-.051,-.232]],.039,ink);
     }
   }
 }
 export const inkModels={raven:p=>flier(p,false),bat:p=>flier(p,true),mantis,worm,hopper:frog,burrower:silverfish,shard};
 export function poseInk(root,e,time,reduced){
   const body=root.userData.body,c=e.crossing;
-  if(e.walk)body.rotation.y=Math.atan2(-e.walk.dx,-e.walk.dz);
+
   const arc=c?Math.sin(Math.PI*c.f):0;
   const phase=reduced?0:e.progress*8;
-  if(c)body.rotation.y=Math.atan2(-c.dx,-c.dz);
+
   if(e.flying){
-    if(Number.isFinite(e.heading))body.rotation.y=e.heading;
+
     const rate=e.variant==='bat'?.028:e.variant==='raven'?.011:.019;
-    const beat=reduced?0:Math.sin(time*rate+e.id);
+    const cycle=time*rate+e.id;
+    const raven=e.variant==='raven';
+    // Slow recovery, fast downstroke, brief glide for the heavier raven.
+    const beat=reduced?0:Math.sin(cycle+(raven?.46:0)*Math.sin(cycle));
     body.position.y+=beat*.044;
-    for(const p of root.userData.parts)if(p.kind==='wing')p.o.rotation.z=p.rz+p.o.userData.side*beat*.75;
+    for(const p of root.userData.parts){
+      if(p.kind==='wing'){
+        const side=p.o.userData.side??1;
+        p.o.rotation.z=p.rz+side*beat*(raven?.55:.79);
+        p.o.rotation.y=p.ry+(reduced?0:side*.16*Math.cos(cycle));
+      }
+      if(p.kind==='drip'){
+        const fall=reduced?0:((time*.0018+e.id*.27+(p.x>0?.5:0))%1);
+        p.o.position.y=p.y-.24*fall*fall;
+        p.o.position.z=p.z+.1*fall;
+        p.o.scale.setScalar(1-fall);
+      }
+    }
     return;
   }
   if(['wisp','mirror'].includes(e.variant)){
@@ -149,15 +212,38 @@ export function poseInk(root,e,time,reduced){
   }
   if(['hopper','mantis'].includes(e.variant)){
     body.position.y+=arc*1.12;
-    body.rotation.x=arc*(.5-c.f);
+    if(c)body.rotation.x=arc*(.5-c.f);
+    const cooldown=e.variant==='mantis'?6:5;
+    const settle=Math.max(0,1-(cooldown-(e.rest??0))/.24);
+    if(!reduced&&settle){
+      const squeeze=.19*Math.sin(settle*Math.PI);
+      body.scale.y*=1-squeeze;
+      body.scale.x*=1+squeeze*.55;
+    }
   }else if(['burrower','worm'].includes(e.variant)){
     body.position.y-=arc*.13;
     body.scale.y*=1-arc*.7;
   }else body.position.y+=.04+(reduced?0:.044*Math.sin(time*.009));
   for(const p of root.userData.parts){
-    if(p.kind==='blade')p.o.rotation.x=arc*.8+.12*Math.sin(phase);
+    if(p.kind==='blade'){
+      p.o.rotation.x=arc*.8+.12*Math.sin(phase);
+      p.o.rotation.z=Math.sign(p.x)*(.42*arc+.14*Math.sin(phase*.5));
+    }
+    if(p.kind==='leg'&&e.variant==='mantis'){
+      const step=phase+(p.z>.1?Math.PI:0)+(p.x<0?Math.PI:0);
+      p.o.rotation.y=reduced?0:Math.sin(step)*.38;
+      p.o.position.y=p.y+(reduced?0:.047*Math.max(0,Math.cos(step)));
+      p.o.rotation.x=arc*1.08;
+    }
     if(p.kind==='kick')p.o.rotation.x=-arc*.91+.13*Math.sin(phase);
-    if(p.kind==='scute')p.o.position.x=reduced?0:.029*Math.sin(phase-p.z*13);
+    if(p.kind==='scute'){
+      const wave=phase-p.z*13;
+      p.o.position.x=reduced?0:.029*Math.sin(wave);
+      if(e.variant==='worm'){
+        p.o.position.y=p.y+(reduced?0:.049*(1+Math.sin(wave)));
+        p.o.position.z=p.z+(reduced?0:.022*Math.cos(wave));
+      }
+    }
     if(p.kind==='splinter')p.o.position.y=p.y+(reduced?0:.039*Math.sin(time*.008+p.x*18));
   }
 }

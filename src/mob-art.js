@@ -1,4 +1,4 @@
-import { inkModels } from "./ink-models.js?v=flock1";
+import { inkModels } from "./ink-models.js?v=quills2";
 import { animateOpeningMob } from "./opening-motion.js";
 import { batchDetails } from "./atelier.js";
 import * as THREE from "three";
@@ -121,7 +121,11 @@ export function animateMob(root,e,route,time,reduced=false){
   const body=root.userData.body,kind=root.userData.variant;
   const i=Math.min(Math.max(0,Math.floor(e.progress)),Math.max(0,route.length-2)),a=route[i],b=route[i+1];
   // The authored face points along local -Z.
-  if(a&&b)body.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);
+  // Feed the actual movement vector into the lifecycle's smooth turn.
+  const segment=e.crossing??e.walk;
+  if(segment)body.rotation.y=Math.atan2(-segment.dx,-segment.dz);
+  else if(e.flying&&Number.isFinite(e.heading))body.rotation.y=e.heading;
+  else if(a&&b)body.rotation.y=Math.atan2(a.x-b.x,a.z-b.z);
   const immobilised=statusTime(e,"freeze")>0||statusTime(e,"stun")>0;
   const still=reduced||immobilised;
   animateStatuses(root,e,time,reduced);

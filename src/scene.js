@@ -19,7 +19,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=signatures1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=bindicons1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=bindpair1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -29,23 +29,25 @@ const sphere = (r,col) => new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new TH
 const group = () => new THREE.Group();
 // A small camera-facing crafting rune, rendered above an eligible defender.
 let bindAtlas;
-function bindRuneTexture({result,upgrade,multi}) {
+function bindRuneTexture({result,upgrade,second,more}) {
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=160;
   const ctx=canvas.getContext("2d");
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
-  const info=elementInfo(result),slot=atlasKeys.indexOf(info.design||info.root);
-  const ring=upgrade?"#62e3df":"#f6ce83";
   function disc(x,y,r,edge,fill){
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
     ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=edge;ctx.stroke();
   }
-  function paint(){
-    ctx.clearRect(0,0,160,160);
-    if(multi)disc(99,61,56,"#d7a8ff","#483567");
+  function badge(id,isUpgrade,x,y,r,edge){
+    const info=elementInfo(id),slot=atlasKeys.indexOf(info.design||info.root);
+    const ring=isUpgrade?"#62e3df":edge;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(r/57,r/57);
+    ctx.translate(-80,-80);
     disc(80,80,57,ring,"#101932");
-    if(upgrade){
+    if(isUpgrade){
       ctx.strokeStyle=ring;ctx.lineWidth=10;ctx.lineJoin=ctx.lineCap="round";
       for(const y of [72,98]){
         ctx.beginPath();ctx.moveTo(57,y);ctx.lineTo(80,y-18);ctx.lineTo(103,y);ctx.stroke();
@@ -60,7 +62,15 @@ function bindRuneTexture({result,upgrade,multi}) {
       ctx.fillStyle=ring;ctx.font="bold 54px Georgia";ctx.textAlign="center";
       ctx.fillText(info.name[0],80,98);
     }
-    if(multi){
+    ctx.restore();
+  }
+  function paint(){
+    ctx.clearRect(0,0,160,160);
+    if(second){
+      badge(second,!!MATERIALS[second],109,51,46,"#d7a8ff");
+      badge(result,upgrade,58,99,53,"#f6ce83");
+    }else badge(result,upgrade,80,80,57,"#f6ce83");
+    if(more){
       disc(124,119,22,"#ffe7b2","#503565");
       ctx.fillStyle="#fff7dc";ctx.fillRect(112,116,24,6);ctx.fillRect(121,107,6,24);
     }

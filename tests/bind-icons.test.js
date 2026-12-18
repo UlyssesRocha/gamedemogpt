@@ -9,11 +9,11 @@ test('every crafted design has a painted tile',()=>{
 });
 test('simple upgrades use chevrons, duplicate copies do not stack',()=>{
  const hints=bindingMarkerGroups(board('wax','wax','wax'));
- assert.deepEqual(hints.get(0),{result:'wax-2',upgrade:true,multi:false});
+ assert.deepEqual(hints.get(0),{result:'wax-2',upgrade:true,second:null,more:false});
 });
 test('interchangeable partners yield one result',()=>{
  const hints=bindingMarkerGroups(board('coal','water','sand','sand'));
- assert.deepEqual(hints.get(0),{result:'glass-prism',upgrade:false,multi:false});
+ assert.deepEqual(hints.get(0),{result:'glass-prism',upgrade:false,second:null,more:false});
 });
 test('markers follow the sheet and narrow with selection',()=>{
  const g=board('coal','water','wax','sand','wax');
@@ -21,14 +21,27 @@ test('markers follow the sheet and narrow with selection',()=>{
  for(const t of g.placements){
    const cards=groupBindingOptions(bindingOptions(g,t.id),findRecipe);
    assert.equal(hints.get(t.id).result,cards[0].recipe.id);
-   assert.equal(hints.get(t.id).multi,cards.length>1);
+   assert.equal(hints.get(t.id).second,cards[1]?.recipe.id??null);
+   assert.equal(hints.get(t.id).more,cards.length>2);
  }
  g.placements.splice(3,1);
  g.selectedTowers=[0,2];
  assert.equal(bindingMarkerGroups(g).get(0).result,'steam-geyser');
- assert.equal(bindingMarkerGroups(g).get(0).multi,false);
+ assert.equal(bindingMarkerGroups(g).get(0).second,null);
  g.selectedTowers=[0,2,1];
  assert.equal(bindingMarkerGroups(g).size,3);
  g.phase='combat';
  assert.equal(bindingMarkerGroups(g).size,0);
+});
+
+
+test('two results show two icons and only a third adds the plus',()=>{
+ const g=board('coal','water','wax','sand');
+ g.selectedTowers=[0,1];
+ const pair=bindingMarkerGroups(g).get(0);
+ assert.equal(pair.result,'glass-prism');
+ assert.equal(pair.second,'steam-geyser');
+ assert.equal(pair.more,false);
+ g.selectedTowers=[];
+ assert.equal(bindingMarkerGroups(g).get(0).more,true);
 });

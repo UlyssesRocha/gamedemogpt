@@ -1,4 +1,4 @@
-import {compareBindingResults} from "./binding-selector.js?v=bindicons1";
+import {compareBindingResults} from "./binding-selector.js?v=bindpair1";
 import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
 import { movement } from "./movement.js?v=inkskills1";
 import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=inkskills1";
@@ -665,11 +665,11 @@ export function bindingMarkerGroups(game){
    for(const recipe of recipes){
      if(!recipeAccepts(recipe,tower.type)||!match(recipe,pool,required))continue;
      results.set(recipe.id,recipe);
-     if(results.size===2)break;
+     if(results.size===3)break;
    }
    if(!results.size)continue;
-   const first=results.values().next().value;
-   hints.set(tower.id,{result:first.id,upgrade:!!first.refinement,multi:results.size>1});
+   const [first,second]=results.values();
+   hints.set(tower.id,{result:first.id,upgrade:!!first.refinement,second:second?.id??null,more:results.size>2});
  }
  return hints;
 }

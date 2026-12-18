@@ -82,3 +82,10 @@
 #scrollSelection .planStage:nth-child(2) .planCard{border-color:#aa8bda99}
 #scrollSelection .planStage:nth-child(3) .planCard{border-color:#ebbc6caa}
 #scrollSelection :is(#beginFight,#applySwap){font-weight:800;border-color:#ffeaad;box-shadow:var(--frame)}
+
+.pickPrompt{grid-column:1/-1;place-self:center;text-align:center;padding:1em}
+#scrollSelection .pickPrompt h2{font-size:clamp(18px,2.45vw,36px);text-shadow:0 2px 5px #06102a}
+.pickPrompt p{margin:.6em 0 0;color:var(--muted)}
+.pickProgress{display:flex;justify-content:center;gap:.85em;margin-bottom:1.25em}
+.pickProgress i{width:.75em;height:.75em;transform:rotate(45deg);background:var(--inset);border:1px solid var(--gold)}
+.pickProgress .filled{background:var(--action);box-shadow:0 0 9px #ffcd7199}

@@ -1,5 +1,5 @@
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner} from "./planner.js?v=art2";
+import {mountPlanner} from "./planner.js?v=pick1";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 

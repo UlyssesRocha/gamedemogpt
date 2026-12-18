@@ -35,7 +35,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
   const tabs = ["Available","Not available","All"];
   const stages = ["Early game","Mid game","Late game"];
-  let tab=2, incoming=null, outgoing=null, previous=new Set();
+  let tab=0, incoming=null, outgoing=null, previous=new Set();
   const fits = (p,list)=>p.roots.every(id=>list.includes(id));
   const buttons=SCROLL_ROOTS.map(id=>{
     const b=node("button","seal");
@@ -138,17 +138,25 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
         const ok=current.has(p.r.id);
         list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):ok&&!previous.has(p.r.id)?"New":"",ok));
       }
-      if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":chosen.length<3?"Choose three compatible scrolls":"No matching towers"));
+      if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":"No matching towers"));
       return col;
     });
-    $("planStages").replaceChildren(...groups);
+    if(tab===0 && !shown.length && !incoming && chosen.length<SCROLL_COUNT){
+      const prompt=node("section","pickPrompt");
+      const progress=node("div","pickProgress");
+      progress.setAttribute("aria-hidden","true");
+      for(let i=0;i<SCROLL_COUNT;i++) progress.append(node("i",i<chosen.length?"filled":""));
+      prompt.append(progress,node("h2","","Select "+SCROLL_COUNT+" scrolls for this match"),
+        node("p","","Tap scrolls on the left to see which towers you can build."));
+      $("planStages").replaceChildren(prompt);
+    }else $("planStages").replaceChildren(...groups);
     previous=current;
     const families=after.filter(p=>p.r.stage===1);
     const damage=p=>p.r.damage>0;
     const control=p=>["trap","curse","control"].includes(p.r.power)||skills(p.r).some(s=>["slow","stun","freeze"].includes(s));
     const counts=[damage,control,p=>p.r.power==="boost"].map(test=>families.filter(test).length);
     $("coverage").replaceChildren(...counts.map((count,i)=>node("span","",["Damage","Control","Support"][i]+" · "+count)));
-    $("planNote").textContent=preview.length<5?"Choose five scrolls":!after.some(p=>!p.tier&&damage(p))?"Low early damage":!after.some(p=>p.tier===2)?"No late towers":families.length+" families";
+    $("planNote").textContent=preview.length<SCROLL_COUNT?"Select "+(SCROLL_COUNT-preview.length)+" more":!after.some(p=>!p.tier&&damage(p))?"Low early damage":!after.some(p=>p.tier===2)?"No late towers":families.length+" families";
   }
   const clear=()=>{$("planDetail").hidden=true;};
   $("recipePathDialog").addEventListener("close",clear);

@@ -605,7 +605,7 @@ function renderUI(){
   $("keep").hidden=game.phase!=="choose"||game.selectedPlaced==null;$("keep").disabled=game.selectedPlaced==null;
   $("combine").hidden=!recipe&&!options.length;
   $("combine").disabled=!recipe&&!options.length;
-  $("combine").textContent=recipe?(recipe.refinement?"Refine now":"Bind 3 now"):select.length===2?"Choose third":"Bind ("+options.length+")";
+  $("combine").textContent=recipe?.refinement?"Refine now":"Bind";
   $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" distinct tower results");
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;

@@ -89,3 +89,55 @@
 .pickProgress{display:flex;justify-content:center;gap:.85em;margin-bottom:1.25em}
 .pickProgress i{width:.75em;height:.75em;transform:rotate(45deg);background:var(--inset);border:1px solid var(--gold)}
 .pickProgress .filled{background:var(--action);box-shadow:0 0 9px #ffcd7199}
+
+/* Compare base combat stats in the same position on every card. */
+#scrollSelection .planCard{
+ grid-template-columns:30% minmax(0,1fr);grid-template-rows:auto auto auto;
+ gap:.32em .48em;padding:.42em;min-height:0;
+ background:linear-gradient(125deg,#2c4371,#192a50 65%,#111f40);
+}
+#scrollSelection .planCard.rare{background:linear-gradient(120deg,#432d60,#192449 70%)}
+.planArt{background:radial-gradient(ellipse,#658bca63,transparent 72%)}
+#scrollSelection .planArt .tower-icon{display:block;width:100%;height:clamp(42px,13dvh,104px)}
+#scrollSelection .planInfo{gap:.15em;min-width:0;line-height:1.15}
+#scrollSelection .planInfo strong{font:bold 1em/1.1 Georgia;text-wrap:balance}
+.planInfo small,.planInfo em{font-size:max(10px,.8em)}
+.planStats{
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;
+ grid-column:1/-1;background:#08132bd9;border:1px solid #6887b644;border-radius:6px;
+ font-family:system-ui;font-variant-numeric:tabular-nums;color:#fff;
+}
+.planMetric{display:grid;align-content:center;justify-items:center;gap:.1em;min-width:0;padding:.25em .08em;text-align:center}
+.planMetric+.planMetric{border-left:1px solid #759bdc38}
+.metricLabel{font-size:max(9px,.72em);font-weight:500;line-height:1.15;color:#c6d7f6;overflow-wrap:anywhere}
+.metricNumber{display:flex;align-items:center;gap:.22em;font-size:max(11px,.95em);line-height:1.15}
+.metricNumber .stat-icon{width:1em;height:1em}
+.planFoot{grid-column:1/-1;display:flex;align-items:center;gap:.45em;flex-wrap:wrap;color:var(--muted)}
+#scrollSelection .planParts{display:flex;gap:.35em}
+#scrollSelection .planParts .tower-icon{width:1.65em;height:1.6em}
+#scrollSelection .planParts i{bottom:0;right:-1px;font-size:max(8px,.65em);padding:1px 2px;border-radius:3px}
+.planFoot :is(.flag,.pieceCost){font:600 max(9px,.75em)/1.2 system-ui}
+.planFoot .flag{margin-left:auto;color:var(--aqua)}
+.planCard[data-status="− Lose"] .flag{color:#ffac96}
+#recipePathDialog #planDetail{
+ display:grid;grid-template-columns:18% minmax(0,1fr);align-items:center;gap:10px;
+ padding:8px 0 10px;border-bottom:1px solid var(--line);font:clamp(12px,1.55vw,15px) system-ui;
+}
+.detailArt{background:radial-gradient(#5479b66b,transparent 73%)}
+#planDetail .detailArt .tower-icon{display:block;width:100%;height:clamp(78px,22dvh,130px)}
+.detailBody{min-width:0;display:grid;gap:6px}
+.detailRole{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.detailRole strong{color:var(--gold)}
+#planDetail .planPin{min-height:30px;padding:4px 9px;font:600 .9em system-ui;white-space:nowrap}
+#planDetail .metricLabel{font-size:.82em}
+#planDetail .metricNumber{font-size:1.12em}
+#planDetail .detailSummary{margin:0;color:#edf4ff;line-height:1.3}
+.detailCost{font-size:.9em;color:var(--muted)}
+#recipePathDialog:has(#planDetail:not([hidden])) #recipePathTitle{color:var(--ivory)}
+#recipePathDialog:has(#planDetail:not([hidden])) #recipePathIntro{display:none}
+@media(max-width:700px){
+ #scrollSelection .planCard{padding:4px;gap:3px}
+ #scrollSelection .planParts .tower-icon{width:1.45em;height:1.45em}
+ .metricNumber .stat-icon{width:.85em;height:.85em}
+ #planDetail .planStats{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(69px,1fr))}
+}

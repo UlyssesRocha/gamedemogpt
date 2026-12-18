@@ -1,5 +1,5 @@
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner} from "./planner.js?v=pick1";
+import {mountPlanner,showPlanDetail} from "./planner.js?v=stats1";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
@@ -804,7 +804,10 @@ function openRecipePath(id,preview=catalogueMode==="preview"){
  const recipes=preview?RECIPES:availableBindings(game).filter(r=>!r.refinement);
  const recipe=recipes.find(r=>r.id===id);if(!recipe)return;
  const roots=preview?chosenScrolls:game.scrollRoots;
- $("recipePathTitle").replaceChildren(towerLabel(id));
+ $("planDetail").hidden=true;
+ if(preview)showPlanDetail(id,{chosen:roots,pins:recipePins,icon:towerIcon,track:toggleRecipePin});
+ $("recipePathTitle").replaceChildren(preview?recipe.name:towerLabel(id));
+ $("recipePathDialog").scrollTop=0;
  $("recipePathRoots").replaceChildren(showRecipeRequirements(recipe,roots));
  const path=upgradePath(recipes,id),next=nextUpgrades(recipes,id),list=$("recipePathSteps"),out=$("recipePathNext");
  list.replaceChildren(...path.map(r=>pathStep(r,roots,preview)));

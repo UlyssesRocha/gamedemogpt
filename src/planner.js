@@ -1,3 +1,4 @@
+import { statIcon } from "./stat-icons.js?v=boost-hud1";
 import { towerProfile } from "./tower-inspector.js?v=boost-hud1";
 import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=undo1";
 
@@ -24,14 +25,84 @@ export const plans = RECIPES.map(r=>{
   return {r,roots,pieces,depth,exclusive,tier:score<=6?0:score<=19?1:2};
 }).sort((a,b)=>b.exclusive.length-a.exclusive.length || a.pieces-b.pieces || a.r.name.localeCompare(b.r.name));
 
+const node=(tag,cls,text)=>{
+  const el=document.createElement(tag);
+  el.className=cls;
+  if(text!=null)el.textContent=text;
+  return el;
+};
+
+export function plannerStats(r){
+  const profile=towerProfile(r);
+  const stats=profile.stats.map(stat=>({...stat}));
+  const interval=stats.findIndex(s=>s.label==="Interval");
+  if(interval>1)stats.splice(1,0,...stats.splice(interval,1));
+  if(r.power==="summoner"){
+    const count=Math.min(4,Math.max(1,r.stage||1));
+    const hit=(r.budgetDps??r.damage/r.interval)*.8/count*.7;
+    stats.splice(1,0,{label:"Per hit",value:String(+hit.toFixed(2)),icon:"attack"},
+      {label:"Interval",value:"0.7s",icon:"attackSpeed"});
+  }
+  if(r.power==="beam"){
+    const dmg=stats.find(s=>s.label==="Damage / tick");
+    if(dmg)dmg.label="Base / tick";
+  }
+  if(r.design==="tempest-engine"){
+    const dmg=stats.find(s=>s.label==="Damage");
+    if(dmg){dmg.label="Damage / tick";dmg.value=String(+(.7*r.damage).toFixed(2));}
+  }
+  if(r.power==="curse")stats.push({label:"Interval",value:+r.interval.toFixed(2)+"s",icon:"attackSpeed"});
+  if(r.power==="area"||r.power==="pulse"||r.power==="multi"){
+    const cap=r.power==="area"?Math.max(5,r.targetLimit??5):r.power==="pulse"?7:r.targetLimit??2;
+    stats.push({label:"Max targets",value:String(cap),icon:"attack"});
+  }
+  return stats;
+}
+function statRow(r,compact){
+  const row=node("span","planStats");
+  const short={"Damage / tick":"Dmg/tick","Base / tick":"Base/tick","Vulnerability":"Dmg taken","Damage boost":"Damage","Range boost":"Range","Attack rate":"Atk rate"};
+  for(const stat of plannerStats(r).slice(0,compact?3:undefined)){
+    const cell=node("span","planMetric");
+    const label=compact?short[stat.label]||stat.label:stat.label;
+    const caption=node("span","metricLabel",label);
+    const value=node("b","metricNumber",stat.value);
+    value.prepend(statIcon(stat.icon));
+    cell.append(caption,value);
+    cell.title=stat.explanation||stat.label;
+    row.append(cell);
+  }
+  return row;
+}
+
+export function showPlanDetail(id,{chosen,pins,icon,track}){
+  const plan=plans.find(p=>p.r.id===id);
+  if(!plan)return;
+  const {r,pieces,depth,roots}=plan, profile=towerProfile(r);
+  const detail=document.getElementById("planDetail");
+  const art=node("div","detailArt");
+  art.append(icon(id));
+  const body=node("div","detailBody");
+  const line=node("div","detailRole");
+  line.append(node("strong","",profile.power+" · "+profile.tags[2]));
+  const allowed=roots.every(root=>chosen.includes(root));
+  const pin=node("button","planPin");
+  pin.type="button";
+  function syncPin(){
+    pin.disabled=!allowed||(!pins.has(id)&&pins.size>=3);
+    pin.textContent=!allowed?"Missing scrolls":pins.has(id)?"Untrack":pin.disabled?"3 tracked":"Track recipe";
+    pin.setAttribute("aria-pressed",String(pins.has(id)));
+  }
+  pin.onclick=()=>{track(id);syncPin();};
+  syncPin();
+  line.append(pin);
+  body.append(line,statRow(r,false),node("p","detailSummary",profile.description),
+    node("span","detailCost",pieces+" base pieces · "+depth+" merge "+(depth===1?"level":"levels")));
+  detail.replaceChildren(art,body);
+  detail.hidden=false;
+}
+
 export function mountPlanner({chosen,pins,icon,path,track}) {
   const $ = id=>document.getElementById(id);
-  const node = (tag,cls,text)=>{
-    const el=document.createElement(tag);
-    el.className=cls;
-    if(text!=null) el.textContent=text;
-    return el;
-  };
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
   const tabs = ["Available","Not available","All"];
   const stages = ["Early game","Mid game","Late game"];
@@ -68,7 +139,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
 
     paint();
   };
-  function card(p,status,allowed) {
+  function card(p,status) {
     const {r,exclusive,pieces,depth}=p;
     const b=node("button","planCard"+(exclusive.length?" rare":""));
     b.dataset.status=status;
@@ -76,7 +147,9 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
     art.dataset.id=r.id;
     art.append(icon(r.id));
     const info=node("span","planInfo");
-    info.append(node("strong","",r.name),node("small","",r.powerLabel+" · "+pieces+" pcs"));
+    info.append(node("strong","",r.name),node("small","",r.powerLabel));
+    const effects=skills(r).map(k=>k==="corrosion"?"poison":k);
+    if(effects.length)info.append(node("em","",(exclusive.length?"★ ":"")+effects.join(" · ")));
     const parts=node("span","planParts");
     for(const id of r.ingredients) {
       const part=icon(id);
@@ -85,25 +158,13 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
       part.append(node("i","",elementInfo(id).grade||elementInfo(id).stage));
       parts.append(part);
     }
-    info.append(parts);
+    const footer=node("span","planFoot");
     const missing=p.roots.filter(id=>!chosen.includes(id));
-    const tag=(exclusive.length?"★ ":"")+skills(r).join(" · ");
-    if(tag) info.append(node("em","",tag));
-    const label=status || (missing.length?"Needs "+missing.map(name).join(", "):pins.has(r.id)?"Tracked":"");
-    if(label) info.append(node("small","flag",label));
-    b.append(art,info);
-    b.onclick=()=>{
-      path(r.id,true);
-      const details=$("planDetail");
-      details.hidden=false;
-      details.replaceChildren(node("span","",[towerProfile(r).description,tag,r.damage+" damage",r.range+" range",pieces+" base pieces",depth+" merge levels"].filter(Boolean).join(" · ")));
-      const pin=node("button","",pins.has(r.id)?"Untrack":"Track recipe");
-      pin.disabled=!allowed||(!pins.has(r.id)&&pins.size>=3);
-      if(!allowed) pin.textContent="Missing scrolls";
-      else if(pin.disabled) pin.textContent="3 tracked";
-      pin.onclick=()=>{track(r.id);pin.textContent=pins.has(r.id)?"Untrack":"Track recipe";paint();};
-      details.append(pin);
-    };
+    const label=status||(missing.length?"Needs "+missing.map(name).join(", "):pins.has(r.id)?"Tracked":"");
+    footer.append(parts,node("span","pieceCost",pieces+" pcs"));
+    if(label)footer.append(node("span","flag",label));
+    b.append(art,info,statRow(r,true),footer);
+    b.onclick=()=>path(r.id,true);
     return b;
   }
   function paint(){
@@ -136,7 +197,7 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
       col.append(node("h2","",title+" · "+rows.length),list);
       for(const p of rows){
         const ok=current.has(p.r.id);
-        list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):ok&&!previous.has(p.r.id)?"New":"",ok));
+        list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):ok&&!previous.has(p.r.id)?"New":""));
       }
       if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":"No matching towers"));
       return col;
@@ -158,7 +219,16 @@ export function mountPlanner({chosen,pins,icon,path,track}) {
     $("coverage").replaceChildren(...counts.map((count,i)=>node("span","",["Damage","Control","Support"][i]+" · "+count)));
     $("planNote").textContent=preview.length<SCROLL_COUNT?"Select "+(SCROLL_COUNT-preview.length)+" more":!after.some(p=>!p.tier&&damage(p))?"Low early damage":!after.some(p=>p.tier===2)?"No late towers":families.length+" families";
   }
-  const clear=()=>{$("planDetail").hidden=true;};
+  let lastPins=[...pins].join();
+  const clear=()=>{
+    $("planDetail").hidden=true;
+    if(lastPins===[...pins].join())return;
+    lastPins=[...pins].join();
+    const lists=() => [...$("planStages").querySelectorAll(".planList")];
+    const positions=lists().map(el=>el.scrollTop);
+    paint();
+    lists().forEach((el,i)=>el.scrollTop=positions[i]??0);
+  };
   $("recipePathDialog").addEventListener("close",clear);
   paint();
   return ()=>{

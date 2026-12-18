@@ -1088,3 +1088,23 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
  22.6%,23.4%,74.6%,75.4%,80.6%,81.4%{transform:translateY(0)}
 }
 @keyframes owlPulse{0%,100%{opacity:.08}48%{opacity:.95}}
+
+/* Brief glances, with still intervals between them. */
+.owl-gaze{animation:owlLook 14.8s ease-in-out infinite}
+@keyframes owlLook{
+ 0%,8%,32%,39%,68%,79%,100%{transform:translate(0,0)}
+ 11%,18%{transform:translate(-7px,1px)}
+ 20%,29%{transform:translate(-5px,6px)}
+ 42%,51%{transform:translate(6px,3px)}
+ 54%,65%{transform:translate(3px,-4px)}
+ 81%,93%{transform:translate(-3px,6px)}
+}
+.primary-feather{
+ transform-origin:var(--hinge);
+ animation:featherLift 5.6s ease-in-out var(--lag) infinite;
+}
+@keyframes featherLift{
+ 0%,12%,88%,100%{transform:none}
+ 45%{transform:translateX(var(--reach)) rotate(var(--lift))}
+ 70%{transform:none}
+}

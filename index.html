@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101938">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=owl1">
+  <link rel="stylesheet" href="./style.css?v=owl2">
   <link rel="stylesheet" href="./planner.css?v=sky1">
   <script type="importmap">
     {
@@ -27,6 +27,18 @@
       <!-- Coordinates in the original 1672 × 941 illustration. -->
       <svg width="1600" height="900" viewBox="0 0 1672 941" preserveAspectRatio="none">
         <defs>
+          <radialGradient id="irisGold" cx=".5" cy=".85" r=".85">
+            <stop stop-color="#fff979"/><stop offset=".42" stop-color="#ffbb00"/>
+            <stop offset=".78" stop-color="#e36b00"/><stop offset="1" stop-color="#842c07"/>
+          </radialGradient>
+          <linearGradient id="pupilBrown" x2="0" y2="1">
+            <stop stop-color="#240e09"/><stop offset="1" stop-color="#9f4305"/>
+          </linearGradient>
+          <g id="owlPupil">
+            <ellipse rx="15.6" ry="16.5" fill="url(#pupilBrown)"/>
+            <circle cx="6" cy="-6" r="3.6" fill="#ffffed"/>
+            <circle cx="-6" cy="7" r="1.6" fill="#ffa44e"/>
+          </g>
           <clipPath id="owlEyes">
             <path d="M146 147Q147 124 165 117Q190 129 207 149C201 185 142 183 146 147Z M245 159Q271 148 293 149C317 171 296 207 268 201Q241 195 245 159Z"/>
           </clipPath>
@@ -37,8 +49,64 @@
             <stop stop-color="#fffde2"/><stop offset=".28" stop-color="#ffdc76" stop-opacity=".8"/><stop offset="1" stop-color="#ffb533" stop-opacity="0"/>
           </radialGradient>
         </defs>
+        <g class="owl-feathers" transform="scale(2)">
+          <defs>
+            <linearGradient id="leftPaper" x1="1" y1=".6" x2="0" y2=".3">
+              <stop stop-color="#996555" stop-opacity="0"/><stop offset=".55" stop-color="#c28c6a"/><stop offset=".88" stop-color="#ffcf8b"/><stop offset="1" stop-color="#fffbd5"/>
+            </linearGradient>
+            <linearGradient id="rightPaper" x1="0" y1=".65" x2="1" y2=".4">
+              <stop stop-color="#c78764" stop-opacity="0"/><stop offset=".56" stop-color="#f6cda6"/><stop offset=".86" stop-color="#ffe5b4"/><stop offset="1" stop-color="#fffcec"/>
+            </linearGradient>
+          </defs>
+          <g class="primary-feather" style="--hinge:451px 178px;--lift:3.8deg;--reach:-7px;--lag:0.00s">
+            <polygon points="451,178 403,136 346,115 362,154 378,165 417,166" fill="url(#leftPaper)"/>
+            <polygon points="346,115 362,154 378,165 417,166" fill="#934f31" opacity=".15"/>
+            <polyline points="403,136 346,115 362,154" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:441px 183px;--lift:3.4499999999999997deg;--reach:-6px;--lag:0.12s">
+            <polygon points="441,183 375,164 343,166 377,193 386,197 417,187" fill="url(#leftPaper)"/>
+            <polygon points="343,166 377,193 386,197 417,187" fill="#934f31" opacity=".15"/>
+            <polyline points="375,164 343,166 377,193" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:441px 199px;--lift:3.0999999999999996deg;--reach:-5px;--lag:0.24s">
+            <polygon points="441,199 383,196 362,205 400,219 409,218 429,201" fill="url(#leftPaper)"/>
+            <polygon points="362,205 400,219 409,218 429,201" fill="#934f31" opacity=".15"/>
+            <polyline points="383,196 362,205 400,219" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:455px 213px;--lift:2.75deg;--reach:-4px;--lag:0.36s">
+            <polygon points="455,213 409,218 392,233 430,236 438,229 445,219" fill="url(#leftPaper)"/>
+            <polygon points="392,233 430,236 438,229 445,219" fill="#934f31" opacity=".15"/>
+            <polyline points="409,218 392,233 430,236" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:683px 130px;--lift:-3.8deg;--reach:7px;--lag:0.08s">
+            <polygon points="683,130 719,90 787,64 768,111 746,130 697,134" fill="url(#rightPaper)"/>
+            <polygon points="787,64 768,111 746,130 697,134" fill="#934f31" opacity=".15"/>
+            <polyline points="719,90 787,64 768,111" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:673px 152px;--lift:-3.4499999999999997deg;--reach:6px;--lag:0.20s">
+            <polygon points="673,152 742,130 778,133 737,166 730,168 693,157" fill="url(#rightPaper)"/>
+            <polygon points="778,133 737,166 730,168 693,157" fill="#934f31" opacity=".15"/>
+            <polyline points="742,130 778,133 737,166" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:667px 174px;--lift:-3.0999999999999996deg;--reach:5px;--lag:0.32s">
+            <polygon points="667,174 735,166 759,176 714,196 703,193 683,181" fill="url(#rightPaper)"/>
+            <polygon points="759,176 714,196 703,193 683,181" fill="#934f31" opacity=".15"/>
+            <polyline points="735,166 759,176 714,196" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+          <g class="primary-feather" style="--hinge:663px 185px;--lift:-2.75deg;--reach:4px;--lag:0.44s">
+            <polygon points="663,185 713,194 729,209 705,214 691,202 676,194" fill="url(#rightPaper)"/>
+            <polygon points="729,209 705,214 691,202 676,194" fill="#934f31" opacity=".15"/>
+            <polyline points="713,194 729,209 705,214" fill="none" stroke="#fff4c2" stroke-width="1.3" stroke-linejoin="round"/>
+          </g>
+        </g>
         <g transform="translate(900 125)">
           <g clip-path="url(#owlEyes)">
+            <circle cx="176" cy="145" r="30" fill="url(#irisGold)" stroke="#913c0c" stroke-width="2"/>
+            <circle cx="274" cy="171" r="29" fill="url(#irisGold)" stroke="#913c0c" stroke-width="2"/>
+            <g class="owl-gaze">
+              <use href="#owlPupil" x="180" y="144"/>
+              <use href="#owlPupil" x="271" y="168"/>
+            </g>
             <g class="owl-lids">
               <path fill="url(#ivoryLids)" d="M138 92H314V210L138 181Z"/>
               <path d="M143 149Q166 183 209 147M242 158Q265 198 305 171" fill="none" stroke="#602815" stroke-width="6"/>

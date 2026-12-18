@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101938">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=sky2">
+  <link rel="stylesheet" href="./style.css?v=owl1">
   <link rel="stylesheet" href="./planner.css?v=sky1">
   <script type="importmap">
     {
@@ -24,6 +24,36 @@
         <g id="paperWing"><path fill="#fff4ce" d="M-22 -8L20 0L-8 5L-14 15Z"/><path fill="#db944e" d="M-22 -8L20 0L-10 1L-14 15Z"/><path fill="#ffdfa0" d="M-10 1L20 0L-8 5Z"/></g>
         <path id="glint" d="M0 -12L2 -2L9 0L2 2L0 12L-2 2L-9 0L-2 -2Z" fill="#ffffd5"/>
       </defs>
+      <!-- Coordinates in the original 1672 × 941 illustration. -->
+      <svg width="1600" height="900" viewBox="0 0 1672 941" preserveAspectRatio="none">
+        <defs>
+          <clipPath id="owlEyes">
+            <path d="M146 147Q147 124 165 117Q190 129 207 149C201 185 142 183 146 147Z M245 159Q271 148 293 149C317 171 296 207 268 201Q241 195 245 159Z"/>
+          </clipPath>
+          <linearGradient id="ivoryLids" x2="0" y2="1">
+            <stop stop-color="#bd8364"/><stop offset=".65" stop-color="#ffefcf"/><stop offset="1" stop-color="#e7b78b"/>
+          </linearGradient>
+          <radialGradient id="owlLight">
+            <stop stop-color="#fffde2"/><stop offset=".28" stop-color="#ffdc76" stop-opacity=".8"/><stop offset="1" stop-color="#ffb533" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <g transform="translate(900 125)">
+          <g clip-path="url(#owlEyes)">
+            <g class="owl-lids">
+              <path fill="url(#ivoryLids)" d="M138 92H314V210L138 181Z"/>
+              <path d="M143 149Q166 183 209 147M242 158Q265 198 305 171" fill="none" stroke="#602815" stroke-width="6"/>
+            </g>
+          </g>
+          <g class="owl-heart">
+            <circle cx="242" cy="291" r="72" fill="url(#owlLight)"/>
+            <use href="#glint" transform="translate(242 291) scale(1.8)"/>
+          </g>
+          <g class="owl-crown">
+            <circle cx="244" cy="94" r="36" fill="url(#owlLight)"/>
+            <use href="#glint" x="244" y="94"/>
+          </g>
+        </g>
+      </svg>
       <g class="ink-trail">
         <path d="M490 591Q660 477 950 549T1430 438"/>
         <path d="M741 216Q921 66 1020 100T1270 75"/>
@@ -64,10 +94,10 @@
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5V17L15 23L12 36H8V42H40V36H36L33 23L39 17V5H31V11H27V5H21V11H17V5Z M15 23H33 M12 36H36 M24 28V32"/></svg>
         <span>Single Player<small>Endless waves</small></span>
       </button>
-      <a class="mode-option" href="./race.html">
+      <button class="mode-option race-locked" type="button" disabled>
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 5L15 7L36 31L31 36L7 15Z M27 39L39 27 M34 34L42 42 M41 5L33 7L26 15L33 22L41 15Z M15 26L10 31L17 38L22 33 M9 27L21 39 M14 34L6 42"/></svg>
-        <span>Multiplayer<small>Atlas Race · Server required</small></span>
-      </a>
+        <span>Multiplayer<small>Unavailable for now</small></span>
+      </button>
     </div>
   </section>
   <script>document.getElementById("soloMode").addEventListener("click",()=>{document.getElementById("modeStart").hidden=true;});</script>

@@ -575,12 +575,15 @@ export function normalWaveStats(wave) {
   const count=Math.min(16,7+wave);
   const oldCount=Math.min(35,5+Math.floor((wave-1)*.65));
   const baseHp=16+5*(wave-1)+Math.floor(.8*(wave-1)**2);
+  // Every grade I tower can one-shot the first Blots. Fade the help
+  // through the first two bosses and restore full difficulty at wave 15.
+  const ease=Math.max(0, (15-wave)/14);
   // Once the old curve would exceed the new cap, retain its total HP budget.
   return {
     count,
-    hp: Math.round(baseHp*Math.max(1,oldCount/count)),
-    speed: 5+Math.min((wave-1)*.1,1.8),
-    spawnInterval: Math.max(.42,.60-(wave-1)*.012),
+    hp: Math.round(baseHp*Math.max(1,oldCount/count)*(1-.625*ease)),
+    speed: 5+Math.min((wave-1)*.1,1.8)-ease,
+    spawnInterval: Math.max(.42,.60-(wave-1)*.012)+.32*ease,
   };
 }
 export const isBossWave=wave=>Number.isInteger(wave)&&wave>0&&wave%5===0;

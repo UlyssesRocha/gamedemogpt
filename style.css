@@ -1014,3 +1014,15 @@ button.bind-piece:focus-visible,#moveBinding:focus-visible{outline:2px solid #45
     border-color:var(--aqua);filter:brightness(1.12);
   }
 }
+
+#modeStart #guidedMode{border-color:var(--aqua);background:var(--selected)}
+#coach{display:flex;align-items:center;gap:5px;max-width:min(48vw,460px);padding:4px 5px 4px 10px;background:var(--glass);border:1px solid var(--border);border-radius:9px;box-shadow:var(--frame);font:500 clamp(11px,1.55vw,14px)/1.25 system-ui;pointer-events:auto}
+#coach button{min-height:34px;flex:none;padding:4px 7px;font-weight:700}
+#suggest{color:var(--ink);background:var(--action);max-width:78px}
+#skipGuide{font-size:18px;min-width:32px;border:0;background:transparent}
+@media(max-height:390px){
+ #modeStart .mode-panel{padding:8px 14px}
+ #modeStart .mode-option{padding:6px 10px;font-size:16px}
+ #modeStart .mode-option small{margin-top:2px;font-size:11px}
+ #modeStart h1,#modeStart .mode-note{margin-top:2px}
+}

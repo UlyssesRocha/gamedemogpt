@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#051f24">
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
-  <link rel="stylesheet" href="./style.css?v=atlas2">
+  <link rel="stylesheet" href="./style.css?v=guide1">
   <link rel="stylesheet" href="./planner.css?v=atlas2">
   <script type="importmap">
     {
@@ -23,7 +23,8 @@
       <p class="mode-crest" aria-hidden="true">✦</p>
       <h1 id="modeTitle">MAZEQUILL</h1>
       <p class="mode-subtitle">THE LIVING ATLAS</p>
-      <button id="soloMode" class="mode-option" type="button">Single Player<small>Defend your Ancient Scrolls · endless chapters</small></button>
+      <button id="guidedMode" class="mode-option" type="button" disabled>Guided solo<small>Start with five scrolls picked for you. Place five towers, keep one and turn the rest into walls.</small></button>
+      <button id="soloMode" class="mode-option" type="button">Single Player<small>Choose your own five scrolls · endless waves</small></button>
       <a class="mode-option" href="./race.html">Multiplayer<small>Atlas Race · four players · last Atlas standing</small></a>
       <p class="mode-note">Multiplayer preview requires a running game server.</p>
     </div>
@@ -53,6 +54,11 @@
         </div>
         <div id="bindLegend" class="binding-legend" hidden><span>Match letters / colours</span><span class="multi-key">✳ Multiple combinations</span></div>
       </div>
+      <aside id="coach" hidden>
+        <span id="coachText" role="status"></span>
+        <button id="suggest" type="button">Suggest tile</button>
+        <button id="skipGuide" aria-label="Dismiss guide" type="button">×</button>
+      </aside>
       <div class="hud-right">
         <section id="damageRanking" class="damage-ranking" aria-label="Tower damage ranking" hidden>
           <button id="damageToggle" class="damage-toggle" type="button" aria-expanded="false" aria-controls="damageBody" title="Show tower damage ranking"><span aria-hidden="true">▥</span><strong>Damage</strong><span id="damageTotal">0</span><span class="damage-chevron" aria-hidden="true">⌄</span></button>
@@ -174,6 +180,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=art2"></script>
+  <script type="module" src="./src/app.js?v=guide1"></script>
 </body>
 </html>

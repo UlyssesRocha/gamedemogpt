@@ -1,8 +1,9 @@
+import {starter,suggestTile,suggestKeeper} from "./guide.js";
 import {mountPlanner} from "./planner.js?v=art2";
 import { groupBindingOptions } from "./binding-selector.js?v=bind-sheet1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=undo1";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=guide1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=sealwall1";
@@ -553,6 +554,36 @@ function updateHud(){
   if(game.phase==="combat")renderInspector();
 }
 // Keep the live health indicator in a stable position throughout the run.
+let guided=false;
+function showGuide(){
+  const visible=guided && game.wave<=3 && ["place","choose","combat"].includes(game.phase);
+  $("coach").hidden=!visible;
+  if(!visible)return;
+  const choosing=game.phase==="choose", fighting=game.phase==="combat";
+  const pick=choosing?suggestKeeper(game):null;
+  $("suggest").hidden=fighting || (choosing?!pick||game.selectedPlaced===pick.id&&game.selectedTowers.length===1:pending&&!pending.error);
+  $("suggest").textContent=choosing?"Suggest keeper":"Suggest tile";
+  let tip;
+  if(fighting)tip=["Towers fire automatically. Each escape costs health.","Walls steer enemies. Leave a path through every seal.","Try combining three matching pieces next round."][game.wave-1];
+  else if(choosing){
+    if(!$("combine").hidden && game.selectedTowers.length===3)tip="Bind these three or clear your selection to keep one.";
+    else if(game.selectedPlaced==null)tip="Tap one new attacker near the path. The rest become walls.";
+    else tip=(pick?.id===game.selectedPlaced?"Good path coverage. ":"")+"Keep & start saves this tower. The rest become walls.";
+  }else if(pending)tip=pending.error?"Try another tile. Keep the route open.":"Tap again or press Place to reveal a random tower.";
+  else if(!game.used.length)tip=["Stop enemies reaching the exit. Tap an empty tile near the path.","Place five more. Your previous defender stays.","Build near bends so towers can fire for longer."][game.wave-1];
+  else tip=game.used.length+"/5 placed · "+(game.wave>1&&!$("combine").hidden?"Bind combines three pieces. You can also keep placing.":"Tap another empty tile near a bend or crossing.");
+  $("coachText").textContent=tip;
+}
+$("skipGuide").onclick=()=>{guided=false;showGuide();};
+$("suggest").onclick=()=>{
+  if(game.phase==="place"){
+    const tile=suggestTile(game);
+    if(tile)preview(tile.x,tile.z);
+  }else if(game.phase==="choose"){
+    const pick=suggestKeeper(game);
+    if(pick){clearSelection();handleTile(pick.x,pick.z);}
+  }
+};
 function renderUI(){
   $("app").dataset.phase=game.phase;
   $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=elementBadge(root);el.title="Seal "+(i+1);return el;}));
@@ -577,6 +608,7 @@ function renderUI(){
   $("combine").setAttribute("aria-label",recipe?"Bind now to create "+recipe.name:"Bind selected element: choose from "+options.length+" distinct tower results");
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
+  showGuide();
   $("retry").hidden=game.phase!=="gameover";
   if(game.phase!=="combat")renderInspector();updateHud();renderWavePreview();renderRecipeHud();
 }
@@ -996,6 +1028,7 @@ $("combine").onclick=()=>{
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
+  guided=false;
   clearBindingMove();collapseCameraControls();
   setWavePreviewExpanded(false);
   upcomingInspection=null;closeStatInfo();combatTower=null;
@@ -1004,6 +1037,7 @@ function restart(){
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();
   openScrollSelection();
+  $("modeStart").hidden=false;
 }
 $("restart").onclick=()=>{if(window.confirm("Start a new game? Your current maze will be lost."))restart();};
 $("retry").onclick=restart;
@@ -1115,7 +1149,7 @@ document.addEventListener("keydown",e=>{
     case "r":focusBoard();break;
     case "p":$("path").click();break;
     case "enter":
-      if(cameraFocus===document.activeElement||cameraRotations.contains(document.activeElement))break;
+      if($("coach").contains(document.activeElement)||cameraFocus===document.activeElement||cameraRotations.contains(document.activeElement))break;
       if(game.phase==="place"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();
       else if(game.phase==="place")confirmPlacement();
       else if(game.phase==="ready"&&!$("combine").hidden&&!$("combine").disabled)$("combine").click();
@@ -1134,7 +1168,7 @@ function openScrollSelection(){
  disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,path:openRecipePath,track:toggleRecipePin});
  $("scrollChoices").querySelector("button").focus({preventScroll:true});
 }
-$("beginFight").onclick=()=>{
+function beginMatch(){
  if(game.phase!=="select"||!validScrolls(chosenScrolls)||!landscape())return;
  game=createGame(Math.random,chosenScrolls);game.phase="attune";shownPhase=game.phase;shownWave=game.wave;
  disposePlanner?.();
@@ -1145,5 +1179,15 @@ $("beginFight").onclick=()=>{
   $("scrollRitual").hidden=true;renderUI();scene.update(game);
  });
 };
+$("beginFight").onclick=beginMatch;
 renderUI();
 openScrollSelection();
+
+$("guidedMode").disabled=false;
+$("guidedMode").onclick=()=>{
+  if(!landscape()){ $("guidedMode").querySelector("small").textContent="Rotate to landscape, then tap Guided solo.";return; }
+  guided=true;
+  chosenScrolls=[...starter];
+  $("modeStart").hidden=true;
+  beginMatch();
+};

@@ -16,8 +16,27 @@
       }
     }
   </script>
+  <style>
+    #buildVersion {
+      position:fixed; z-index:10001; pointer-events:none; user-select:none;
+      left:max(7px,env(safe-area-inset-left)); bottom:calc(env(safe-area-inset-bottom) + 1px);
+      color:#f0d69e; background:#09132ac9; border-radius:3px; padding:0 4px;
+      font:500 10px/12px ui-monospace,monospace;
+    }
+    #app { --bottom:calc(15px + env(safe-area-inset-bottom)); }
+  </style>
 </head>
 <body>
+  <small id="buildVersion"></small>
+  <script>
+    // Use the loaded page's release time, so a cached game keeps its own version.
+    const buildTime = new Date(document.lastModified);
+    if (Number.isFinite(buildTime.getTime())) {
+      const utc = buildTime.toISOString();
+      const version = utc.slice(2,10).replaceAll("-", "") + "." + utc.slice(11,16).replace(":", "");
+      document.getElementById("buildVersion").textContent = "v" + version;
+    }
+  </script>
   <section id="modeStart" aria-labelledby="modeTitle">
     <svg class="lobby-sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>

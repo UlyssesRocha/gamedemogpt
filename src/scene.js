@@ -135,6 +135,15 @@ export class AtlasScene {
     const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;
     atlas.root.add(makeDeskContactShadow(SIZE));this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
+    this.goldTrail=group();this.goldTrail.visible=false;this.scene.add(this.goldTrail);
+    const stroke=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+    // A 2.4-tile stroke overlaps at most four route edges.
+    for(let i=0;i<4;i++){
+      const piece=new THREE.Mesh(stroke,new THREE.MeshBasicMaterial({
+        color:0xffcf67,transparent:true,depthWrite:false,toneMapped:false
+      }));
+      piece.renderOrder=3;this.goldTrail.add(piece);
+    }
     this.sealRoute=null;this.sealIndices=[];this.sealWave=null;
     this.scrollRitual=null;this.scrollObjects=group();this.scene.add(this.scrollObjects);
     STOPS.forEach((p,i)=>{
@@ -612,10 +621,42 @@ export class AtlasScene {
       disposeChildren(this.scrollObjects);this.scrollRitual=null;this.controls.enabled=true;ritual.done();
     }
   }
+  animateGoldTrail(target,t,reduced){
+    const trail=this.goldTrail;
+    trail.visible=false;
+    if(target!==this.goldTarget){
+      this.goldTarget=target;
+      this.goldStart=t;
+    }
+    if(target<1||reduced||!this.showPath)return;
+    const start=this.sealIndices[target-1],end=this.sealIndices[target];
+    if(start<0||end<=start)return;
+
+    // A single tapered brushstroke, measured along the ordered route even at crossings.
+    const length=end-start,tail=Math.min(2.4,length*.6);
+    const duration=Math.min(1450,400+length*55);
+    const head=start+(t-this.goldStart)*length/duration;
+    if(head-tail>=end)return;
+    trail.visible=true;
+    const route=this.sealRoute;
+    trail.children.forEach((piece,j)=>{
+      const i=Math.floor(head)-j;
+      const lo=Math.max(head-tail,i),hi=Math.min(head,i+1);
+      piece.visible=i>=start&&i<end&&hi>lo;
+      if(!piece.visible)return;
+      const a=route[i],b=route[i+1],u=(lo+hi)/2-i;
+      const dx=b.x-a.x,dz=b.z-a.z;
+      const strength=1-(head-(lo+hi)/2)/tail;
+      piece.position.set(a.x+dx*u-8,.087,a.z+dz*u-8);
+      piece.rotation.y=-Math.atan2(dz,dx);
+      piece.scale.set((hi-lo)*Math.hypot(dx,dz),1,.045+.065*strength);
+      piece.material.opacity=.78*strength;
+    });
+  }
   animateSeals(t,reduced){
     const game=this.game;if(!game)return;
     if(this.sealWave!==game.wave){
-      this.sealWave=game.wave;
+      this.sealWave=game.wave;this.goldTarget=-1;
       for(const seal of this.markers.children)resetChapterSeal(seal);
     }
     if(this.sealRoute!==game.route){
@@ -623,6 +664,7 @@ export class AtlasScene {
 
     }
     const states=checkpointStates(game,this.sealIndices);
+    this.animateGoldTrail(states.indexOf("focus"),t,reduced);
     this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced,game.wave===1&&(!this.embedded||i!==0)));
   }
   tick(t) {

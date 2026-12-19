@@ -1,3 +1,4 @@
+import {evolutionPortrait} from "./evolution-art.js";
 import {crownTower,animateCrown} from "./signature-art.js?v=seal1";
 import {atlasKeys} from "./tower-atlas.js";
 import { poseInk, inkModels } from "./ink-models.js?v=inkskills1";
@@ -30,6 +31,15 @@ const sphere = (r,col) => new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new TH
 const group = () => new THREE.Group();
 // A small camera-facing crafting rune, rendered above an eligible defender.
 let bindAtlas;
+const badgeOverlays=new Map();
+function badgeOverlay(portrait){
+  if(!badgeOverlays.has(portrait.url)){
+    const image=new Image();
+    image.src=portrait.url;
+    badgeOverlays.set(portrait.url,image);
+  }
+  return badgeOverlays.get(portrait.url);
+}
 function bindRuneTexture({result,upgrade,second,more,kept}) {
   if(kept){
     const canvas=document.createElement("canvas");
@@ -72,7 +82,13 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
       const w=bindAtlas.naturalWidth/8,h=bindAtlas.naturalHeight/8;
       ctx.save();ctx.beginPath();ctx.arc(80,80,54,0,Math.PI*2);ctx.clip();
       ctx.globalCompositeOperation="screen";
-      ctx.drawImage(bindAtlas,slot%8*w,Math.floor(slot/8)*h,w,h,26,26,108,108);
+      const portrait=evolutionPortrait(info);
+      const size=108*(portrait?.scale??1);
+      ctx.drawImage(bindAtlas,slot%8*w,Math.floor(slot/8)*h,w,h,80-size/2,80-size/2,size,size);
+      if(portrait){
+        const overlay=badgeOverlay(portrait);
+        if(overlay.naturalWidth)ctx.drawImage(overlay,26,26,108,108);
+      }
       ctx.restore();
     }else{
       ctx.fillStyle=ring;ctx.font="bold 54px Georgia";ctx.textAlign="center";
@@ -91,6 +107,16 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
       ctx.fillStyle="#fff7dc";ctx.fillRect(112,116,24,6);ctx.fillRect(121,107,6,24);
     }
     texture.needsUpdate=true;
+  }
+  for(const id of [result,second]){
+    if(!id)continue;
+    const portrait=evolutionPortrait(elementInfo(id));
+    if(!portrait)continue;
+    const overlay=badgeOverlay(portrait);
+    if(!overlay.complete){
+      overlay.addEventListener("load",paint,{once:true});
+      texture.addEventListener("dispose",()=>overlay.removeEventListener("load",paint));
+    }
   }
   if(!upgrade&&!bindAtlas){
     bindAtlas=new Image();
@@ -730,4 +756,3 @@ export class AtlasScene {
     requestAnimationFrame(time=>this.tick(time));}
   }
 }
-

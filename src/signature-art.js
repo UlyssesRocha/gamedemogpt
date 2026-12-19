@@ -88,6 +88,8 @@ export function animateCrown(root,now,reduced,state){
  const t=reduced?0:now*.001;
  const enter=reduced?1:Math.min(1,Math.max(0,(now-(root.userData.boundAt??-Infinity))/850));
  const ease=1-(1-enter)**3;
+ const elapsed=state?.sig?.period-(state?.skillWait??0);
+ const cast=!reduced&&elapsed>=0&&elapsed<.7?Math.sin(Math.PI*elapsed/.7):0;
  const shot=reduced?0:Math.exp(-Math.max(0,now-(root.userData.firedAt??-Infinity))/230);
  const charge=reduced?0:Math.max(0,1-(state?.cooldown??1)/(state?.interval||1));
  const lift=reduced?0:.035*Math.sin(2.1*t+phase);
@@ -100,13 +102,13 @@ export function animateCrown(root,now,reduced,state){
  }
  if(form==="fan")crown.rotation.x=.19*beat;
 
- crown.position.y=.19+(height-.19)*ease+lift+.075*shot;
+ crown.position.y=.19+(height-.19)*ease+lift+.075*shot+.14*cast;
  crown.scale.setScalar((.18+.82*ease)*(1+.09*shot));
  if(form==="lotus"||form==="tide")crown.scale.y*=1+.25*beat+.4*shot;
- crown.material.emissiveIntensity=.24+shot*.9+.12*charge;
+ crown.material.emissiveIntensity=.24+shot*.9+.12*charge+cast*1.45;
  orbit.rotation.set(tilt*Math.sin(t+phase),phase-t*rate*1.6,tilt*Math.cos(t+phase));
  orbit.position.y=crown.position.y+.045;
- orbit.scale.setScalar(ease*(1+.08*shot));
+ orbit.scale.setScalar(ease*(1+.08*shot+.34*cast));
  seal.scale.setScalar(1+.42*Math.sin(Math.PI*enter));
  seal.material.color.setRGB(1,.65+.28*shot,.25+.55*(1-enter));
 }

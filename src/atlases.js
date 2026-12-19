@@ -139,7 +139,7 @@ export function atlasFor(roots,plans){
    if(featured.length===3)break;
    if(!featured.some(p=>p.r.design===plan.r.design))featured.push(plan);
  }
- return {...entry,signature,featured,counts:[0,1,2].map(i=>pool.filter(p=>p.tier===i).length),
+ return {...entry,signature,featured,counts:[1,2,3,4].map(i=>pool.filter(p=>p.r.stage===i).length),
   style:signature.r.powerLabel+" · "+role,strategy:entry.key==="VCWSF"?"Poison groups with Spore Rocket, then aim the burning vortex down a long lane.":tactics[signature.r.power],
   strength:synergy[signature.r.power+"/"+role]??benefits[role],weakness,direct,air,group};
 }

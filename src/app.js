@@ -55,6 +55,12 @@ function clearSelection(){
   game.selectedPlaced=null;game.selectedTowers=[];
   recipeFocus=null;recipeDestination=null;recipeSelectedOnly=false;recipeSelectedId=null;recipeOpen=false;game.recipeHighlightIds=[];
 }
+function demolitionTarget(){
+  const tile=pending||game.inspectedTile;
+  if(!tile||!canDemolish(game,tile.x,tile.z))return null;
+  if(pending&&!canBuildOnWall(game,tile.x,tile.z))return null;
+  return tile;
+}
 function preview(x,z){
   clearSelection();
   const error=placementError(x,z);
@@ -658,7 +664,9 @@ function renderUI(){
   const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
   const tile=game.inspectedTile;
   const options=select.length&&!recipe?bindingGroups(select[0],select.map(t=>t.id)):[];
-  $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
+  const removable=demolitionTarget();
+  $("destroy").hidden=!removable;
+  $("destroy").textContent=removable&&game.walls.has(keyOf(removable.x,removable.z))?"Delete wall":"Destroy";
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
   const moveTower=select.length===1?select[0]:null;
   $("undoBinding").hidden=!moveTower||!canUndoBinding(game,moveTower.id);
@@ -984,7 +992,7 @@ $("recipeDockToggle").onclick=toggleRecipeHud;
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};
 $("destroy").onclick=()=>{
-  const tile=game.inspectedTile;if(!tile||!canDemolish(game,tile.x,tile.z))return;
+  const tile=demolitionTarget();if(!tile)return;
   const tower=game.towers.find(t=>at(t,tile.x,tile.z));
   const name=tower?.name||"paper barrier";
   if(!window.confirm("Destroy "+name+" permanently? This frees the tile but gives no refund."))return;

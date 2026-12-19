@@ -1,15 +1,16 @@
+import {commandHud} from "./command-hud.js";
 import {evolutionPortrait} from "./evolution-art.js";
 import {atlasKeys} from "./tower-atlas.js";
-import {atlasFor,crestSVG} from "./atlases.js?v=seal1";
+import {atlasFor,crestSVG} from "./atlases.js?v=commands1";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=curves1";
+import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=commands1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
-import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=seal1";
+import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=commands1";
 
-import { atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=turbo8";
+import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=commands1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
-import { AtlasScene } from "./scene.js?v=seal1";
+import { AtlasScene } from "./scene.js?v=commands1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -48,6 +49,7 @@ function placementError(x,z){
 function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearBindingMove(){bindingMoveId=null;game.bindingMoveSites=[];}
 function clearSelection(){
+  orders.reset();
   clearBindingMove();
   closeStatInfo();combatTower=null;upcomingInspection=null;cardTowerId=null;cardUpgradeId=null;cardExpanded=false;targetingTower=null;clearPreview();game.inspectedTile=null;game.inspectedMob=null;
   game.selectedPlaced=null;game.selectedTowers=[];
@@ -93,7 +95,7 @@ function hideTowerCard(){
 function portraitFrame(t,profile){
  const frame=makeNode("div","codex-tower-portrait");
  const fallback=towerIcon(t.type??t.id);frame.append(fallback);
- const rank=makeNode("span","codex-tower-rank",t.sig?"✦":t.stage?["","I","II","III","IV"][t.stage]:(["","I","II","III","IV","V","VI"][t.grade??1]));
+ const rank=makeNode("span","codex-tower-rank",t.sig?"✦":t.stage?["","I","II","III","IV","V"][t.stage]:(["","I","II","III","IV","V","VI"][t.grade??1]));
  frame.append(rank);frame.title=profile.rank;
  return frame;
 }
@@ -143,7 +145,7 @@ function renderTowerCard(t,tag,hint){
  const pool=selected?.pool??trackerPool();
  const entries=rankRecipes(recipeEntries(availableBindings(game).filter(r=>recipeAccepts(r,type)),pool,selected?.tower.id),recipePins,type);
  const heading=makeNode("div","codex-evolution-head");
- heading.append(makeNode("b","","Upgrades"),makeNode("span","",entries.length?entries.length+" paths":t.sig||t.stage===4||t.grade===6?"Final form":"No paths in this loadout"));
+ heading.append(makeNode("b","","Upgrades"),makeNode("span","",entries.length?entries.length+" paths":t.sig||t.stage===5||t.grade===6?"Final form":"No paths in this loadout"));
  const strip=makeNode("div","codex-evolution-strip");strip.setAttribute("aria-label","Available tower upgrade paths");
  const detail=makeNode("div","codex-evolution-detail");detail.hidden=true;
  function expand(entry,chip){
@@ -313,7 +315,7 @@ function towerCard(type,cls="guide-ingredient",caption=""){
   if(caption)el.append(makeNode("small","",caption));return el;
 }
 function equation(a,b,result,caption="",ingredients=[a,b]){const row=makeNode("div","guide-chain visual-equation"+(ingredients.length===3?" triple":""));ingredients.forEach((type,i)=>{if(i)row.append(makeNode("span","guide-operator","+"));row.append(towerCard(type));});row.append(makeNode("span","guide-operator","→"),towerCard(result,"guide-result",caption));return row;}
-const recipeCaption=r=>r.sig?"✦ Signature · "+r.powerLabel:r.refinement?"Grade upgrade":(r.stage===4?"Legendary":["","Construct","Advanced","Ascended"][r.stage])+(r.powerLabel?" · "+r.powerLabel:"");
+const recipeCaption=r=>r.sig?"✦ Signature · "+r.powerLabel:r.refinement?"Grade upgrade":(r.stage===5?"Ultimate":r.stage===4?"Legendary":["","Construct","Advanced","Ascended"][r.stage])+(r.powerLabel?" · "+r.powerLabel:"");
 function ingredientCard(item,focus){
  const card=makeNode("div","guide-ingredient "+item.status+(focus===item.type?" focused":""));
  card.append(towerIcon(item.type),towerName(item.type),makeNode("small","ingredient-status",item.placed?"✓ New piece":item.owned?"✓ Retained":"Missing"));
@@ -642,6 +644,7 @@ $("suggest").onclick=()=>{
   }
 };
 function renderUI(){
+  orders.refresh();
   $("app").dataset.phase=game.phase;
   if(game.wave>1 || game.phase==="combat" || game.phase==="gameover"){
     const badge=$("runAtlas");
@@ -677,6 +680,7 @@ function renderUI(){
   if(game.phase!=="combat")renderInspector();updateHud();renderWavePreview();renderRecipeHud();
 }
 function handleTile(x,z,mobId=null){
+  if(orders.tap(x,z,mobId))return;
   if(bindingMoveId!==null){
     if(!landscape())return;
     const error=moveBindingResult(game,bindingMoveId,x,z);
@@ -725,13 +729,14 @@ function updateMinimap(){
   if($("minimap").hidden)return;
   minimap.draw(game,scene.previewRoute,scene.placementPreview);
 }
+const orders=commandHud(()=>game,issueCommand,towerIcon,toast);
 const scene=new AtlasScene($("world"),handleTile,dt=>{
-  if(game.phase==="combat"&&landscape()&&!document.hidden)stepCombat(game,dt);
+  if(game.phase==="combat"&&landscape()&&!document.hidden)stepCombat(game,dt*orders.pace());
   if(game.phase!==shownPhase||game.wave!==shownWave){
     shownPhase=game.phase;shownWave=game.wave;clearSelection();renderUI();
   }
   scene.update(game);
-  hudClock+=dt;if(hudClock>.15){hudClock=0;updateHud();}
+  hudClock+=dt;if(hudClock>.15){hudClock=0;updateHud();orders.refresh();}
   minimapClock+=dt;if(minimapClock>=.08&&!$("minimap").hidden){minimapClock=0;updateMinimap();}
 });
 scene.attach(game);updateMinimap();
@@ -848,7 +853,7 @@ function elementBadge(root){
  const el=makeNode("span","element-badge"),glyph=towerIcon(root);
  el.append(glyph,makeNode("span","",elementInfo(root).name.replace(/ I$/,"")));return el;
 }
-function recipeStageLabel(stage){return ["","Construct","Advanced","Ascended","Legendary"][stage]??"Crafted";}
+function recipeStageLabel(stage){return ["","Construct","Advanced","Ascended","Legendary","Ultimate"][stage]??"Crafted";}
 function catalystLabel(recipe){
  return elementInfo(recipe.ingredients[2]).name+" or "+elementInfo(recipe.alternate).name;
 }
@@ -954,7 +959,7 @@ function renderAtlas(){
  else if(mode==="compatible")entries=entries.filter(e=>recipeRoots(e.recipe.id).every(r=>roots.includes(r)));
  else if(mode==="upgrades")entries=entries.filter(e=>e.recipe.stage>1);
  list.replaceChildren();
- for(const stage of [1,2,3,4]){
+ for(const stage of [1,2,3,4,5]){
   const group=entries.filter(e=>e.recipe.stage===stage);if(!group.length)continue;
   const heading=makeNode("h3","recipe-stage-heading",recipeStageLabel(stage)+" · "+group.length);list.append(heading);
   for(const entry of rankRecipes(group,recipePins,preview?null:trackerContext()))list.append(catalogueCard(entry,preview,roots));
@@ -1282,7 +1287,7 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasNumber").textContent=(swap?"SWAP PREVIEW · ":"ATLAS ")+String(atlas.index+1).padStart(2,"0")+" / 56";
  $("atlasName").textContent=atlas.name;
  $("atlasRoots").replaceChildren(...roots.map(elementBadge));
- $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Bind I","Bind II","Bind III","Bind IV"][i]+" · "+n)));
+ $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Bind I","Bind II","Bind III","Bind IV","Bind V"][i]+" · "+n)));
  for(const key of ["style","strategy","strength","weakness"])$("atlas"+key[0].toUpperCase()+key.slice(1)).textContent=atlas[key];
  const curve=atlasCurve(roots);
  $("atlasStyle").textContent=curve.label+" · "+atlas.style;
@@ -1290,7 +1295,7 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasTowers").replaceChildren(...atlas.featured.map(({r},i)=>{
    const card=makeNode("button","atlasTower");
    card.type="button";
-   const rarity=r.sig?"Bind "+["","I","II","III","IV"][r.stage]:r.rarity+" tower";
+   const rarity=r.sig?"Bind "+["","I","II","III","IV","V"][r.stage]:r.rarity+" tower";
    const detail=makeNode("span","atlasLabel");
    detail.append(makeNode("small","",(i===0?"Signature · ":"")+rarity),
      makeNode("b","",r.name),makeNode("small","",r.sig?r.sig.text:r.powerLabel));

@@ -19,12 +19,14 @@ for (const r of RECIPES) for (const skill of skills(r)) {
   if (!owners.has(skill)) owners.set(skill,new Set());
   owners.get(skill).add(r.design);
 }
+const rarityRank = {Exclusive:4,"Super rare":3,Rare:2,Uncommon:1,Common:0};
+const rarityIcon = {Exclusive:"♛","Super rare":"✦",Rare:"◆"};
 export const plans = RECIPES.map(r=>{
   const {pieces,depth} = cost(r.id), roots = recipeRoots(r.id);
   const score = pieces + depth + roots.length - 3;
   const exclusive = skills(r).filter(s=>owners.get(s).size===1);
   return {r,roots,pieces,depth,exclusive,tier:r.sig?["early","mid","late"].indexOf(r.entry):score<=6?0:score<=19?1:2};
-}).sort((a,b)=>Number(!!b.r.sig)-Number(!!a.r.sig)||b.exclusive.length-a.exclusive.length || a.pieces-b.pieces || a.r.name.localeCompare(b.r.name));
+}).sort((a,b)=>rarityRank[b.r.rarity]-rarityRank[a.r.rarity] || a.r.name.localeCompare(b.r.name));
 
 const node=(tag,cls,text)=>{
   const el=document.createElement(tag);
@@ -160,15 +162,21 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     paint();
   };
   function card(p,status) {
-    const {r,exclusive,pieces,depth}=p;
-    const b=node("button","planCard"+(exclusive.length?" rare":""));
+    const {r,pieces}=p;
+    const b=node("button","planCard"+(r.rarity==="Super rare"?" rare":""));
     if(r.sig)b.classList.add("signatureCard");
     b.dataset.status=status;
     const art=node("span","planArt");
     art.dataset.id=r.id;
     art.append(icon(r.id));
     const info=node("span","planInfo");
-    info.append(node("strong","",r.name),node("small","",combatRole(r)));
+    info.append(node("strong","",r.name),node("small","",r.sig?r.powerLabel:combatRole(r)));
+    if(rarityIcon[r.rarity]){
+      const badge=node("span","planRarity",rarityIcon[r.rarity]+" "+r.rarity);
+      badge.dataset.rank=rarityRank[r.rarity];
+      info.classList.add("withRarity");
+      info.append(badge);
+    }
     const parts=node("span","planParts");
     for(const id of r.ingredients) {
       const part=icon(id);

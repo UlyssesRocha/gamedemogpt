@@ -1,4 +1,4 @@
-import {atlasFor} from "./atlases.js";
+import {atlasFor} from "./atlases.js?v=highlights1";
 import { plannerIcon } from "./planner-icons.js";
 import { towerProfile } from "./tower-inspector.js?v=boost-hud1";
 import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=undo1";

@@ -176,13 +176,21 @@
 #atlasEmblem{width:48px;flex:none}
 #atlasRoots{margin:8px 0;gap:8px}
 #atlasBreakdown{display:flex;justify-content:space-around;color:var(--aqua);border-block:1px solid var(--line);padding:6px 0;font:600 12px system-ui}
-.atlasColumns{display:grid;grid-template-columns:1fr 31%;gap:12px;margin-top:10px;color:var(--gold);font-size:12px}
+.atlasColumns{display:grid;grid-template-columns:1fr 45%;gap:12px;margin-top:10px;color:var(--gold);font-size:12px}
 #atlasProfile h3{font-size:16px}
 #atlasProfile p{margin:3px 0 7px;line-height:1.3;color:#d8e6ff}
-#atlasSignature{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:radial-gradient(#434272,#101b37);padding:6px}
-#atlasSignature .tower-icon{display:block;width:100%;height:clamp(58px,19dvh,105px)}
-#atlasSignature strong{color:var(--ivory);font:bold 14px Georgia}
-#atlasSignature small{font:600 11px system-ui;color:var(--gold)}
+#app[data-phase="combat"] #runAtlas,#runAtlas[hidden]{display:none!important}
+#runAtlas{max-width:min(230px,38vw)}
+.atlasMinis{display:flex;align-items:center;gap:2px}
+#runAtlas .atlasMinis .tower-icon{width:21px;height:23px}
+.atlasMinis small{margin-left:3px}
+#atlasTowers{display:grid;gap:4px;align-content:start;min-width:0}
+.atlasTower{display:flex;align-items:center;gap:6px;text-align:left;padding:4px 6px;background:linear-gradient(110deg,#24395c,#101b37);border:1px solid var(--line);min-width:0}
+.atlasTower:first-child{border-color:var(--gold)}
+.atlasTower .atlasLabel small{font-size:10px;color:var(--aqua);white-space:normal}
+.atlasTower .atlasLabel small:first-child{color:var(--gold)}
+.atlasTower .atlasLabel b{font-size:13px;color:var(--ivory)}
+.atlasTower .atlasArrow{margin-left:auto}
 @media(max-width:880px){
  #scrollSelection footer:has(#chosenAtlas:not([hidden])) #coverage{display:none}
  #scrollSelection #chosenAtlas{max-width:none;justify-content:flex-start}

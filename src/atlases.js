@@ -130,7 +130,16 @@ export function atlasFor(roots,plans){
  };
  const [few,limited]=strengths.at(-1);
  const weakness=(few===0?"No ":"Limited ")+limited+".";
- return {...entry,signature,counts:[0,1,2].map(i=>pool.filter(p=>p.tier===i).length),
+ // Count exact recipes across the catalogue, independent of seal order.
+ const ranked=pool.map(plan=>({
+   ...plan,availability:atlasSets.filter(set=>plan.roots.every(root=>set.includes(root))).length
+ })).sort((a,b)=>a.availability-b.availability || b.exclusive.length-a.exclusive.length || b.tier-a.tier);
+ const featured=[ranked.find(p=>p.r.id===signature.r.id)];
+ for(const plan of ranked){
+   if(featured.length===3)break;
+   if(!featured.some(p=>p.r.design===plan.r.design))featured.push(plan);
+ }
+ return {...entry,signature,featured,counts:[0,1,2].map(i=>pool.filter(p=>p.tier===i).length),
   style:signature.r.powerLabel+" · "+role,strategy:entry.key==="VCWSF"?"Poison groups with Spore Rocket, then aim the burning vortex down a long lane.":tactics[signature.r.power],
   strength:synergy[signature.r.power+"/"+role]??benefits[role],weakness,direct,air,group};
 }

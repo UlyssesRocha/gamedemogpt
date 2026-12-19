@@ -1,7 +1,7 @@
 import {atlasKeys} from "./tower-atlas.js";
-import {atlasFor,crestSVG} from "./atlases.js";
+import {atlasFor,crestSVG,atlasSets} from "./atlases.js?v=highlights1";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=atlas56";
+import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=highlights1";
 import { groupBindingOptions } from "./binding-selector.js?v=bindpair1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
@@ -627,7 +627,10 @@ $("suggest").onclick=()=>{
 };
 function renderUI(){
   $("app").dataset.phase=game.phase;
-  if(game.wave>1 || game.phase==="combat" || game.phase==="gameover")$("runAtlas").hidden=true;
+  if(game.wave>1 || game.phase==="combat" || game.phase==="gameover"){
+    const badge=$("runAtlas");
+    if(!badge.hidden)atlasBadge(badge,null);
+  }
   $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=elementBadge(root);el.title="Seal "+(i+1);return el;}));
   const hasBoss=isBossWave(game.wave)||(game.turbo&&isBossWave(game.wave+1));
   $("app").dataset.boss=String(hasBoss);
@@ -1227,6 +1230,12 @@ function atlasBadge(button,atlas,roots,preview,swap=false){
  const title=makeNode("span","atlasLabel");
  title.append(makeNode("b","",(swap?"Preview · ":"")+atlas.name));
  if(preview&&!swap)title.append(makeNode("small","",atlas.style+" · "+atlas.signature.r.name));
+ if(!preview){
+   const strip=makeNode("span","atlasMinis");
+   for(const {r} of atlas.featured)strip.append(towerIcon(r.id));
+   strip.append(makeNode("small","",atlas.signature.r.name));
+   title.append(strip);
+ }
  button.replaceChildren(mark,title,makeNode("span","atlasArrow","›"));
  button.setAttribute("aria-haspopup","dialog");
  button.onclick=()=>openAtlas(atlas,roots,preview,swap);
@@ -1238,10 +1247,21 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasRoots").replaceChildren(...roots.map(elementBadge));
  $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Early","Mid","Late"][i]+" · "+n)));
  for(const key of ["style","strategy","strength","weakness"])$("atlas"+key[0].toUpperCase()+key.slice(1)).textContent=atlas[key];
- const r=atlas.signature.r, sig=$("atlasSignature");
- sig.replaceChildren(makeNode("small","","Signature tower"),towerIcon(r.id),makeNode("strong","",r.name),makeNode("small","",swap?"Late game":"View recipe ›"));
- sig.disabled=swap;
- sig.onclick=()=>openRecipePath(r.id,preview);
+ $("atlasTowers").replaceChildren(...atlas.featured.map(({r,availability},i)=>{
+   const card=makeNode("button","atlasTower");
+   card.type="button";
+   const rarity=availability===1?"Exclusive":availability+" of "+atlasSets.length+" sets";
+   const detail=makeNode("span","atlasLabel");
+   detail.append(makeNode("small","",(i===0?"Signature · ":"")+rarity),
+     makeNode("b","",r.name),makeNode("small","",r.powerLabel));
+   card.append(towerIcon(r.id),detail);
+   card.disabled=swap;
+   if(!swap){
+     card.append(makeNode("span","atlasArrow","›"));
+     card.onclick=()=>openRecipePath(r.id,preview);
+   }
+   return card;
+ }));
  $("atlasProfile").showModal();
  $("atlasProfile").scrollTop=0;
 }

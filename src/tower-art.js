@@ -384,7 +384,8 @@ export function makeAtlasTower(t){
    g.userData.source=core.userData.source;
 
  }else{
-   (sculpt[root]??sculpt.paper)(core,grade);
+   // Refinement changes size and rank only. Keep the original silhouette.
+   (sculpt[root]??sculpt.paper)(core,1);
    const sourceKind={paper:"messenger",poison:"seed",thread:"pick",wax:"stamp",water:"crestDrop",
      sand:"hourglass",coal:"flame",feather:"quill"}[root];
    core.traverse(part=>{

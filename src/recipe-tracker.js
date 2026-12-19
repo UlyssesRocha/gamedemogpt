@@ -1,10 +1,10 @@
 import { ingredientMatches, recipeAccepts, isStarterOffence } from "./logic.js?v=global-boost1";
-// Exact-grade progress against the visible phase-eligible roster only.
+// Minimum-grade progress against the visible phase-eligible roster only.
 export function recipeEntries(recipes,pool,preferredId=null){
  const ordered=[...pool].sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
  return recipes.map(recipe=>{
   const used=new Set();
-  const ingredients=recipe.ingredients.map(type=>{const piece=ordered.find(t=>ingredientMatches(recipe,type,t.type)&&!used.has(t.id))??null;if(piece)used.add(piece.id);return {type,piece};});
+  const ingredients=recipe.ingredients.map(type=>{const piece=ordered.find(t=>ingredientMatches(recipe,type,t.type)&&!used.has(t.id))??null;if(piece)used.add(piece.id);return {type:piece?.type??type,piece};});
   const pieces=ingredients.flatMap(i=>i.piece?[i.piece]:[]);
   if(preferredId!=null)pieces.sort((a,b)=>Number(b.id===preferredId)-Number(a.id===preferredId));
   return {recipe,ingredients,pieces,progress:pieces.length,complete:pieces.length===ingredients.length};

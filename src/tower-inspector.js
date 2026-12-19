@@ -63,6 +63,8 @@ export function towerProfile(t){
  }
  if(t.detection>0&&power!=="vision")add("Detection",round(t.detection),"range","Reveals hidden enemies in this radius.");
  const elements=[...new Set((t.damageRoots??[t.root]).filter(r=>roots.includes(r)))];
+ if(t.brand)description+=" Targets take 12% more hit damage for 2s.";
+ if(t.puppetArc)description+=" Puppet attacks arc to a second foe for 40% damage.";
  if(t.sig)description=t.sig.text+" "+description;
  const rank=t.sig?"Signature":t.stage?["","Construct","Advanced","Ascended","Legendary"][t.stage]??"Crafted":"Grade "+["","I","II","III","IV","V","VI"][t.grade??1];
  return {power:labels[power]??title(power),style,description,detail,tags:[...new Set(tags)],stats,elements,rank,lore:lore[t.design??t.root]??"An invention from the enchanted Atlas."};

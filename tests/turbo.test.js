@@ -27,10 +27,13 @@ test("Turbo overlaps the original rosters, then advances to the previewed pair",
   assert.equal(next.wave,3);
   stepCombat(g,.04);
   assert.equal(g.time,.06);
+  const speed=mobStats(1,plan.roster[0]).speed*0.9;
+  assert.equal(g.enemies[0].speed,speed);
+  assert.equal(summarizeWave(plan).find(m=>m.wave===1&&m.id===plan.roster[0].id).speed,speed);
   const [a,b]=g.groups;
   for(let i=0;i<5000&&!b.spawned;i++)stepCombat(g,.05);
   assert.equal(b.spawned,1);
-  assert.equal(a.spawned,Math.ceil(a.plan.roster.length/2));
+  assert.equal(a.spawned,Math.ceil(a.plan.roster.length*0.7));
   for(let i=0;i<5000&&g.phase==="combat";i++){
     for(const e of g.enemies)e.hp=0;
     stepCombat(g,.05);
@@ -95,4 +98,16 @@ test("undoing a marked result leaves both slots open",()=>{
   assert.equal(undoBinding(g,g.selectedPlaced),null);
   assert.equal(g.firstKeeperId,undefined);
   assert.ok(confirmKeeper(g,a.id));
+});
+
+test("a solo opening boss gets a head start before the next Turbo group",()=>{
+  const g=createGame(()=>0,undefined,"turbo");
+  beginNextWave(g,()=>0);
+  beginNextWave(g,()=>0);
+  for(let i=0;i<7;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  assert.equal(confirmKeeper(g,g.placements[0].id,g.placements[1].id),null);
+  stepCombat(g,0.05);
+  assert.deepEqual(g.enemies.map(e=>e.wave),[5]);
+  for(let i=0;i<15;i++)stepCombat(g,0.05);
+  assert.ok(g.enemies.some(e=>e.wave===6));
 });

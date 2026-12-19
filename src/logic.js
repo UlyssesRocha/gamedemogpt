@@ -662,6 +662,8 @@ export function startCombat(game,rng=Math.random) {
     const interval=waveStats(plan.wave).spawnInterval;
     return {plan,wave:plan.wave,spawned:0,interval,clock:interval};
   });
+  // Stagger the second entrance between spawns, even for a single opening boss.
+  if(game.turbo)game.groups[1].clock-=game.groups[0].interval/2;
   game.extraSpawned=0;
   game.spawnInterval=waveStats(game.wave).spawnInterval;
   game.spawnClock=game.spawnInterval;
@@ -782,9 +784,9 @@ export function mobTypeFor(wave,rng=Math.random){
   if(isBossWave(wave))return mobForm(wave,bossFor(wave));
   return mobForm(wave,MOB_TYPES[weightedIndex(rosterWeights(wave),rng)]);
 }
-export function mobStats(wave,type){
+export function mobStats(wave,type,turbo=false){
   const base=type.category==="Boss"?waveStats(wave):normalWaveStats(wave);
-  return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100};
+  return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100*(turbo ? 0.9 : 1)};
 }
 // Roll each roster once, before it becomes visible. Retain the announced
 // next roster when the chapter advances; combat consumes it in spawn order.
@@ -847,19 +849,19 @@ export function upcomingWave(game){
   if(game.turbo)return game.pairs?.[game.phase==="combat"?1:0];
   return game.wavePlans?.find(plan=>plan.wave===game.wave+(game.phase==="combat"?1:0));
 }
-export function summarizeWave(plan){
-  if(plan.plans)return plan.plans.flatMap(p=>summarizeWave(p).map(row=>({...row,wave:p.wave}))).sort((a,b)=>b.count-a.count);
+export function summarizeWave(plan,turbo=false){
+  if(plan.plans)return plan.plans.flatMap(p=>summarizeWave(p,true).map(row=>({...row,wave:p.wave}))).sort((a,b)=>b.count-a.count);
   const counts=new Map();
   for(const type of plan.roster){
     const row=counts.get(type.id);
     if(row)row.count++;
-    else counts.set(type.id,{...type,...mobStats(plan.wave,type),count:1});
+    else counts.set(type.id,{...type,...mobStats(plan.wave,type,turbo),count:1});
   }
   return [...counts.values()].sort((a,b)=>b.count-a.count||BASE_MOB_ROSTER.findIndex(t=>t.id===a.id)-BASE_MOB_ROSTER.findIndex(t=>t.id===b.id));
 }
 function spawnEnemy(game,group=null) {
   const wave=group?.wave??game.wave,route=group?.route??game.route;
-  const variant=(group?.plan??game.wavePlans[0]).roster[group?.spawned??game.spawned],{hp,speed}=mobStats(wave,variant);
+  const variant=(group?.plan??game.wavePlans[0]).roster[group?.spawned??game.spawned],{hp,speed}=mobStats(wave,variant,game.turbo);
   game.spawnSequence=(game.spawnSequence??0)+1;
   game.enemies.push({id:++game.nextId,variant:variant.id,flying:!!variant.flying,name:variant.name,category:variant.category,categoryColor:variant.color,boss:variant.category==="Boss",tier:variant.tier??1,
     age:0,progress:0,x:route[0].x,z:route[0].z,hp,maxHp:hp,speed,statuses:{},controlLock:0,wave});
@@ -1057,7 +1059,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   }else if(game.turbo){
     const [first,second]=game.groups;
     for(const group of game.groups){
-      if(group===second && first.spawned*2<first.plan.roster.length)break;
+      if(group===second && first.spawned<Math.ceil(first.plan.roster.length*0.7))break;
       const {roster}=group.plan,i=group.spawned;
       if(i>=roster.length)continue;
       const swarm=roster[i].id==="bat"&&roster[i-1]?.id==="bat";

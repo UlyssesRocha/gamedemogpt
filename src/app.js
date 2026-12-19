@@ -5,7 +5,7 @@ import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=atlas56";
 import { groupBindingOptions } from "./binding-selector.js?v=bindpair1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=boost-hud1";
 
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=kept2";
+import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=pace3";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=kept2";
@@ -627,6 +627,7 @@ $("suggest").onclick=()=>{
 };
 function renderUI(){
   $("app").dataset.phase=game.phase;
+  if(game.wave>1 || game.phase==="combat" || game.phase==="gameover")$("runAtlas").hidden=true;
   $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=elementBadge(root);el.title="Seal "+(i+1);return el;}));
   const hasBoss=isBossWave(game.wave)||(game.turbo&&isBossWave(game.wave+1));
   $("app").dataset.boss=String(hasBoss);
@@ -1157,7 +1158,7 @@ function renderProgression(){
       if(row.color)label.style.color="#"+row.color.toString(16).padStart(6,"0");
       line.append(label,makeNode("b","",fmt(row.chance)));col.append(line);
       const sub=makeNode("small","");
-      if(row.category){const stats=mobStats(game.wave,row);sub.append(statValue("hp",stats.hp),statValue("speed",stats.speed,"tiles/s"));}
+      if(row.category){const stats=mobStats(game.wave,row,game.turbo);sub.append(statValue("hp",stats.hp),statValue("speed",stats.speed,"tiles/s"));}
       else sub.textContent=row.id==="relic"?"All Stage 1 constructs":row.id==="exalted"?"All Stage 2 constructs":row.types.map(t=>elementInfo(t).name).join(" · ");
       col.append(sub);
     }

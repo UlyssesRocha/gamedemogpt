@@ -2,11 +2,11 @@ import {evolutionPortrait} from "./evolution-art.js";
 import {atlasKeys} from "./tower-atlas.js";
 import {atlasFor,crestSVG} from "./atlases.js?v=seal1";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=seal1";
+import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=curves1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=seal1";
 
-import { MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=seal1";
+import { atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=curves1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=seal1";
@@ -151,7 +151,7 @@ function renderTowerCard(t,tag,hint){
   strip.querySelectorAll("button").forEach(b=>b.setAttribute("aria-expanded",String(opening&&b===chip)));
   detail.hidden=!opening;detail.replaceChildren();
   if(!opening)return;
-  const target=elementInfo(entry.recipe.id),next=towerProfile(target);
+  const target=entry.complete?bindingResultPreview(entry.recipe,entry.pieces,game.scrollRoots):towerForScrolls(entry.recipe,game.scrollRoots),next=towerProfile(target);
   const title=makeNode("div","codex-upgrade-title");title.append(towerName(entry.recipe.id),makeNode("span","",next.power+" · "+entry.progress+"/"+entry.ingredients.length+" pieces"));
   const equation=makeNode("div","codex-upgrade-ingredients");
   for(const i of entry.ingredients){
@@ -331,7 +331,7 @@ function openGuide(){
   source.replaceChildren(towerIcon(type));
   const info=makeNode("div","guide-source-info");
   const owned=game.towers.filter(t=>t.type===type).length;
-  info.append(towerName(type),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),towerDetail(material||craftedRecipe));
+  info.append(towerName(type),makeNode("small","",owned?owned+" retained on your board":"Not yet retained"),towerDetail(selected.tower));
   source.append(info);
   const entries=recipeGuide(game,type).filter(e=>!e.recipe.refinement),list=$("guideRecipes");
   list.replaceChildren();
@@ -370,7 +370,7 @@ function openGuide(){
     result.append(towerIcon(recipe.id),towerName(recipe.id),makeNode("small","",crafted?"Already crafted ×"+crafted:eligible?"Ingredients available":"Target tower"));
     chain.append(result);row.append(chain);
     if(recipe.alternate)row.append(makeNode("small","guide-note","Last piece · "+catalystLabel(recipe)));
-    const detail=makeNode("p","guide-note",effects[recipe.effect]+" · ");detail.append(towerDetail(recipe));
+    const detail=makeNode("p","guide-note",effects[recipe.effect]+" · ");detail.append(towerDetail(towerForScrolls(recipe,game.scrollRoots)));
     row.append(detail);
     if(!eligible){
       const missing=ingredients.filter(i=>!i.placed&&!i.owned);
@@ -1028,7 +1028,7 @@ function openBindingOptions(source,required=[source.id],exact=false){
   resultPanel.id="bindExpandedResult";resultPanel.hidden=true;
   let active=-1,variant=0,destination=null;
   const cards=groups.map(({recipe,variants},i)=>{
-    const result=bindingResultPreview(recipe,variants[0].pieces),profile=towerProfile(result);
+    const result=bindingResultPreview(recipe,variants[0].pieces,game.scrollRoots),profile=towerProfile(result);
     const card=makeNode("button","bind-tower-card");card.type="button";
     card.style.setProperty("--tower-accent",towerIdentity(recipe.id,result).color);
     card.setAttribute("aria-expanded","false");card.setAttribute("aria-controls",resultPanel.id);
@@ -1052,7 +1052,7 @@ function openBindingOptions(source,required=[source.id],exact=false){
   }
   function paint(index,destinationId){
     const {recipe,pieces}=groups[active].variants[index];
-    const result=bindingResultPreview(recipe,pieces),profile=towerProfile(result),base=towerProfile(pieces[0]);
+    const result=bindingResultPreview(recipe,pieces,game.scrollRoots),profile=towerProfile(result),base=towerProfile(pieces[0]);
     const accent=towerIdentity(recipe.id,result).color;
     resultPanel.style.setProperty("--tower-accent",accent);
     const hero=makeNode("div","bind-result-hero");
@@ -1266,7 +1266,7 @@ function atlasBadge(button,atlas,roots,preview,swap=false){
  mark.innerHTML=crestSVG(atlas);
  const title=makeNode("span","atlasLabel");
  title.append(makeNode("b","",(swap?"Preview · ":"")+atlas.name));
- if(preview&&!swap)title.append(makeNode("small","",atlas.style+" · "+atlas.signature.r.name));
+ if(preview)title.append(makeNode("small","",atlasCurve(roots).label+" · "+atlas.style+" · "+atlas.signature.r.name));
  if(!preview){
    const strip=makeNode("span","atlasMinis");
    for(const {r} of atlas.featured)strip.append(towerIcon(r.id));
@@ -1284,6 +1284,9 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasRoots").replaceChildren(...roots.map(elementBadge));
  $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Bind I","Bind II","Bind III","Bind IV"][i]+" · "+n)));
  for(const key of ["style","strategy","strength","weakness"])$("atlas"+key[0].toUpperCase()+key.slice(1)).textContent=atlas[key];
+ const curve=atlasCurve(roots);
+ $("atlasStyle").textContent=curve.label+" · "+atlas.style;
+ $("atlasStrategy").textContent=curve.hint+" "+atlas.strategy;
  $("atlasTowers").replaceChildren(...atlas.featured.map(({r},i)=>{
    const card=makeNode("button","atlasTower");
    card.type="button";

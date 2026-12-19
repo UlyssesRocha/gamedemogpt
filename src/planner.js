@@ -9,10 +9,11 @@ function cost(id) {
   if (!bindings.has(id)) return {pieces:1, depth:0};
   if (!costs.has(id)) {
     const parts = bindings.get(id).ingredients.map(cost);
-    costs.set(id, {pieces:parts.reduce((sum,p)=>sum+p.pieces,0), depth:1+Math.max(...parts.map(p=>p.depth))});
+    costs.set(id, {pieces:parts.reduce((sum,p)=>sum+p.pieces,0), depth:(bindings.get(id).refinement?0:1)+Math.max(...parts.map(p=>p.depth))});
   }
   return costs.get(id);
 }
+const stages = ["Bind I","Bind II","Bind III","Bind IV"];
 const owners = new Map();
 function skills(r) { return r.special.split(",").filter(Boolean); }
 for (const r of RECIPES) for (const skill of skills(r)) {
@@ -23,9 +24,8 @@ const rarityRank = {Exclusive:4,"Super rare":3,Rare:2,Uncommon:1,Common:0};
 const rarityIcon = {Exclusive:"♛","Super rare":"✦",Rare:"◆"};
 export const plans = RECIPES.map(r=>{
   const {pieces,depth} = cost(r.id), roots = recipeRoots(r.id);
-  const score = pieces + depth + roots.length - 3;
   const exclusive = skills(r).filter(s=>owners.get(s).size===1);
-  return {r,roots,pieces,depth,exclusive,tier:r.sig?["early","mid","late"].indexOf(r.entry):score<=6?0:score<=19?1:2};
+  return {r,roots,pieces,depth,exclusive,tier:depth-1};
 }).sort((a,b)=>rarityRank[b.r.rarity]-rarityRank[a.r.rarity] || a.r.name.localeCompare(b.r.name));
 
 const node=(tag,cls,text)=>{
@@ -118,7 +118,7 @@ export function showPlanDetail(id,{chosen,pins,icon,track}){
   syncPin();
   line.append(pin);
   body.append(line,statRow(r,false),node("p","detailSummary",profile.description),
-    node("span","detailCost",pieces+" base pieces · "+depth+" merge "+(depth===1?"level":"levels")));
+    node("span","detailCost",pieces+" base pieces · "+stages[depth-1]));
   detail.replaceChildren(art,body);
   detail.hidden=false;
 }
@@ -134,7 +134,6 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   const $ = id=>document.getElementById(id);
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
   const tabs = ["Available","Not available","All"];
-  const stages = ["Early game","Mid game","Late game"];
   let tab=0, incoming=null, outgoing=null;
   const fits = (p,list)=>p.roots.every(id=>list.includes(id));
   const buttons=SCROLL_ROOTS.map(id=>{
@@ -227,17 +226,50 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     filters.forEach((b,i)=>b.setAttribute("aria-pressed",tab===i));
     const shown=outgoing?plans.filter(p=>fits(p,chosen)!==fits(p,preview)):
       tab===0?available:tab===1?plans.filter(p=>!fits(p,chosen)):plans;
-    const groups=stages.map((title,i)=>{
-      const col=node("section","planStage"), list=node("div","planList");
-      const rows=shown.filter(p=>p.tier===i);
-      col.append(node("h2","",title+" · "+rows.length),list);
-      for(const p of rows){
-        const ok=current.has(p.r.id);
-        list.append(card(p,outgoing?(ok?"− Lose":"+ Gain"):""));
+    const list=node("div","planList chainList");
+    const head=node("div","chainHead");
+    stages.forEach((title,i)=>head.append(node("h2","",title+" · "+shown.filter(p=>p.tier===i).length)));
+    list.append(head);
+    // Plans arrive rarest first. Keep that priority for whole families.
+    const familiesByRoot=new Map();
+    for(const plan of shown){
+      let root=plan.r;
+      while(bindings.has(root.a)&&!bindings.get(root.a).refinement)root=bindings.get(root.a);
+      if(!familiesByRoot.has(root.id))familiesByRoot.set(root.id,[]);
+      familiesByRoot.get(root.id).push(plan);
+    }
+    function chain(line,branch=false){
+      if(!line.length)return;
+      const row=node("div",branch?"bindChain branch":"bindChain");
+      const first=line[0];
+      if(first.tier>0){
+        const parent=bindings.get(first.r.a);
+        const origin=node("span","chainOrigin",parent.name);
+        origin.style.gridColumn=String(first.tier);
+        row.append(origin);
       }
-      if(!rows.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":"No matching towers"));
-      return col;
-    });
+      for(const plan of line){
+        const cell=node("div","chainStep");
+        cell.style.gridColumn=String(plan.tier+1);
+        if(plan.tier)cell.classList.add("fromParent");
+        const status=outgoing?(current.has(plan.r.id)?"− Lose":"+ Gain"):"";
+        cell.append(card(plan,status));
+        row.append(cell);
+      }
+      if(branch){
+        const note=node("div","branchNote");
+        note.style.gridColumn=(first.tier+2)+" / -1";
+        note.append(node("strong","","Signature ability"),node("span","",first.r.sig.text));
+        row.append(note);
+      }
+      list.append(row);
+    }
+    for(const family of familiesByRoot.values()){
+      const main=family.filter(p=>!p.r.sig).sort((a,b)=>a.tier-b.tier);
+      chain(main);
+      for(const plan of family)if(plan.r.sig)chain([plan],true);
+    }
+    if(!shown.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":"No matching towers"));
     if(tab===0 && !shown.length && !incoming && chosen.length<SCROLL_COUNT){
       const prompt=node("section","pickPrompt");
       const progress=node("div","pickProgress");
@@ -246,7 +278,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
       prompt.append(progress,node("h2","","Select "+SCROLL_COUNT+" scrolls for this match"),
         node("p","","Tap scrolls on the left to see which towers you can build."));
       $("planStages").replaceChildren(prompt);
-    }else $("planStages").replaceChildren(...groups);
+    }else $("planStages").replaceChildren(list);
 
     const atlas=atlasFor(preview,plans);
     showAtlas(atlas,preview,!!outgoing);
@@ -256,7 +288,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     const control=p=>["trap","curse","control"].includes(p.r.power)||skills(p.r).some(s=>["slow","stun","freeze"].includes(s));
     const counts=[damage,control,p=>p.r.power==="boost"].map(test=>families.filter(test).length);
     $("coverage").replaceChildren(...counts.map((count,i)=>node("span","",["Damage","Control","Support"][i]+" · "+count)));
-    $("planNote").textContent=preview.length<SCROLL_COUNT?"Select "+(SCROLL_COUNT-preview.length)+" more":!after.some(p=>!p.tier&&damage(p))?"Low early damage":!after.some(p=>p.tier===2)?"No late towers":families.length+" families";
+    $("planNote").textContent=preview.length<SCROLL_COUNT?"Select "+(SCROLL_COUNT-preview.length)+" more":!after.some(p=>!p.tier&&damage(p))?"Low early damage":!after.some(p=>p.tier>=2)?"No Bind III upgrades":families.length+" families";
   }
   let lastPins=[...pins].join();
   const clear=()=>{
@@ -264,9 +296,9 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     if(lastPins===[...pins].join())return;
     lastPins=[...pins].join();
     const lists=() => [...$("planStages").querySelectorAll(".planList")];
-    const positions=lists().map(el=>el.scrollTop);
+    const positions=lists().map(el=>[el.scrollLeft,el.scrollTop]);
     paint();
-    lists().forEach((el,i)=>el.scrollTop=positions[i]??0);
+    lists().forEach((el,i)=>el.scrollTo(...(positions[i]??[0,0])));
   };
   $("recipePathDialog").addEventListener("close",clear);
   paint();

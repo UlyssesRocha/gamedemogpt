@@ -1,7 +1,7 @@
 import {atlasFor} from "./atlases.js?v=seal1";
 import { plannerIcon } from "./planner-icons.js";
 import { towerProfile } from "./tower-inspector.js?v=seal1";
-import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=seal1";
+import { towerForScrolls, ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=curves1";
 
 const bindings = new Map(ALL_BINDINGS.map(r => [r.id,r]));
 const costs = new Map();
@@ -99,7 +99,7 @@ function combatRole(r){
 export function showPlanDetail(id,{chosen,pins,icon,track}){
   const plan=plans.find(p=>p.r.id===id);
   if(!plan)return;
-  const {r,pieces,depth,roots}=plan, profile=towerProfile(r);
+  const {pieces,depth,roots}=plan, r=towerForScrolls(plan.r,chosen), profile=towerProfile(r);
   const detail=document.getElementById("planDetail");
   const art=node("div","detailArt");
   art.append(icon(id));
@@ -236,7 +236,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
 
     paint();
   };
-  function card(p,status) {
+  function card(p,status,roots) {
     const {r,pieces}=p;
     const b=node("button","planCard"+(r.rarity==="Super rare"?" rare":""));
     if(r.sig)b.classList.add("signatureCard");
@@ -265,7 +265,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     const label=status||(missing.length?"Needs "+missing.map(name).join(", "):pins.has(r.id)?"Tracked":"");
     footer.append(parts,node("span","pieceCost",pieces+" pcs"));
     if(label)footer.append(node("span","flag",label));
-    b.append(info,art,statRow(r,true),footer);
+    b.append(info,art,statRow(towerForScrolls(r,roots),true),footer);
     b.onclick=()=>path(r.id,true);
     return b;
   }
@@ -332,7 +332,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
         cell.style.gridColumn=String(plan.tier+1);
         if(plan.tier)cell.classList.add("fromParent");
         const status=outgoing?(current.has(plan.r.id)?"− Lose":"+ Gain"):"";
-        cell.append(card(plan,status));
+        cell.append(card(plan,status,status==="− Lose"?chosen:preview));
         cells.set(plan.r.id,cell);
         const partners=plan.r.ingredients.slice(1).map(elementInfo).filter(part=>part.crafted);
         if(partners.length){

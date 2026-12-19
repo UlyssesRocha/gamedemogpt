@@ -1,3 +1,4 @@
+import {evolutionPortrait} from "./evolution-art.js";
 import {atlasKeys} from "./tower-atlas.js";
 import {atlasFor,crestSVG} from "./atlases.js?v=seal1";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
@@ -283,6 +284,13 @@ function towerIcon(type){
     el.style.setProperty("--tile",(slot%8)*100/7+"% "+Math.floor(slot/8)*100/7+"%");
     const level=info.stage||info.grade;
     if(level>1)el.dataset.rank=level;
+    const portrait=evolutionPortrait(info);
+    if(portrait){
+      el.style.setProperty("--art-scale",portrait.scale);
+      const detail=makeNode("span","evolutionArt");
+      detail.style.backgroundImage='url("'+portrait.url+'")';
+      el.append(detail);
+    }
   }
   if(info?.sig){
     el.classList.add("signatureIcon");

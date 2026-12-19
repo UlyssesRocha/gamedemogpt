@@ -647,7 +647,12 @@ export function buildHybrid(g,art,stage,kit){
     ring(halo,.24,.014,gold,0,0,0);
     pair(s=>light(halo,s*.24,0,0,.048));
   }
-  if(stage===4){
+  if(stage>=4){
+    if(stage===5){
+      const outer=joint(g,"command halo",0,1.12,0,{spinY:-.95,y:[.03,-.06,.06]});
+      ring(outer,.335,.012,ice,0,0,0);
+      radial(outer,5,0,p=>light(p,0,0,.335,.047,c));
+    }
     const diadem=joint(g,"sovereign diadem",0,1.17,0,{spinY:.72,y:[.046,-.08,.107]});
     ring(diadem,.198,.023,gold,0,0,0);
     radial(diadem,5,0,(socket,i)=>crystal(socket,0,.052,.194,i%2?.144:.213,.047,i%2?gold:c));

@@ -123,6 +123,13 @@ export function showPlanDetail(id,{chosen,pins,icon,track}){
   detail.hidden=false;
 }
 
+const scrollRoles = {
+  paper:"Piercing attacks", poison:"Damage over time",
+  wax:"Stuns & curses", thread:"Linked damage",
+  coal:"Fire & explosions", water:"Slows & freezes",
+  sand:"Armor reduction", feather:"Rapid attacks"
+};
+
 export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   const $ = id=>document.getElementById(id);
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
@@ -132,7 +139,9 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   const fits = (p,list)=>p.roots.every(id=>list.includes(id));
   const buttons=SCROLL_ROOTS.map(id=>{
     const b=node("button","seal");
-    b.append(icon(id),node("span","",name(id)),node("b",""));
+    const label=node("span","sealLabel",name(id));
+    label.append(node("small","sealRole",scrollRoles[id]));
+    b.append(icon(id),label,node("b",""));
     b.onclick=()=>{
       const index=chosen.indexOf(id);
       if(incoming) {

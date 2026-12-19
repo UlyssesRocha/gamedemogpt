@@ -1,5 +1,5 @@
 import {atlasKeys} from "./tower-atlas.js";
-import {atlasFor,crestSVG,atlasSets} from "./atlases.js?v=seal1";
+import {atlasFor,crestSVG} from "./atlases.js?v=seal1";
 import {starter,suggestTile,suggestKeeper} from "./guide.js";
 import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=seal1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
@@ -1257,7 +1257,10 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasTowers").replaceChildren(...atlas.featured.map(({r,availability},i)=>{
    const card=makeNode("button","atlasTower");
    card.type="button";
-   const rarity=r.sig?r.entry+" game":availability===1?"Exclusive":availability+" of "+atlasSets.length+" sets";
+   const rarity=r.sig?r.entry+" game":
+     availability===1?"Exclusive tower":
+     availability<10?"Super rare tower":
+     availability===10?"Rare tower":"Uncommon tower";
    const detail=makeNode("span","atlasLabel");
    detail.append(makeNode("small","",(i===0?"Signature · ":"")+rarity),
      makeNode("b","",r.name),makeNode("small","",r.sig?r.sig.text:r.powerLabel));

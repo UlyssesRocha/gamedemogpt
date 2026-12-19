@@ -350,16 +350,24 @@
 
 /* Landscape phones: keep the portrait beside the title and let extra stats wrap. */
 @media (max-width:1100px) and (max-height:540px) and (orientation:landscape){
- #planStages .chainHead{padding:.18em 0}
+ #planStages .chainHead{padding:.12em 0}
+ #planStages .chainList{--chainGap:9px}
+ /* Keep each card at its own height even when a sibling has partner links. */
+ .bindChain .chainStep{align-self:start;grid-template-rows:max-content auto}
+ .bindChain .branchNote,.bindChain .chainOrigin{align-self:start;padding:.25em .35em;gap:.12em}
+ #scrollSelection .chainStep .planInfo.withRarity{
+  display:flex;flex-wrap:wrap;align-items:center;column-gap:.3em;
+ }
+ #scrollSelection .chainStep .planInfo.withRarity strong{flex-basis:100%}
  #scrollSelection .chainStep .planCard{
-  grid-template-columns:44px minmax(0,1fr);
-  grid-template-rows:1fr auto auto;
+  grid-template-columns:40px minmax(0,1fr);
+  grid-template-rows:auto auto auto;align-self:start;
  }
  #scrollSelection .chainStep .planArt{grid-area:1/1}
- #scrollSelection .chainStep .planArt .tower-icon{height:42px}
+ #scrollSelection .chainStep .planArt .tower-icon{height:36px}
  #scrollSelection .chainStep .planInfo{
   grid-area:1/2;align-self:stretch;align-content:center;
-  padding:.22em .32em .22em .1em;gap:.08em;background:none;border:0;
+  padding:.1em .32em .1em .1em;gap:.08em;background:none;border:0;
  }
  #scrollSelection .chainStep .planRarity{padding:0 .32em;margin:0}
  .chainStep .planCard .planStats{

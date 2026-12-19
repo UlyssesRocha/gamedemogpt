@@ -887,7 +887,16 @@ function openRecipePath(id,preview=catalogueMode==="preview"){
  $("recipePathDialog").scrollTop=0;
  $("recipePathRoots").replaceChildren(showRecipeRequirements(recipe,roots));
  const path=upgradePath(recipes,id),next=nextUpgrades(recipes,id),list=$("recipePathSteps"),out=$("recipePathNext");
- list.replaceChildren(...path.map(r=>pathStep(r,roots,preview)));
+ // Different branches may need distinct copies of the same sub-tower.
+ const copies=new Map([[recipe.id,1]]);
+ for(const step of [...path].reverse()){
+   for(const ingredient of step.ingredients)copies.set(ingredient,(copies.get(ingredient)??0)+copies.get(step.id));
+ }
+ list.replaceChildren(...path.map(r=>{
+   const row=pathStep(r,roots,preview),count=copies.get(r.id);
+   if(count>1)row.append(makeNode("small","recipe-stage-label","Build "+count+" copies"));
+   return row;
+ }));
  out.replaceChildren();
  for(const r of next){
   const row=pathStep(r,roots,preview),b=makeNode("button","recipe-path-button","Show full path to "+r.name+" ›");
@@ -1278,7 +1287,7 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasTowers").replaceChildren(...atlas.featured.map(({r},i)=>{
    const card=makeNode("button","atlasTower");
    card.type="button";
-   const rarity=r.sig?r.entry+" game":r.rarity+" tower";
+   const rarity=r.sig?"Bind "+["","I","II","III","IV"][r.stage]:r.rarity+" tower";
    const detail=makeNode("span","atlasLabel");
    detail.append(makeNode("small","",(i===0?"Signature · ":"")+rarity),
      makeNode("b","",r.name),makeNode("small","",r.sig?r.sig.text:r.powerLabel));

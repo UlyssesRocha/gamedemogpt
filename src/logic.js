@@ -351,6 +351,7 @@ export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
 }
 function newHand(game, rng) {
   delete game.bindingHistory;
+  delete game.firstKeeperId;
   game.waveFrontier=-1;
   for(const t of game.towers){delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
@@ -404,7 +405,15 @@ export function placeElement(game, x, z, handIndex) {
   }
   return null;
 }
-export function keepElement(game, pieceId, firstId=null) {
+// This reservation is independent of the selection used by Bind and Move.
+export function toggleFirstKeeper(game,id){
+  if(!game.turbo || game.phase!=="choose" || game.placements.length<2 ||
+     !game.placements.some(p=>p.id===id))return "Choose a new defender.";
+  if(game.firstKeeperId===id)delete game.firstKeeperId;
+  else game.firstKeeperId=id;
+  return null;
+}
+export function keepElement(game, pieceId, firstId=game.firstKeeperId) {
   if (game.phase !== "choose") return "Finish placement first.";
   const chosen=game.placements.find(p=>p.id===pieceId);
   if (!chosen) return "Select a new piece or crafted keeper candidate.";
@@ -419,6 +428,7 @@ export function keepElement(game, pieceId, firstId=null) {
       const kept={...base,...piece,name:base.name,cooldown:0};delete kept.mixedKeeper;game.towers.push(kept);
     } else game.walls.add(keyOf(piece.x,piece.z));
   }
+  delete game.firstKeeperId;
   game.placements=[];
   game.phase="ready";
   game.selectedPlaced=null;
@@ -531,11 +541,13 @@ export function combineAt(game,destinationId,...ids){
  // Keep the original objects, including prior merge IDs, outside board snapshots.
  (game.bindingHistory??=new Map()).set(result.id,{
    temporary,
+   reservedInput:ids.includes(game.firstKeeperId)?game.firstKeeperId:null,
    inputs:pieces.map(piece=>({
      piece, pool:game.placements.includes(piece)?"placements":"towers",
      older:game.olderTiles.has(keyOf(piece.x,piece.z))
    }))
  });
+ if(ids.includes(game.firstKeeperId))game.firstKeeperId=result.id;
  if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);
  game.towers=game.towers.filter(t=>!ids.includes(t.id));game.placements=game.placements.filter(t=>!ids.includes(t.id));
  (temporary?game.placements:game.towers).push(result);
@@ -551,7 +563,11 @@ export function canUndoBinding(game,id){
 }
 export function undoBinding(game,id){
  if(!canUndoBinding(game,id))return "Select a binding from this build before combat.";
- const {inputs}=game.bindingHistory.get(id);
+ const {inputs,reservedInput}=game.bindingHistory.get(id);
+ if(game.firstKeeperId===id){
+   if(reservedInput!=null)game.firstKeeperId=reservedInput;
+   else delete game.firstKeeperId;
+ }
  game.bindingHistory.delete(id);
  game.towers=game.towers.filter(t=>t.id!==id);
  game.placements=game.placements.filter(t=>t.id!==id);
@@ -656,7 +672,7 @@ export function startCombat(game,rng=Math.random) {
   return null;
 }
 // UI confirmation is one atomic transition; keepElement remains usable by tests/tools.
-export function confirmKeeper(game,id,firstId=null){
+export function confirmKeeper(game,id,firstId=game.firstKeeperId){
   const error=keepElement(game,id,firstId);return error||startCombat(game);
 }
 // Keep the same result order as the Bind sheet. Extra copies of a piece

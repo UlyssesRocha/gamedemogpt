@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGame,placeElement,confirmKeeper,stepCombat,upcomingWave,summarizeWave,beginNextWave,mobStats,combine,undoBinding} from "../src/logic.js";
+import {createGame,placeElement,confirmKeeper,stepCombat,upcomingWave,summarizeWave,beginNextWave,mobStats,combine,undoBinding,toggleFirstKeeper,moveBindingResult} from "../src/logic.js";
 
 function build(){
   const game=createGame(()=>0,undefined,"turbo");
@@ -58,4 +58,41 @@ test("Turbo allows binding and undo until combat begins",()=>{
   const result=g.selectedPlaced;
   assert.equal(confirmKeeper(g,result,c.id),null);
   assert.ok(undoBinding(g,result));
+});
+
+test("two bound keepers survive selection changes and relocation",()=>{
+  const g=build(),[a,b,c,d]=g.placements;
+  assert.equal(combine(g,a.id,b.id),null);
+  const first=g.selectedPlaced;
+  assert.equal(toggleFirstKeeper(g,first),null);
+  assert.equal(moveBindingResult(g,first,b.x,b.z),null);
+  assert.equal(combine(g,c.id,d.id),null);
+  const second=g.selectedPlaced;
+  assert.equal(g.firstKeeperId,first);
+  assert.equal(confirmKeeper(g,second),null);
+  assert.deepEqual(g.towers.map(t=>t.id),[first,second]);
+  assert.equal(g.firstKeeperId,undefined);
+});
+
+test("mark follows a bind, returns on undo, and can be removed or reassigned",()=>{
+  const g=build(),[a,b,c]=g.placements;
+  assert.equal(toggleFirstKeeper(g,b.id),null);
+  assert.equal(combine(g,a.id,b.id),null);
+  assert.equal(g.firstKeeperId,g.selectedPlaced);
+  assert.equal(undoBinding(g,g.selectedPlaced),null);
+  assert.equal(g.firstKeeperId,b.id);
+  assert.equal(toggleFirstKeeper(g,b.id),null);
+  assert.equal(g.firstKeeperId,undefined);
+  assert.equal(toggleFirstKeeper(g,c.id),null);
+  assert.equal(confirmKeeper(g,a.id),null);
+  assert.deepEqual(new Set(g.towers.map(t=>t.id)),new Set([a.id,c.id]));
+});
+
+test("undoing a marked result leaves both slots open",()=>{
+  const g=build(),[a,b]=g.placements;
+  assert.equal(combine(g,a.id,b.id),null);
+  assert.equal(toggleFirstKeeper(g,g.selectedPlaced),null);
+  assert.equal(undoBinding(g,g.selectedPlaced),null);
+  assert.equal(g.firstKeeperId,undefined);
+  assert.ok(confirmKeeper(g,a.id));
 });

@@ -29,7 +29,22 @@ const sphere = (r,col) => new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new TH
 const group = () => new THREE.Group();
 // A small camera-facing crafting rune, rendered above an eligible defender.
 let bindAtlas;
-function bindRuneTexture({result,upgrade,second,more}) {
+function bindRuneTexture({result,upgrade,second,more,kept}) {
+  if(kept){
+    const canvas=document.createElement("canvas");
+    canvas.width=256;canvas.height=96;
+    const ctx=canvas.getContext("2d");
+    ctx.beginPath();ctx.roundRect(4,4,248,74,26);
+    ctx.fillStyle="#093c39";ctx.fill();
+    ctx.lineWidth=6;ctx.strokeStyle="#ffdc87";ctx.stroke();
+    ctx.fillStyle="#ffdc87";ctx.beginPath();ctx.moveTo(111,77);
+    ctx.lineTo(128,96);ctx.lineTo(145,77);ctx.fill();
+    ctx.font="bold 54px Georgia, serif";ctx.textAlign="center";
+    ctx.fillStyle="#fff1bd";ctx.fillText("✓ Kept",128,59);
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    return texture;
+  }
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=160;
   const ctx=canvas.getContext("2d");
@@ -293,10 +308,11 @@ export class AtlasScene {
   syncBindMarkers(game) {
     // Re-evaluate only when the crafting phase or retained roster changes.
     const pool=bindingPool(game);
-    const key=game.phase+":"+pool.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|")+":selected:"+game.selectedTowers.join(",");
+    const key=game.phase+":"+game.firstKeeperId+":"+pool.map(t=>t.id+","+t.type+","+t.x+","+t.z).join("|")+":selected:"+game.selectedTowers.join(",");
     if(key===this.bindSignature)return;
     this.bindSignature=key;
     const hints=bindingMarkerGroups(game);
+    if(game.firstKeeperId!=null)hints.set(game.firstKeeperId,{kept:true});
     for(const [id,marker] of this.bindMarkerMap){
       if(hints.has(id))continue;
       this.bindMarkers.remove(marker);marker.material.map.dispose();marker.material.dispose();this.bindMarkerMap.delete(id);
@@ -317,12 +333,17 @@ export class AtlasScene {
       marker.userData.baseY=tower.stage>=2?2.65:tower.crafted?2.05:1.92;
       marker.userData.phase=tower.id*.7;
       marker.position.set(tower.x-8,marker.userData.baseY,tower.z-8);
-      marker.scale.setScalar(.88);
+      marker.userData.kept=!!hint.kept;
+      marker.renderOrder=hint.kept?8:5;
+      marker.material.opacity=1;
+      if(hint.kept)marker.scale.set(1.68,.63,1);
+      else marker.scale.setScalar(.88);
     }
   }
   animateBindMarkers(time) {
     const reduced=this.reducedMotion.matches;
     for(const marker of this.bindMarkerMap.values()){
+      if(marker.userData.kept)continue;
       const pulse=reduced?0:Math.sin(time*.0045+marker.userData.phase);
       marker.position.y=marker.userData.baseY+.10*pulse;
       marker.scale.setScalar(.88+.075*pulse);

@@ -41,6 +41,9 @@ function placementError(x,z){
   if(!calculateRoute(game,keyOf(x,z)))return "That placement blocks a required route.";
   return null;
 }
+function demolitionTarget(){
+  return pending && canBuildOnWall(game,pending.x,pending.z) ? pending : game.inspectedTile;
+}
 function clearPreview(){pending=null;scene.setPlacementPreview(null);}
 function clearBindingMove(){bindingMoveId=null;game.bindingMoveSites=[];}
 function clearSelection(){
@@ -627,7 +630,7 @@ function renderUI(){
   $("phase").textContent=(isBossWave(game.wave)?"Boss · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Overrun"})[game.phase]??game.phase);
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
-  const tile=game.inspectedTile;
+  const tile=demolitionTarget();
   const options=select.length&&!recipe?bindingGroups(select[0],select.map(t=>t.id)):[];
   $("destroy").hidden=!build()||!tile||!canDemolish(game,tile.x,tile.z);
   $("place").hidden=game.phase!=="place"||!pending;$("place").disabled=!pending||!!pending.error;
@@ -929,7 +932,7 @@ $("recipeDockToggle").onclick=toggleRecipeHud;
 $("place").onclick=confirmPlacement;
 $("cancelPreview").onclick=()=>{clearSelection();scene.update(game);renderUI();};
 $("destroy").onclick=()=>{
-  const tile=game.inspectedTile;if(!tile||!canDemolish(game,tile.x,tile.z))return;
+  const tile=demolitionTarget();if(!tile||!canDemolish(game,tile.x,tile.z))return;
   const tower=game.towers.find(t=>at(t,tile.x,tile.z));
   const name=tower?.name||"paper barrier";
   if(!window.confirm("Destroy "+name+" permanently? This frees the tile but gives no refund."))return;

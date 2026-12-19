@@ -227,3 +227,13 @@
  .signatureCard .signatureCrest{animation:sealRise 3.4s ease-in-out infinite}
  @keyframes sealRise{50%{transform:translateY(-6%);filter:drop-shadow(0 0 4px #ffd588)}}
 }
+
+/* Keep the badge beside both header lines, leaving the stat grid untouched. */
+#scrollSelection .planInfo.withRarity{grid-template-columns:minmax(0,1fr) auto;column-gap:.5em}
+#scrollSelection .planRarity{
+ grid-column:2;grid-row:1/3;align-self:center;white-space:nowrap;
+ padding:.25em .52em;border:1px solid currentColor;border-radius:1em;
+ font:650 max(10px,.76em)/1.1 system-ui;color:#91e4ff;background:#102949
+}
+#scrollSelection .planRarity[data-rank="3"]{color:#e5bdff;background:#33214f}
+#scrollSelection .planRarity[data-rank="4"]{color:#ffdc86;background:#3c2c1b}

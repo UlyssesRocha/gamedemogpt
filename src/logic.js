@@ -144,15 +144,15 @@ function powerInfo(power,special,roots,stage,budget,interval,root,design,entry){
  const radius=power==="area"?1.85+s*.19:power==="pulse"?2.25+s*.20:power==="nuker"?2.1+s*.24:power==="artillery"?1.1+s*.20:power==="trap"?.85+s*.11:1.1;
  const delay=design==="tempest-engine"?.25:power==="nuker"?Math.max(8,15-s):power==="artillery"?Math.max(3,6-s*.5):power==="trap"?3.5:power==="summoner"?3:power==="beam"||power==="area"?.25:interval;
  const multiplier=({multi:.65,piercing:.85,chain:.8,beam:.8,area:.40,pulse:.55,directional:.60,splash:.8,trap:.85,artillery:.9,nuker:1.05,executioner:.65,summoner:.9,"anti-air":1.5,control:.4})[power]??1;
- return {power,powerLabel:POWER_LABELS[power]??power,special,damageRoots:roots,design,entry,activation:fixed?"fixed":power==="area"||power==="beam"?"continuous":power==="boost"||power==="vision"?"passive":power==="trap"?"triggered":power==="summoner"?"autonomous":power==="nuker"?"charged":"targeted",air:power==="anti-air"||(!["trap","area","artillery","pulse"].includes(power)&&roots.some(r=>AIR_ROOTS.has(r))),ground:power!=="anti-air",detection:power==="vision"?4+s*.45:stage>0&&roots.some(r=>VISION_ROOTS.has(r))?.0:0,effectRadius:radius,budgetDps:budget,interval:delay,damage:utilityPower(power)?0:Math.max(1,Math.round(budget*delay*multiplier)),utility:[.12,.18,.25,.35][s-1],targetLimit:Math.min(7,2+s),fixed};
+ return {power,powerLabel:POWER_LABELS[power]??power,special,damageRoots:roots,design,entry,activation:fixed?"fixed":power==="area"||power==="beam"?"continuous":power==="boost"||power==="vision"?"passive":power==="trap"?"triggered":power==="summoner"?"autonomous":power==="nuker"?"charged":"targeted",air:power==="anti-air"||(!["trap","area","artillery","pulse"].includes(power)&&roots.some(r=>AIR_ROOTS.has(r))),ground:power!=="anti-air",detection:power==="vision"?4+s*.45:stage>0&&roots.some(r=>VISION_ROOTS.has(r))?.0:0,effectRadius:radius,budgetDps:budget,interval:delay,damage:utilityPower(power)?0:Number((budget*delay*multiplier).toFixed(2)),utility:[.12,.18,.25,.35][s-1],targetLimit:Math.min(7,2+s),fixed};
 }
 for(const m of Object.values(MATERIALS)){
  const {grade,interval,root}=m;
  // Refinement preserves ingredient investment without turning a single scroll into a carry.
- const investment=m.damage/interval;
+
  const budget=({paper:6.5,poison:4,wax:5,thread:5,coal:5,water:5,sand:4,feather:7})[root]+(grade-1)*.5;
  Object.assign(m,powerInfo(basePower[root],m.abilities.join(","),[root],0,budget,interval,root,root,"early"));
- m.bindValue=investment;
+ m.basePieces=2**(grade-1);m.bindValue=m.basePieces;
  m.damage=Number((budget*m.interval).toFixed(2));
  m.range=root==="sand"?1.9+grade*.07:m.range;
  m.targetLimit=root==="paper"?3:root==="thread"?2:root==="sand"?5:4;
@@ -161,27 +161,36 @@ for(const m of Object.values(MATERIALS)){
  m.utility=.10+grade*.025;
 }
 
+// A grade VI scroll represents 32 grade I pieces. Count each consumed copy,
+// including repeated branches. Combat bonuses never become ingredient value.
+function costOf(parents){
+ return parents.reduce((n,p)=>n+p.basePieces,0);
+}
+function craftBudget(pieces,stage){
+ return 6+5.6*pieces+4*(stage-1);
+}
+function supportStrength(power,stage,pieces){
+ const base=power==="curse"?[0,.135,.188,.255,.31]:[0,.085,.135,.195,.26];
+ return base[stage]+.008*Math.sqrt(pieces);
+}
 const known={...MATERIALS};
 // Resolve every lower bind before a recipe can draw from a different family.
 export const RECIPES=rows.sort((a,b)=>a[5]-b[5]).map(([name,input,root,ability,family,stage])=>{
  const ingredients=input.split(",").map(decode),parents=ingredients.map(t=>known[t]),abilities=ability.split(",").filter(Boolean);
  if(ingredients.length!==3||parents.some(p=>!p))throw Error("Invalid three-piece recipe "+name);
  const interval=ROOTS[root][5]*(stage===4?.85:1),p=POWER_PROFILES[slug(name)];
- const inputs=parents.reduce((sum,v)=>sum+(v.bindValue??v.budgetDps),0);
+ const basePieces=costOf(parents),budget=craftBudget(basePieces,stage);
  const breadth=new Set(parents.flatMap(v=>v.damageRoots)).size;
- // Smooth the wide base DPS spread for equal-cost opening binds. Higher
- // grades still pay for themselves, while wider recipes retain more power.
- const efficiency=breadth===4?.98:breadth===3?.91:.82;
- const budget=(stage===1&&parents.every(v=>v.grade===1)?inputs*.35+30*.65:inputs)*efficiency;
  const effect=abilities.includes("chain")?"chain":abilities.includes("burn")?"ember":abilities.includes("corrosion")?"ink":abilities.includes("slow")?"slow":"dart";
  const stats=powerInfo(p?.power??"single",p?.special??ability,p?.roots??[root],stage,budget,interval,root,p?.design??slug(name),p?.entry??"early");
  // Preserve targeting by design, but use the actual ingredients for elemental immunities.
+ stats.basePieces=basePieces;
  stats.rarity=({2:"Uncommon",3:"Rare",4:"Super rare"})[breadth];
  stats.damageRoots=[...new Set(parents.flatMap(parent=>parent.damageRoots))];
  const r={id:slug(name),name,ingredients,a:ingredients[0],b:ingredients[1],root,stage,family,abilities:[...new Set([...abilities,...(p?.special??"").split(",").filter(x=>["burn","corrosion","slow","freeze","stun","erosion","link"].includes(x))])],range:Math.min(5.4,Math.max(...parents.map(p=>p.range))+.15),effect,color:ROOTS[root][2],crafted:true,accent:parents[1].color,...stats};
  if(stage===1)r.entry=ingredients.some(i=>MATERIALS[i]?.grade>=3)?"late":ingredients.some(i=>MATERIALS[i]?.grade>=2)?"mid":"early";else r.entry=parents[0].entry??r.entry;
  // Even continuous area attacks clear the Common ceiling before secondary effects.
- if(r.damage>0)r.damage=Math.max(r.damage,Math.ceil(12*r.interval));
+ if(r.damage>0)r.damage=Math.max(r.damage,13.65*r.interval);
  if(stats.power==="artillery")r.range=Math.max(r.range,5);
  if(stats.power==="control"&&/possess|rewind|freeze/.test(stats.special))r.damage=0;
  if(stats.power==="curse")r.range=2.6+stage*.30;
@@ -196,10 +205,8 @@ export const RECIPES=rows.sort((a,b)=>a[5]-b[5]).map(([name,input,root,ability,f
      r.alternate=gradeType(MATERIALS[parts[0]].root,MATERIALS[parts[1]].grade);
    }
  }
- // Curses are later investments; reward their higher recipe cost with stronger amplification.
- if(stats.power==="curse")r.utility=[.15,.21,.30,.40][stage-1];
- if(stats.power==="boost")r.utility=[.10,.16,.25,.35][stage-1];
- if(breadth===4&&utilityPower(stats.power))r.utility+=.03;
+ if(utilityPower(r.power))r.utility=supportStrength(r.power,stage,basePieces);
+ if(r.power==="control")r.interval/=1+.035*Math.sqrt(basePieces)+.07*(stage-1);
  // Dedicated advanced detection on the range-boost branch; basic detection is universal.
  if(p?.design==="far-reaching-quill"&&stage>=3)r.detection=4+stage*.4;
  // A mixed damage tower keeps one on-hit effect from a secondary family.
@@ -216,12 +223,13 @@ for(const [index,[key,name,ingredients,period,ability]] of atlasSkills.entries()
  const [parent,b,c]=ingredients.map(id=>known[id]);
  const id="signature-"+key.toLowerCase(),stage=parent.stage+1;
  const entry=["","","early","mid","late"][stage];
- // Keep the parent's role. Reserve some of the combined investment for the active skill.
- const budgetDps=parent.budgetDps+.72*(b.budgetDps+c.budgetDps);
- const utility=parent.power==="curse"?[0,0,.24,.33,.43][stage]:[0,0,.18,.27,.38][stage];
+ const basePieces=costOf([parent,b,c]);
+ const budgetDps=craftBudget(basePieces,stage);
+ const utility=supportStrength(parent.power,stage,basePieces)+.02;
  const sig={key,index,period,text:period+"s · "+ability};
  const r={...parent,id,name,stage,entry,sig,rarity:"Exclusive",ingredients,a:ingredients[0],b:ingredients[1],
-   budgetDps,utility,damage:parent.damage?Math.max(parent.damage+1,Math.round(parent.damage*budgetDps/parent.budgetDps)):0,
+   basePieces,budgetDps,utility,damage:parent.damage?Number((parent.damage*budgetDps/parent.budgetDps).toFixed(2)):0,
+   interval:parent.power==="control"?parent.interval*.88:parent.interval,
    targetLimit:parent.targetLimit+1,range:parent.range?parent.range+.15:0,
    effectRadius:parent.effectRadius+.12,
    damageRoots:[...new Set([parent,b,c].flatMap(p=>p.damageRoots))]};
@@ -569,16 +577,36 @@ export function recipeGuide(game,type){
   return {recipe,ingredients,owned,progress,available,temporaryAvailable:ingredients.every(i=>i.placed),scope:"board",canBind:available&&building,crafted:pool.filter(t=>t.type===recipe.id).length};
  }).sort((a,b)=>Number(b.canBind)-Number(a.canBind)||b.progress-a.progress);
 }
-// Read-only preview uses the same crafting premium as the actual result.
-export function bindingResultPreview(recipe,pieces){
- const result={...elementInfo(recipe.id),type:recipe.id};
- if(!recipe.refinement){
-  const nominal=recipe.ingredients.reduce((sum,id)=>sum+(elementInfo(id).bindValue??elementInfo(id).budgetDps),0);
-  const invested=pieces.reduce((sum,t)=>sum+(t.bindValue??elementInfo(t.type).bindValue??t.budgetDps??elementInfo(t.type).budgetDps??0),0);
-  const premium=nominal>0?Math.min(1.4,Math.max(1,1+(invested/nominal-1)*.25)):1;
-  result.damage=Math.round(result.damage*premium);result.budgetDps*=premium;
- }
+// Profiles follow signature timing. The same bind always has the same power
+// within a match, regardless of when it was built or in which scroll order.
+const curves={
+ early:{label:"Early advantage",factors:[1,1.22,1.13,.95,.83],hint:"Binds I–II hit harder. Power gains taper off at III–IV."},
+ mid:{label:"Steady growth",factors:[1,1,1,1,1],hint:"Consistent power across all four binds."},
+ late:{label:"Late advantage",factors:[1,.88,.94,1.11,1.24],hint:"Weaker Binds I–II. Binds III–IV gain extra power."}
+};
+const curveBySet=new Map(RECIPES.filter(r=>r.sig).map(r=>[r.sig.key,curves[r.entry]]));
+export function atlasCurve(roots){
+ if(!validScrolls(roots))return null;
+ const key=SCROLL_ROOTS.filter(k=>roots.includes(k)).map(k=>ROOTS[k][1]).join("");
+ return curveBySet.get(key);
+}
+export function towerForScrolls(recipe,roots,investment=recipe.basePieces){
+ if(!recipe.crafted)return recipe;
+ const profile=atlasCurve(roots);
+ const factor=profile?.factors[recipe.stage]??1;
+ // Only reward surplus grades once. A higher-grade substitute should help
+ // without making an inexpensive recipe stronger than its next evolution.
+ const premium=1+Math.min(.25,Math.max(0,investment/recipe.basePieces-1)*.18);
+ const scale=factor*premium;
+ const result={...recipe,investment,budgetDps:recipe.budgetDps*scale};
+ if(recipe.damage)result.damage=Number(Math.max(12*recipe.interval,recipe.damage*scale).toFixed(2));
+ if(utilityPower(recipe.power))result.utility=recipe.utility*Math.sqrt(scale);
+ if(recipe.power==="control")result.interval=recipe.interval/scale**.3;
  return result;
+}
+export function bindingResultPreview(recipe,pieces,roots){
+ const investment=pieces.reduce((sum,t)=>sum+(t.investment??elementInfo(t.type).basePieces),0);
+ return {...towerForScrolls(elementInfo(recipe.id),roots,investment),type:recipe.id};
 }
 
 export function combine(game,...ids){return combineAt(game,ids[0],...ids);}
@@ -589,7 +617,7 @@ export function combineAt(game,destinationId,...ids){
  const recipe=findRecipe(...pieces.map(t=>t.type));if(!recipe||!availableBindings(game).includes(recipe))return "No available recipe matches these materials and minimum grades.";
  const a=pieces.find(t=>t.id===destinationId);
  if(!a)return "Choose a result tile occupied by one of the binding ingredients.";
- const consumed=pieces.filter(t=>t.id!==a.id),result={...bindingResultPreview(recipe,pieces),id:++game.nextId,x:a.x,z:a.z,cooldown:0,bindingWave:game.wave,bindingSites:pieces.map(t=>({x:t.x,z:t.z,type:t.type}))};
+ const consumed=pieces.filter(t=>t.id!==a.id),result={...bindingResultPreview(recipe,pieces,game.scrollRoots),id:++game.nextId,x:a.x,z:a.z,cooldown:0,bindingWave:game.wave,bindingSites:pieces.map(t=>({x:t.x,z:t.z,type:t.type}))};
  // Any new ingredient uses this round's keeper slot, regardless of destination.
  const temporary=game.placements.some(t=>ids.includes(t.id));
  // Keep the original objects, including prior merge IDs, outside board snapshots.

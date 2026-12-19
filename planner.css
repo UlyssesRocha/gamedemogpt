@@ -260,7 +260,7 @@
 /* One scrolling grid keeps each upgrade aligned with its ingredients. */
 #planStages:has(.chainList){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #planStages .chainList{
- grid-column:1/-1;grid-template-columns:max(900px,135%);
+ grid-column:1/-1;grid-template-columns:max(1125px,169%);
  overflow:auto;touch-action:pan-x pan-y;scroll-snap-type:x proximity;
  scrollbar-width:auto;
  --chainGap:1.3dvh;row-gap:var(--chainGap);
@@ -268,10 +268,10 @@
 }
 #planStages .chainHead h2{scroll-snap-align:none start}
 @media(max-width:1100px){
- #planStages .chainList{grid-template-columns:max(860px,180%)}
+ #planStages .chainList{grid-template-columns:max(1075px,225%)}
 }
 .chainHead,.bindChain{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--link);
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:var(--link);
 }
 .chainHead{
  position:sticky;top:0;z-index:3;text-align:center;background:#101e3c;
@@ -332,3 +332,18 @@
 #scrollSelection .partnerJump:nth-child(2){color:#dfc1ff}
 #scrollSelection .partnerJump:is(:hover,:focus-visible){text-decoration:underline}
 #scrollSelection .chainStep .planCard:focus{outline:2px solid #ffe198;outline-offset:1px}
+
+
+#orders{position:fixed;z-index:35;left:50%;transform:translateX(-50%);max-width:74vw;width:max-content;color:#fff1c7;text-align:center;font:600 clamp(11px,1.7dvh,15px) system-ui;pointer-events:auto}
+#orders[hidden],#orders [hidden]{display:none!important}
+#orders>div:last-child{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
+#orders button,#orders>div:first-child{border:1px solid #b49653;border-radius:8px;background:linear-gradient(#253c62,#101a34);color:inherit;font:inherit;box-shadow:inset 0 0 10px #080c26}
+#orders button{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:4px 8px;white-space:nowrap;cursor:pointer}
+#orders button:is([aria-expanded=true],[aria-pressed=true],:hover){border-color:#8aeafa;background:#294b6c}
+#orders button:disabled{filter:saturate(.38);opacity:.88}
+#orders .tower-icon{width:30px;height:30px}
+#orders small{display:block;color:#8defff;font-size:1em;text-transform:capitalize}
+#orders>div:first-child{width:min(390px,65vw);position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 5px);padding:9px;background:#101d39;box-shadow:0 4px 20px #0008}
+#orders strong{font:700 1.2em Georgia}
+#orders>div:first-child span{display:block;margin:5px;color:#d6e5fc}
+#orders>div:first-child div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}

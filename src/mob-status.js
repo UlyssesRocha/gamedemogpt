@@ -34,7 +34,7 @@ export function towerStatusIds(tower){
 export function applyTowerStatuses(enemy,tower){
   for(const id of towerStatusIds(tower)){if(id==="stun"&&tower.root==="wax"&&!tower.stage&&tower.hitCount%3!==0)continue;if(applyMobStatus(enemy,id)&&(id==="burn"||id==="corrosion")){
     const grade=tower.grade??1,stage=tower.stage??0;
-    const power=(id==="burn"?3:5)*[1,1.6,2.8,4.5,7,10][grade-1]*(1+stage*.8);
+    const power=(id==="burn"?3:5)*(stage?1+stage*.8:.55+.05*(grade-1));
     enemy.dotSource??={};
     // Same effect refreshes, strongest power wins; equal/weaker refreshes keep its owner.
     if(tower.abilities){enemy.dotPower??={};if(!(id in enemy.dotPower)||power>enemy.dotPower[id]||enemy.dotSource[id]==null)enemy.dotSource[id]=tower.id;enemy.dotPower[id]=Math.max(enemy.dotPower[id]??0,power);}

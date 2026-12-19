@@ -198,6 +198,12 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     const label=status||(missing.length?"Needs "+missing.map(name).join(", "):pins.has(r.id)?"Tracked":"");
     footer.append(parts,node("span","pieceCost",pieces+" pcs"));
     if(label)footer.append(node("span","flag",label));
+    const partners=r.ingredients.slice(1).map(elementInfo).filter(part=>part.crafted&&part.design!==r.design);
+    if(partners.length){
+      const line=node("span","partnerNames","+ "+partners.map(part=>part.name).join(" + "));
+      line.style.cssText="flex-basis:100%;font:500 max(10px,.76em)/1.25 system-ui;color:#b8e5ff;text-align:left;overflow-wrap:anywhere";
+      footer.append(line);
+    }
     b.append(info,art,statRow(r,true),footer);
     b.onclick=()=>path(r.id,true);
     return b;
@@ -268,9 +274,13 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
       }
       if(branch){
         const note=node("div","branchNote");
-        note.style.gridColumn=(first.tier+2)+" / -1";
+        // At Bind IV the ability occupies the two free columns left of the fork.
+        note.style.gridColumn=first.tier===3?"1 / 3":(first.tier+2)+" / -1";
+        note.style.gridRow="1";
         note.append(node("strong","","Signature ability"),node("span","",first.r.sig.text));
-        row.append(note);
+        if(first.tier===3&&rails.some(rail=>rail.parent.depth<3)){
+          row.children[row.children.length-1].append(note);
+        }else row.append(note);
       }
       list.append(row);
     }

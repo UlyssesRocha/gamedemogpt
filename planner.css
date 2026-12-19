@@ -237,3 +237,22 @@
 }
 #scrollSelection .planRarity[data-rank="3"]{color:#e5bdff;background:#33214f}
 #scrollSelection .planRarity[data-rank="4"]{color:#ffdc86;background:#3c2c1b}
+
+/* Keep the caption in the existing label row and let the artwork flex. */
+#scrollSelection #scrollChoices .seal{
+ grid-template-columns:minmax(0,1fr);padding:2px 2px 4px;row-gap:2px;
+}
+#scrollSelection .sealLabel{
+ width:100%;line-height:1.05;text-align:center;color:var(--ivory);
+ text-shadow:0 1px 3px #06132d;
+}
+#scrollSelection .sealRole{
+ display:block;margin-top:.22em;font:500 clamp(9px,1.03vw,15px)/1.12 system-ui;
+ color:#bdd2ed;text-wrap:balance;white-space:normal;
+}
+#scrollSelection .seal[aria-pressed=true] .sealRole,
+#scrollSelection .seal[data-swap=add] .sealRole{color:#a2e8f6}
+@media(max-height:420px){
+ #scrollSelection #scrollChoices .seal{padding:1px 1px 2px;row-gap:1px}
+ #scrollSelection .sealRole{margin-top:1px}
+}

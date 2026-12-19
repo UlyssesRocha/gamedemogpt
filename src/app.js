@@ -1265,7 +1265,7 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasNumber").textContent=(swap?"SWAP PREVIEW · ":"ATLAS ")+String(atlas.index+1).padStart(2,"0")+" / 56";
  $("atlasName").textContent=atlas.name;
  $("atlasRoots").replaceChildren(...roots.map(elementBadge));
- $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Early","Mid","Late"][i]+" · "+n)));
+ $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Bind I","Bind II","Bind III","Bind IV"][i]+" · "+n)));
  for(const key of ["style","strategy","strength","weakness"])$("atlas"+key[0].toUpperCase()+key.slice(1)).textContent=atlas[key];
  $("atlasTowers").replaceChildren(...atlas.featured.map(({r},i)=>{
    const card=makeNode("button","atlasTower");

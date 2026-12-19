@@ -1,7 +1,7 @@
-import {atlasFor} from "./atlases.js?v=seal1";
+import {atlasFor} from "./atlases.js?v=commands1";
 import { plannerIcon } from "./planner-icons.js";
-import { towerProfile } from "./tower-inspector.js?v=seal1";
-import { towerForScrolls, ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=curves1";
+import { towerProfile } from "./tower-inspector.js?v=commands1";
+import { towerForScrolls, ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=commands1";
 
 const bindings = new Map(ALL_BINDINGS.map(r => [r.id,r]));
 const costs = new Map();
@@ -13,7 +13,7 @@ function cost(id) {
   }
   return costs.get(id);
 }
-const stages = ["Bind I","Bind II","Bind III","Bind IV"];
+const stages = ["Bind I","Bind II","Bind III","Bind IV","Bind V"];
 const owners = new Map();
 function skills(r) { return r.special.split(",").filter(Boolean); }
 for (const r of RECIPES) for (const skill of skills(r)) {
@@ -245,7 +245,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     art.dataset.id=r.id;
     art.append(icon(r.id));
     const info=node("span","planInfo");
-    info.append(node("strong","",r.name),node("small","",r.sig?r.powerLabel:combatRole(r)));
+    info.append(node("strong","",r.name),node("small","",(r.sig?r.powerLabel:combatRole(r))+(r.commands?" · "+r.commands.at(-1).label:"")));
     if(rarityIcon[r.rarity]){
       const badge=node("span","planRarity",rarityIcon[r.rarity]+" "+r.rarity);
       badge.dataset.rank=rarityRank[r.rarity];

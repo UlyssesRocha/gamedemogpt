@@ -66,7 +66,8 @@ export function towerProfile(t){
  if(t.brand)description+=" Targets take 12% more hit damage for 2s.";
  if(t.puppetArc)description+=" Puppet attacks arc to a second foe for 40% damage.";
  if(t.sig)description=t.sig.text+" "+description;
- const rank=t.sig?"Signature":t.stage?["","Construct","Advanced","Ascended","Legendary"][t.stage]??"Crafted":"Grade "+["","I","II","III","IV","V","VI"][t.grade??1];
+ if(t.commands)description+=" Commands · "+t.commands.map(c=>c.label+" — "+c.hint).join(" ");
+ const rank=t.sig?"Signature":t.stage?["","Construct","Advanced","Ascended","Legendary","Ultimate"][t.stage]??"Crafted":"Grade "+["","I","II","III","IV","V","VI"][t.grade??1];
  return {power:labels[power]??title(power),style,description,detail,tags:[...new Set(tags)],stats,elements,rank,lore:lore[t.design??t.root]??"An invention from the enchanted Atlas."};
 }
 // Keep selection independent of recipe-browser disclosure.

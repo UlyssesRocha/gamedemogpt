@@ -1,3 +1,4 @@
+import {motif} from "./evolution-art.js";
 // Each recipe is built around one named mechanism. Components share a material
 // language with their parents. Dimensions are in tiles, Y is up and +Z faces out.
 export function buildHybrid(g,art,stage,kit){
@@ -588,5 +589,74 @@ export function buildHybrid(g,art,stage,kit){
       outlet(raptor,0,.13,.158);break;
     }
     default:throw new Error("Missing hybrid design: "+art.id);
+  }
+  // Keep the emitter on the original mechanism. The satellites use the same
+  // pose tracks as its moving parts so charge, recoil and reduced motion agree.
+  if(stage<2)return;
+  const kind=motif(art,stage);
+  const radius=stage===2?.313:.343;
+  const height=stage===2?.49:.71;
+  const orbit=stage===3?joint(g,"satellite orbit",0,0,0,{spinY:.52}):g;
+  pair(s=>{
+    const part=joint(orbit,kind+" satellite",s*radius,height,0,
+      {y:[stage===2?.028:.055,-.04,.086],rz:[s*.105,-s*.19,s*.18]},s*1.5);
+    part.scale.setScalar(stage===2?.82:1);
+    switch(kind){
+      case "waves":
+        stream(part,[[0,-.22,0],[s*.08,-.035,0],[s*.06,.18,0],[-s*.045,.2,0],[-s*.05,.1,0]],.028,c);
+        droplet(part,-s*.045,.018,0,.035,ice);break;
+      case "pages":{
+        const leaf=joint(part,"floating volume",0,0,0,{rx:[.25,.13,-.26]});
+        leaf.rotation.x=.62;leaf.rotation.y=s*.44;
+        cube(leaf,.24,.037,.18,brass,0,0,0);
+        for(const j of [-1,1])cube(leaf,.11,.038,.165,ivory,j*.058,.029,0).rotation.z=j*.23;
+        break;
+      }
+      case "trident":
+        beam(part,[0,-.215,0],[0,.25,0],.018,gold);
+        tube(part,[[-.085,.18,0],[0,.035,0],[.085,.18,0]],.014,brass);
+        crystal(part,0,.24,0,.16,.048,ice);break;
+      case "wheels":{
+        const wheel=joint(part,"clock escapement",0,0,0,{tick:s*.62});
+        ring(wheel,.121,.019,gold,0,0,0,true);
+        beam(wheel,[0,-.12,0],[0,.12,0],.012,brass);
+        light(wheel,0,0,0,.055);break;
+      }
+      case "wings":case "petals":
+        for(let j=0;j<3;j++)pane(part,0,-.13,j*.025,.37-j*.06,.058,j===1?ivory:c,-s*(.08+j*.35));
+        break;
+      case "lamps":
+        ring(part,.11,.016,brass,0,0,0,true);flame(part,0,0,0,.186);break;
+      case "strings":
+        tube(part,[[0,-.185,0],[s*.079,0,0],[0,.19,0]],.021,brass);
+        for(const x of [0,.038])beam(part,[s*x,-.135,0],[s*x,.14,0],.009,c);
+        break;
+      case "towers":
+        cyl(part,.073,.091,.31,dark,0,0,0,6);
+        cyl(part,0,.108,.15,brass,0,.222,0,6);
+        crystal(part,0,0,.082,.17,.034,c);break;
+      case "rays":
+        for(const angle of [0,Math.PI/2])crystal(part,0,0,0,.32,.039,gold,angle);
+        light(part,0,0,.025,.06);break;
+      case "shards":
+        crystal(part,0,0,0,.44,.086,c,-s*.23);ring(part,.099,.013,gold,0,-.052,0);break;
+    }
+  });
+  if(stage===3){
+    const halo=joint(g,"suspended arc",0,1.02,0,{y:[.036,-.09,.085]});
+    ring(halo,.24,.014,gold,0,0,0);
+    pair(s=>light(halo,s*.24,0,0,.048));
+  }
+  if(stage===4){
+    const diadem=joint(g,"sovereign diadem",0,1.17,0,{spinY:.72,y:[.046,-.08,.107]});
+    ring(diadem,.198,.023,gold,0,0,0);
+    radial(diadem,5,0,(socket,i)=>crystal(socket,0,.052,.194,i%2?.144:.213,.047,i%2?gold:c));
+    if(kind==="trident"){
+      const vortex=joint(g,"codex whirlpool",0,.45,0,{spinY:-1.34});
+      pair(s=>stream(vortex,Array.from({length:13},(_,i)=>{
+        const a=i*.38,r=.21+i*.014;
+        return [s*r*Math.cos(a),i*.044,s*r*Math.sin(a)];
+      }),.021,c));
+    }
   }
 }

@@ -6,7 +6,7 @@ import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=curves1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=seal1";
 
-import { atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=curves1";
+import { atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=turbo8";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=seal1";
@@ -1318,7 +1318,7 @@ function openScrollSelection(){
  $("scrollChoices").querySelector("button").focus({preventScroll:true});
 }
 $("matchMode").onchange=()=>{
- $("modeRules").textContent=$("turboMode").checked?"2 waves · 1.5× · Place 7 · Keep 2":"1 wave · Place 5 · Keep 1";
+ $("modeRules").textContent=$("turboMode").checked?"2 waves · 1.5× · Place 8 · Keep 2":"1 wave · Place 5 · Keep 1";
 };
 function beginMatch(){
  if(game.phase!=="select"||!validScrolls(chosenScrolls)||!landscape())return;

@@ -418,7 +418,7 @@ function newHand(game, rng) {
   for(const t of game.towers){delete t.skillJobs;delete t.skillWait;delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
-  game.hand = Array.from({length:game.turbo?7:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
+  game.hand = Array.from({length:game.turbo?8:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
   prepareWavePlans(game,rng);
   game.used = [];
   game.placements = [];
@@ -426,7 +426,7 @@ function newHand(game, rng) {
   game.selectedPlaced = null;
   game.selectedTowers = [];
   game.phase = "place";
-  game.message = game.turbo?"Turbo · Place seven, keep two.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
+  game.message = game.turbo?"Turbo · Place eight, keep two.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
 export function createGame(rng = Math.random, roots = SCROLL_ROOTS, mode = "classic") {
   if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");

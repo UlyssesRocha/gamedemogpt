@@ -5,18 +5,20 @@ import {createGame,placeElement,confirmKeeper,stepCombat,upcomingWave,summarizeW
 function build(){
   const game=createGame(()=>0,undefined,"turbo");
   for(let i=0;i<7;i++)assert.equal(placeElement(game,6+i,1,i),null);
+  assert.equal(game.phase,"place");
+  assert.equal(placeElement(game,13,1,7),null);
   assert.equal(game.phase,"choose");
   return game;
 }
 
-test("Turbo keeps two distinct pieces atomically and leaves five walls",()=>{
+test("Turbo keeps two distinct pieces atomically and leaves six walls",()=>{
   const g=build(),[a,b]=g.placements;
   assert.ok(confirmKeeper(g,a.id));
   assert.ok(confirmKeeper(g,a.id,a.id));
-  assert.equal(g.placements.length,7);
+  assert.equal(g.placements.length,8);
   assert.equal(confirmKeeper(g,a.id,b.id),null);
   assert.equal(g.towers.length,2);
-  assert.equal(g.walls.size,5);
+  assert.equal(g.walls.size,6);
   assert.equal(createGame().hand.length,5);
 });
 
@@ -42,7 +44,7 @@ test("Turbo overlaps the original rosters, then advances to the previewed pair",
   assert.equal(g.wave,3);
   assert.equal(g.phase,"place");
   assert.deepEqual(upcomingWave(g),next);
-  assert.equal(g.hand.length,7);
+  assert.equal(g.hand.length,8);
 });
 
 test("second-wave bosses use their own chapter stats",()=>{
@@ -104,7 +106,7 @@ test("a solo opening boss gets a head start before the next Turbo group",()=>{
   const g=createGame(()=>0,undefined,"turbo");
   beginNextWave(g,()=>0);
   beginNextWave(g,()=>0);
-  for(let i=0;i<7;i++)assert.equal(placeElement(g,6+i,1,i),null);
+  for(let i=0;i<8;i++)assert.equal(placeElement(g,6+i,1,i),null);
   assert.equal(confirmKeeper(g,g.placements[0].id,g.placements[1].id),null);
   stepCombat(g,0.05);
   assert.deepEqual(g.enemies.map(e=>e.wave),[5]);

@@ -15,7 +15,7 @@ export function groupBindingOptions(options,findRecipe,exactSize=null){
 }
 
 export function compareBindingResults(a,b){
-  return Number(!!a.refinement)-Number(!!b.refinement)||
+  return Number(!!b.sig)-Number(!!a.sig)||Number(!!a.refinement)-Number(!!b.refinement)||
     (b.stage??0)-(a.stage??0)||
     b.ingredients.length-a.ingredients.length||
     (b.grade??0)-(a.grade??0)||

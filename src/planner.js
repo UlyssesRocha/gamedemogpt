@@ -1,7 +1,7 @@
-import {atlasFor} from "./atlases.js?v=highlights1";
+import {atlasFor} from "./atlases.js?v=seal1";
 import { plannerIcon } from "./planner-icons.js";
-import { towerProfile } from "./tower-inspector.js?v=boost-hud1";
-import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=undo1";
+import { towerProfile } from "./tower-inspector.js?v=seal1";
+import { ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=seal1";
 
 const bindings = new Map(ALL_BINDINGS.map(r => [r.id,r]));
 const costs = new Map();
@@ -23,8 +23,8 @@ export const plans = RECIPES.map(r=>{
   const {pieces,depth} = cost(r.id), roots = recipeRoots(r.id);
   const score = pieces + depth + roots.length - 3;
   const exclusive = skills(r).filter(s=>owners.get(s).size===1);
-  return {r,roots,pieces,depth,exclusive,tier:score<=6?0:score<=19?1:2};
-}).sort((a,b)=>b.exclusive.length-a.exclusive.length || a.pieces-b.pieces || a.r.name.localeCompare(b.r.name));
+  return {r,roots,pieces,depth,exclusive,tier:r.sig?["early","mid","late"].indexOf(r.entry):score<=6?0:score<=19?1:2};
+}).sort((a,b)=>Number(!!b.r.sig)-Number(!!a.r.sig)||b.exclusive.length-a.exclusive.length || a.pieces-b.pieces || a.r.name.localeCompare(b.r.name));
 
 const node=(tag,cls,text)=>{
   const el=document.createElement(tag);
@@ -87,6 +87,7 @@ function statRow(r,compact){
   return row;
 }
 function combatRole(r){
+  if(r.sig)return "✦ Signature · "+r.powerLabel;
   if(r.power==="control")return r.special.includes("rewind")?"Pushes enemies back":r.special.includes("possess")?"Turns enemies into allies":"Freezes enemies";
   if(r.power==="curse")return "Amplifies damage";
   if(r.power==="boost")return r.special.includes("overcharge")?"3s boost every 10s":"Allied tower boost";
@@ -161,6 +162,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   function card(p,status) {
     const {r,exclusive,pieces,depth}=p;
     const b=node("button","planCard"+(exclusive.length?" rare":""));
+    if(r.sig)b.classList.add("signatureCard");
     b.dataset.status=status;
     const art=node("span","planArt");
     art.dataset.id=r.id;

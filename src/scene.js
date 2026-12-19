@@ -1,3 +1,4 @@
+import {crownTower,animateCrown} from "./signature-art.js?v=seal1";
 import {atlasKeys} from "./tower-atlas.js";
 import { poseInk, inkModels } from "./ink-models.js?v=inkskills1";
 import { lightAtlas, boardShadows } from "./atelier.js";
@@ -19,7 +20,7 @@ import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
 import { makeAtlasTower } from "./tower-art.js?v=growth1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=bindpair1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=seal1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -56,7 +57,7 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
   }
   function badge(id,isUpgrade,x,y,r,edge){
     const info=elementInfo(id),slot=atlasKeys.indexOf(info.design||info.root);
-    const ring=isUpgrade?"#62e3df":edge;
+    const ring=info.sig?"#ffd570":isUpgrade?"#62e3df":edge;
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(r/57,r/57);
@@ -376,7 +377,7 @@ export class AtlasScene {
       for(const k of game.walls){const [x,z]=k.split(",").map(Number),obj=makeParchmentWall(mazeCells,x,z,game.walls);obj.position.set(x-8,.05,z-8);obj.userData.tile={x,z};
         this.objects.add(obj);}
       for(const t of [...game.towers,...game.placements.map(p=>({...p,color:p.color??MATERIALS[p.type]?.color,temp:true}))]) {
-        const obj=makeTower(t);obj.position.set(t.x-8,0,t.z-8);
+        const obj=makeTower(t);if(t.sig)crownTower(obj,t);obj.position.set(t.x-8,0,t.z-8);
         // The foundation is static and stays in this tower's logical tile.
         const foundation=makeTowerFoundation(mazeCells,game.walls,t.x,t.z);
         if(foundation.children.length)obj.add(foundation);
@@ -705,6 +706,7 @@ export class AtlasScene {
         const radius=state.fieldCast?.radius??Math.min(state.range,state.effectRadius);
         target=enemies.find(e=>Math.hypot(e.x-state.x,e.z-state.z)<=radius);
       }
+      if(tower.userData.regalia)animateCrown(tower,t,reduced,state);
       animateTower(tower,t,reduced,{dt,target,cooldown:state?.cooldown,interval:state?.interval});
     }
     for(const e of this.game?.enemies??[]){

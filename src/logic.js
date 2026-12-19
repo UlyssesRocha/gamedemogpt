@@ -1,4 +1,5 @@
-import {compareBindingResults} from "./binding-selector.js?v=bindpair1";
+import {signatures,resonates,resonanceText} from "./signatures.js?v=seal1";
+import {compareBindingResults} from "./binding-selector.js?v=seal1";
 import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
 import { movement } from "./movement.js?v=inkskills1";
 import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=inkskills1";
@@ -175,6 +176,20 @@ export const RECIPES=rows.map(([name,input,root,ability,family,stage])=>{
  if(p?.design==="far-reaching-quill"&&stage>=3)r.detection=4+stage*.4;
  known[r.id]=r;return r;
 });
+for(const [index,[key,name,ingredients,trigger,extra,entry]] of signatures.entries()){
+ const [parent,b,c]=ingredients.map(id=>known[id]);
+ const id="signature-"+key.toLowerCase(),stage=parent.stage+1;
+ const budgetDps=(parent.budgetDps+b.budgetDps+c.budgetDps)*.94;
+ const utility=parent.power==="curse"?[0,.18,.24,.30,.40][stage]:[0,.12,.18,.25,.35][stage];
+ const sig={key,index,trigger,extra,text:resonanceText(parent.power,trigger,extra)};
+ const r={...parent,id,name,stage,entry,sig,ingredients,a:ingredients[0],b:ingredients[1],
+   budgetDps,utility,damage:Math.round(parent.damage*budgetDps/parent.budgetDps),
+   targetLimit:parent.targetLimit+1,range:parent.range?parent.range+.15:0,
+   effectRadius:parent.effectRadius+.12,
+   abilities:parent.power==="boost"?[]:[...new Set([...parent.abilities,extra])]};
+ known[id]=r;
+ RECIPES.push(r);
+}
 export const REFINEMENTS=Object.keys(ROOTS).flatMap(root=>[1,2,3,4,5].map(g=>{const a=gradeType(root,g),id=gradeType(root,g+1);return {...MATERIALS[id],id,a,b:a,ingredients:[a,a],refinement:true};}));
 export const ALL_BINDINGS=[...REFINEMENTS,...RECIPES];
 export const elementInfo=type=>known[type];
@@ -889,10 +904,19 @@ function shotEvent(game,t,e,from=t,hop=0){
  game.shots.push({serial:game.shotSerial,design:t.design,hop,sourceId:hop?from.id:undefined,
   flying:!!e.flying,from:{x:from.x,z:from.z},to:{x:e.x,z:e.z},targetId:e.id,towerId:t.id,towerType:t.type,root:t.root,family:t.family,stage:t.stage??0,abilities:t.abilities,grade:t.grade,power:t.power,activation:t.activation,effect:t.effect,color:t.color,ttl:.16});
 }
+function markResonance(game,t,e){
+ if(!t.sig||!rootFraction(t,e))return;
+ if(resonates(t.sig.trigger,e,game.enemies))e.resonanceUntil=game.time+2;
+ const extra=t.sig.extra;
+ if(extra==="link"){e.linkTime=2.5;e.linkShare=.24;}
+ else if(!(e.elementImmunities??[]).includes(extra==="burn"?"coal":extra==="corrosion"?"poison":null))
+   applyTowerStatuses(e,{...t,abilities:[extra]});
+}
 function attack(game,t,e,amount,mult=1,show=true,untargeted=false,from=t,hop=0){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
- const hit=Math.max(0,amount*mult*fraction*(movement(e.variant).style==="Burrower"&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
+ const resonance=t.sig&&resonates(t.sig.trigger,e,game.enemies)?1.25:1;
+ const hit=Math.max(0,amount*resonance*(e.resonanceUntil>game.time?1.12:1)*mult*fraction*(movement(e.variant).style==="Burrower"&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
  damageEnemy(game,t.id,e,blockHit(e,t,hit));
  if(t.abilities?.includes("erosion")){e.erosion=Math.min(.4,.10+(t.grade??1)*.025+(t.stage??0)*.045);e.erosionTime=2.5;}
  if(t.abilities?.includes("link")){e.linkTime=2.5;e.linkShare=.18+stageOf(t)*.04;}
@@ -912,6 +936,11 @@ export function boostsFor(t,towers,time,sources=null){
   const kind=(b.special??"power").split(",")[0],v=b.utility??.12;
   const stat=Object.hasOwn(out,kind)?kind:"power",bonus=kind==="overcharge"?v*1.6:v;
   const active=kind!=="overcharge"||time%10<3;
+  if(b.sig){
+    const secondary=b.sig.trigger;
+    out[secondary]=Math.max(out[secondary],.08);
+    if(sources)sources.push({id:b.id,name:b.name,x:b.x,z:b.z,kind:secondary,stat:secondary,bonus:.08,active:true});
+  }
   if(active)out[stat]=Math.max(out[stat],bonus);
   if(sources)sources.push({id:b.id,name:b.name??elementInfo(b.type)?.name??b.type,x:b.x,z:b.z,kind,stat,bonus,active});
  }
@@ -974,7 +1003,7 @@ function combatTowers(game,dt,rng){
   }
   if(t.cooldown>0)continue;
   if(power==="curse"){
-   const v=t.utility??.12;for(const e of candidates.slice(0,t.targetLimit??5)){if(!rootFraction(t,e))continue;e.curse=Math.max(e.curse??0,v);e.curseTime=2.3;if(t.special?.includes("link")){e.linkTime=2.3;e.linkShare=v;}if(t.special?.includes("slow"))applyTowerStatuses(e,{...t,abilities:["slow"]});if(t.special?.includes("contagion")){for(const n of game.enemies.filter(n=>n!==e&&targetable(t,n,true)&&dist(n,e)<1.3).slice(0,2)){if(rootFraction(t,n)){n.curse=Math.max(n.curse??0,v*.65);n.curseTime=2.3;}}}shotEvent(game,t,e);}
+   const v=t.utility??.12;for(const e of candidates.slice(0,t.targetLimit??5)){if(!rootFraction(t,e))continue;markResonance(game,t,e);e.curse=Math.max(e.curse??0,v);e.curseTime=2.3;if(t.special?.includes("link")){e.linkTime=2.3;e.linkShare=v;}if(t.special?.includes("slow"))applyTowerStatuses(e,{...t,abilities:["slow"]});if(t.special?.includes("contagion")){for(const n of game.enemies.filter(n=>n!==e&&targetable(t,n,true)&&dist(n,e)<1.3).slice(0,2)){if(rootFraction(t,n)){n.curse=Math.max(n.curse??0,v*.65);n.curseTime=2.3;}}}shotEvent(game,t,e);}
    t.cooldown=interval;continue;
   }
   if(power==="artillery"||power==="nuker"){
@@ -1014,7 +1043,7 @@ function combatTowers(game,dt,rng){
   t.hitCount=(t.hitCount??0)+1;
   if(power==="control"){
    if(t.special?.includes("possess")||t.special?.includes("rewind")||t.special?.includes("freeze")){
-    for(const e of candidates.slice(0,t.special.includes("possess")?Math.min(3,s):Math.min(5,s+1))){controlEnemy(game,t,e);shotEvent(game,t,e);}
+    for(const e of candidates.slice(0,t.special.includes("possess")?Math.min(3,s):Math.min(5,s+1))){markResonance(game,t,e);controlEnemy(game,t,e);shotEvent(game,t,e);}
    }else attack(game,t,target,dmg);
   }else if(power==="executioner"){
    attack(game,t,target,dmg);if(!target.boss&&rootFraction(t,target)>0&&target.hp>0&&target.hp/target.maxHp<=Math.min(.12,.03+s*.02))damageEnemy(game,t.id,target,target.hp);

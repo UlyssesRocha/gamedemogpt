@@ -81,8 +81,8 @@ export function atlasFor(roots,plans){
  const entry=catalogue.get(key);
  if(!entry||roots.length!==5)return null;
  const pool=plans.filter(p=>p.roots.every(k=>roots.includes(k)));
- const signature=pool.find(p=>p.tier===2&&p.r.design===entry.design);
- if(!signature)throw Error("Missing late tower for "+entry.name);
+ const signature=pool.find(p=>p.r.sig?.key===key)??pool.find(p=>p.tier===2&&p.r.design===entry.design);
+ if(!signature)throw Error("Missing signature tower for "+entry.name);
  const families=pool.filter(p=>p.r.stage===1).map(p=>p.r);
  const group=families.filter(r=>["chain","area","multi","splash","pulse","piercing","directional"].includes(r.power)).length;
  const support=families.filter(r=>r.power==="boost").length;

@@ -42,7 +42,8 @@ export function towerProfile(t){
  default:break;
  }
  const applied=["boost","vision"].includes(power)?[]:power==="curse"?special.includes("slow")?["slow"]:[]:power==="control"&&special.includes("possess")?[]:power==="control"&&special.includes("rewind")?[]:a.filter(k=>effects[k]&&k!=="contagion");
- if(applied.length&&power!=="curse"&&!(power==="control"&&special.includes("freeze")))description+=" Applies "+applied.map(k=>effects[k].toLowerCase()).join(", ")+ ".";
+ const otherEffects=applied.filter(k=>k!==t.sig?.extra);
+ if(otherEffects.length&&power!=="curse"&&!(power==="control"&&special.includes("freeze")))description+=" Applies "+otherEffects.map(k=>effects[k].toLowerCase()).join(", ")+ ".";
  const tags=[labels[power]??title(power),style,...(power==="boost"?["Map-wide"]:power==="vision"?["Hidden enemies"]:t.air&&t.ground!==false?["Ground + air"]:t.air?["Air only"]:["Ground"]),...applied.map(k=>effects[k])];
  const stats=[];
  const add=(label,value,icon,explanation)=>stats.push({label,value:String(value),icon,explanation});
@@ -62,7 +63,8 @@ export function towerProfile(t){
  }
  if(t.detection>0&&power!=="vision")add("Detection",round(t.detection),"range","Reveals hidden enemies in this radius.");
  const elements=[...new Set((t.damageRoots??[t.root]).filter(r=>roots.includes(r)))];
- const rank=t.stage?["","Construct","Advanced","Ascended","Legendary"][t.stage]??"Crafted":"Grade "+["","I","II","III","IV","V","VI"][t.grade??1];
+ if(t.sig)description=t.sig.text+" "+description;
+ const rank=t.sig?"Signature":t.stage?["","Construct","Advanced","Ascended","Legendary"][t.stage]??"Crafted":"Grade "+["","I","II","III","IV","V","VI"][t.grade??1];
  return {power:labels[power]??title(power),style,description,detail,tags:[...new Set(tags)],stats,elements,rank,lore:lore[t.design??t.root]??"An invention from the enchanted Atlas."};
 }
 // Keep selection independent of recipe-browser disclosure.

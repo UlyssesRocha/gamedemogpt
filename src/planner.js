@@ -130,10 +130,77 @@ const scrollRoles = {
   sand:"Armor reduction", feather:"Rapid attacks"
 };
 
+// Route secondary inputs between columns, crossing columns only in a row gap.
+function connectIngredients(list,cells){
+  const svg=tag=>document.createElementNS("http://www.w3.org/2000/svg",tag);
+  const layer=svg("svg");
+  layer.setAttribute("class","ingredientLinks");
+  layer.setAttribute("aria-hidden","true");
+  list.append(layer);
+  const links=[];
+  for(const [id,target] of cells){
+    const recipe=bindings.get(id);
+    recipe.ingredients.slice(1).forEach((from,index)=>{
+      const source=cells.get(from);
+      if(!source||source===target)return;
+      const group=svg("g"),line=svg("path"),tip=svg("path"),dot=svg("circle");
+      dot.setAttribute("r","2.5");
+      group.setAttribute("class",index?"secondInput":"firstInput");
+      group.append(line,tip,dot);
+      layer.append(group);
+      links.push({source,target,index,group,line,tip,dot});
+    });
+  }
+  function draw(){
+    const box=list.getBoundingClientRect();
+    const bounds=new Map();
+    for(const cell of cells.values()){
+      const b=cell.getBoundingClientRect();
+      const x=b.left-box.left+list.scrollLeft,y=b.top-box.top+list.scrollTop;
+      bounds.set(cell,{x,y,right:x+b.width,height:b.height});
+    }
+    const head=list.firstElementChild;
+    const gap=parseFloat(getComputedStyle(list).rowGap);
+    const gutter=parseFloat(getComputedStyle(head).columnGap);
+    layer.setAttribute("width",head.offsetWidth);
+    layer.setAttribute("height",Math.max(0,...Array.from(bounds.values(),b=>b.y+b.height)));
+    for(const {source,target,index,line,tip,dot} of links){
+      const a=bounds.get(source),b=bounds.get(target);
+      const start=a.y+a.height*(index?.73:.27),end=b.y+b.height*(index?.76:.24);
+      const lane=gutter*(index?.65:.35);
+      const x=a.right+lane,turn=b.x-gutter+lane;
+      const y=b.y-gap*(index?.68:.32);
+      const bridge=Math.abs(x-turn)<1?"":" V"+y+" H"+turn;
+      line.setAttribute("d","M"+a.right+" "+start+" H"+x+bridge+" V"+end+" H"+b.x);
+      dot.setAttribute("cx",a.right);dot.setAttribute("cy",start);
+      tip.setAttribute("d","M"+b.x+" "+end+" l-7 -4 v8 Z");
+    }
+  }
+  function highlight(active){
+    layer.classList.toggle("tracing",!!active);
+    for(const {source,target,group} of links){
+      const lit=source===active||target===active;
+      group.classList.toggle("lit",lit);
+      if(lit)layer.append(group);
+    }
+  }
+  for(const cell of cells.values()){
+    cell.onpointerenter=()=>highlight(cell);
+    cell.addEventListener("focusin",()=>highlight(cell));
+    cell.onpointerleave=()=>highlight(null);
+    cell.addEventListener("focusout",()=>highlight(null));
+  }
+  const observer=new ResizeObserver(draw);
+  observer.observe(list);
+  for(const row of list.querySelectorAll(".bindChain,.chainHead"))observer.observe(row);
+  return ()=>observer.disconnect();
+}
+
 export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   const $ = id=>document.getElementById(id);
   const name = id=>elementInfo(id).name.replace(/ I$/,"");
   const tabs = ["Available","Not available","All"];
+  let disconnect;
   let tab=0, incoming=null, outgoing=null;
   const fits = (p,list)=>p.roots.every(id=>list.includes(id));
   const buttons=SCROLL_ROOTS.map(id=>{
@@ -198,17 +265,13 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     const label=status||(missing.length?"Needs "+missing.map(name).join(", "):pins.has(r.id)?"Tracked":"");
     footer.append(parts,node("span","pieceCost",pieces+" pcs"));
     if(label)footer.append(node("span","flag",label));
-    const partners=r.ingredients.slice(1).map(elementInfo).filter(part=>part.crafted&&part.design!==r.design);
-    if(partners.length){
-      const line=node("span","partnerNames","+ "+partners.map(part=>part.name).join(" + "));
-      line.style.cssText="flex-basis:100%;font:500 max(10px,.76em)/1.25 system-ui;color:#b8e5ff;text-align:left;overflow-wrap:anywhere";
-      footer.append(line);
-    }
     b.append(info,art,statRow(r,true),footer);
     b.onclick=()=>path(r.id,true);
     return b;
   }
   function paint(){
+    disconnect?.();
+    const cells=new Map();
 
     const preview=outgoing?chosen.map(id=>id===outgoing?incoming:id):chosen;
     const available=plans.filter(p=>fits(p,chosen));
@@ -270,6 +333,23 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
         if(plan.tier)cell.classList.add("fromParent");
         const status=outgoing?(current.has(plan.r.id)?"− Lose":"+ Gain"):"";
         cell.append(card(plan,status));
+        cells.set(plan.r.id,cell);
+        const partners=plan.r.ingredients.slice(1).map(elementInfo).filter(part=>part.crafted);
+        if(partners.length){
+          const names=node("div","partnerNames");
+          for(const part of partners){
+            const jump=node("button","partnerJump","↖ "+part.name);
+            jump.type="button";
+            jump.onclick=()=>{
+              const source=cells.get(part.id);
+              if(!source){path(part.id,true);return;}
+              source.firstElementChild.focus({preventScroll:true});
+              source.scrollIntoView({block:"center",inline:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+            };
+            names.append(jump);
+          }
+          cell.append(names);
+        }
         row.append(cell);
       }
       if(branch){
@@ -307,7 +387,10 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
       prompt.append(progress,node("h2","","Select "+SCROLL_COUNT+" scrolls for this match"),
         node("p","","Tap scrolls on the left to see which towers you can build."));
       $("planStages").replaceChildren(prompt);
-    }else $("planStages").replaceChildren(list);
+    }else{
+      $("planStages").replaceChildren(list);
+      if(cells.size&&typeof ResizeObserver!=="undefined")disconnect=connectIngredients(list,cells);
+    }
 
     const atlas=atlasFor(preview,plans);
     showAtlas(atlas,preview,!!outgoing);
@@ -332,7 +415,7 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
   $("recipePathDialog").addEventListener("close",clear);
   paint();
   return ()=>{
-
+    disconnect?.();
     $("recipePathDialog").removeEventListener("close",clear);
   };
 }

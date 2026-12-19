@@ -115,7 +115,7 @@ function renderTowerCard(t,tag,hint){
  header.append(makeNode("h2","",t.name),makeNode("span","codex-tower-state",tag),boostControl.button,disclosure);
  const meta=makeNode("div","codex-tower-meta");
  if(t.air)meta.append(makeNode("span","tower-trait","Air ✓"));
- meta.append(makeNode("strong","",profile.power),makeNode("span","",profile.style),makeNode("span","",profile.rank));
+ meta.append(makeNode("strong","",profile.power),makeNode("span","",profile.style),makeNode("span","",[t.rarity,profile.rank].filter(Boolean).join(" · ")));
  const desc=makeNode("p","codex-tower-description",profile.description+(profile.detail?" "+profile.detail:""));
  const flavor=makeNode("p","codex-tower-lore",profile.lore);
  const traits=makeNode("div","codex-tower-traits");
@@ -328,7 +328,7 @@ function openGuide(){
   const entries=recipeGuide(game,type).filter(e=>!e.recipe.refinement),list=$("guideRecipes");
   list.replaceChildren();
   $("guideIntro").textContent=entries.length?(selected.canBind?"New and retained pieces can bind immediately. Any result using a new piece is a keeper candidate.":"Plan combinations for the next building phase."):craftedRecipe?"This is a crafted tower. Its original recipe is shown below.":"No direct crafted combinations use this exact grade with your chosen scrolls.";
-  if(material)list.append(makeNode("p","guide-note","Bind two identical pieces to reach the next grade (I–VI)."));
+  if(material)list.append(makeNode("p","guide-note","Bind two identical pieces to grow the same Common tower by one grade. Mix elements to unlock stronger towers."));
   let originRow=null;
   if(craftedRecipe){
     const row=makeNode("article","guide-recipe");
@@ -361,11 +361,12 @@ function openGuide(){
     const result=makeNode("div","guide-result"+(canBind?" unlocked":""));
     result.append(towerIcon(recipe.id),towerName(recipe.id),makeNode("small","",crafted?"Already crafted ×"+crafted:eligible?"Ingredients available":"Target tower"));
     chain.append(result);row.append(chain);
+    if(recipe.alternate)row.append(makeNode("small","guide-note","Last piece · "+catalystLabel(recipe)));
     const detail=makeNode("p","guide-note",effects[recipe.effect]+" · ");detail.append(towerDetail(recipe));
     row.append(detail);
     if(!eligible){
       const missing=ingredients.filter(i=>!i.placed&&!i.owned);
-      const note="Missing: "+missing.map(i=>elementInfo(i.type).name).join(" + ")+".";
+      const note="Missing: "+missing.map(i=>missingLabel(recipe,i.type)).join(" + ")+".";
       row.append(makeNode("p","guide-hint",note));
     }
     if(canBind){
@@ -818,7 +819,7 @@ function renderRecipeHud(){
   detail.append(line);
  }
  const missing=active.ingredients.filter(i=>!i.piece);
- if(missing.length){detail.append(makeNode("small","","Missing: "+missing.map(i=>elementInfo(i.type).name).join(" + ")));return;}
+ if(missing.length){detail.append(makeNode("small","","Missing: "+missing.map(i=>missingLabel(active.recipe,i.type)).join(" + ")));return;}
  if(!canBindEntry(active)){detail.append(makeNode("small","","Ingredients found · bind in the next building phase."));return;}
  const destination=makeNode("select","recipe-destination");destination.setAttribute("aria-label","Choose result tile");
  for(const t of bindingPool(game).filter(t=>recipeAccepts(active.recipe,t.type))){
@@ -840,7 +841,19 @@ function elementBadge(root){
  el.append(glyph,makeNode("span","",elementInfo(root).name.replace(/ I$/,"")));return el;
 }
 function recipeStageLabel(stage){return ["","Construct","Advanced","Ascended","Legendary"][stage]??"Crafted";}
-function recipeEquation(recipe){return equation(recipe.a,recipe.b,recipe.id,"",recipe.ingredients);}
+function catalystLabel(recipe){
+ return elementInfo(recipe.ingredients[2]).name+" or "+elementInfo(recipe.alternate).name;
+}
+function missingLabel(recipe,type){
+ return recipe.alternate&&type===recipe.ingredients[2]?catalystLabel(recipe):elementInfo(type).name;
+}
+function recipeEquation(recipe){
+ const line=equation(recipe.a,recipe.b,recipe.id,"",recipe.ingredients);
+ if(!recipe.alternate)return line;
+ const group=makeNode("div","recipe-alternatives");
+ group.append(line,makeNode("small","guide-note","Last piece · "+catalystLabel(recipe)));
+ return group;
+}
 function showRecipeRequirements(recipe,roots){
  const required=recipeRoots(recipe.id),missing=required.filter(r=>!roots.includes(r));
  const line=makeNode("div","recipe-requirements");
@@ -849,7 +862,7 @@ function showRecipeRequirements(recipe,roots){
 }
 function pathStep(recipe,roots,preview){
  const row=makeNode("div","recipe-path-step");
- row.append(makeNode("small","recipe-stage-label",recipeStageLabel(recipe.stage)),recipeEquation(recipe));
+ row.append(makeNode("small","recipe-stage-label",[recipe.rarity,recipeStageLabel(recipe.stage)].filter(Boolean).join(" · ")),recipeEquation(recipe));
  if(preview){
   const missing=recipeRoots(recipe.id).filter(r=>!roots.includes(r));
   row.append(makeNode("small",missing.length?"recipe-unavailable":"recipe-available",missing.length?"Needs "+missing.map(r=>elementInfo(r).name.replace(/ I$/,"")).join(", "):"Compatible with your selection"));
@@ -873,7 +886,7 @@ function openRecipePath(id,preview=catalogueMode==="preview"){
   b.type="button";b.onclick=()=>openRecipePath(r.id,preview);row.append(b);out.append(row);
  }
  if(!next.length)out.append(makeNode("p","recipe-empty",preview?"No further crafted upgrades.":"No further upgrades with your selected scrolls."));
- $("recipePathIntro").textContent=path.length>1?"Build these prerequisite towers in order. Each equation requires three distinct pieces of the exact grades shown.":"Bind the three ingredients of the exact grades shown.";
+ $("recipePathIntro").textContent=(recipe.sig?"Exclusive to this five-scroll Atlas. ":"")+"Bind three pieces per step. Higher material grades also work.";
  if(!$("recipePathDialog").open)$("recipePathDialog").showModal();
 }
 function catalogueCard(entry,preview,roots){
@@ -1028,7 +1041,7 @@ function openBindingOptions(source,required=[source.id],exact=false){
     const hero=makeNode("div","bind-result-hero");
     const portrait=portraitFrame(result,profile);
     const copy=makeNode("div","bind-result-copy");
-    copy.append(makeNode("small","bind-result-eyebrow",recipe.sig?"✦ ATLAS SIGNATURE":recipe.refinement?"GRADE UPGRADE":"NEW CONSTRUCT"),makeNode("h3","",result.name),makeNode("span","bind-result-role",profile.power+" · "+profile.rank),makeNode("p","",profile.description));
+    copy.append(makeNode("small","bind-result-eyebrow",recipe.sig?"✦ ATLAS SIGNATURE":recipe.refinement?"GRADE UPGRADE":recipe.rarity.toUpperCase()+" TOWER"),makeNode("h3","",result.name),makeNode("span","bind-result-role",profile.power+" · "+profile.rank),makeNode("p","",profile.description));
     if(!recipe.refinement&&recipe.stage===1&&pieces.some(p=>p.damage>0)&&result.damage===0)copy.append(makeNode("p","bind-keeper-note","Role change: consumes attacking pieces to create a support/control tower with no direct damage."));
     hero.append(portrait,copy);
     const stats=makeNode("div","bind-result-stats");
@@ -1254,13 +1267,10 @@ function openAtlas(atlas,roots,preview,swap){
  $("atlasRoots").replaceChildren(...roots.map(elementBadge));
  $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Early","Mid","Late"][i]+" · "+n)));
  for(const key of ["style","strategy","strength","weakness"])$("atlas"+key[0].toUpperCase()+key.slice(1)).textContent=atlas[key];
- $("atlasTowers").replaceChildren(...atlas.featured.map(({r,availability},i)=>{
+ $("atlasTowers").replaceChildren(...atlas.featured.map(({r},i)=>{
    const card=makeNode("button","atlasTower");
    card.type="button";
-   const rarity=r.sig?r.entry+" game":
-     availability===1?"Exclusive tower":
-     availability<10?"Super rare tower":
-     availability===10?"Rare tower":"Uncommon tower";
+   const rarity=r.sig?r.entry+" game":r.rarity+" tower";
    const detail=makeNode("span","atlasLabel");
    detail.append(makeNode("small","",(i===0?"Signature · ":"")+rarity),
      makeNode("b","",r.name),makeNode("small","",r.sig?r.sig.text:r.powerLabel));
@@ -1316,4 +1326,3 @@ $("guidedMode").onclick=()=>{
   $("modeStart").hidden=true;
   beginMatch();
 };
-

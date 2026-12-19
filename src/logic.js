@@ -355,7 +355,7 @@ function newHand(game, rng) {
   for(const t of game.towers){delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
-  game.hand = Array.from({length:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
+  game.hand = Array.from({length:game.turbo?7:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
   prepareWavePlans(game,rng);
   game.used = [];
   game.placements = [];
@@ -363,11 +363,11 @@ function newHand(game, rng) {
   game.selectedPlaced = null;
   game.selectedTowers = [];
   game.phase = "place";
-  game.message = isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
+  game.message = game.turbo?"Turbo · Place seven, keep two.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
-export function createGame(rng = Math.random, roots = SCROLL_ROOTS) {
+export function createGame(rng = Math.random, roots = SCROLL_ROOTS, mode = "classic") {
   if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");
-  const game = { nextId:0, scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
+  const game = { turbo:mode==="turbo", nextId:0, scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
     enemies:[], shots:[], mobDeaths:[], mobEscapes:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
     spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
   game.route = calculateRoute(game);
@@ -396,20 +396,25 @@ export function placeElement(game, x, z, handIndex) {
   game.used.push(handIndex);
   game.route=route;
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
-  if (game.used.length===5) {
+  if (game.used.length===game.hand.length) {
     game.phase="choose";
-    game.message="All five placed. Bind compatible pieces or choose one new defender to keep.";
+    game.message=game.turbo?"Choose two defenders or bind first.":"All five placed. Bind compatible pieces or choose one new defender to keep.";
   } else {
-    game.message=(5-game.used.length)+" placements remaining.";
+    game.message=(game.hand.length-game.used.length)+" placements remaining.";
   }
   return null;
 }
-export function keepElement(game, pieceId) {
-  if (game.phase !== "choose") return "Place all five elements first.";
+export function keepElement(game, pieceId, firstId=null) {
+  if (game.phase !== "choose") return "Finish placement first.";
   const chosen=game.placements.find(p=>p.id===pieceId);
   if (!chosen) return "Select a new piece or crafted keeper candidate.";
+  const keep=new Set([pieceId]);
+  if(game.turbo && game.placements.length>1){
+    if(firstId===pieceId || !game.placements.some(p=>p.id===firstId))return "Choose two different defenders.";
+    keep.add(firstId);
+  }
   for (const piece of game.placements) {
-    if (piece.id===chosen.id) {
+    if (keep.has(piece.id)) {
       const base=piece.crafted?piece:MATERIALS[piece.type];
       const kept={...base,...piece,name:base.name,cooldown:0};delete kept.mixedKeeper;game.towers.push(kept);
     } else game.walls.add(keyOf(piece.x,piece.z));
@@ -636,7 +641,11 @@ export function startCombat(game,rng=Math.random) {
   beginDamageRound(game);
   game.waveFrontier=-1;
   game.spawned=0;
-  game.spawnTotal=game.wavePlans[0].roster.length;
+  game.spawnTotal=(game.turbo?game.pairs[0]:game.wavePlans[0]).roster.length;
+  if(game.turbo)game.groups=game.pairs[0].plans.map(plan=>{
+    const interval=waveStats(plan.wave).spawnInterval;
+    return {plan,wave:plan.wave,spawned:0,interval,clock:interval};
+  });
   game.extraSpawned=0;
   game.spawnInterval=waveStats(game.wave).spawnInterval;
   game.spawnClock=game.spawnInterval;
@@ -647,8 +656,8 @@ export function startCombat(game,rng=Math.random) {
   return null;
 }
 // UI confirmation is one atomic transition; keepElement remains usable by tests/tools.
-export function confirmKeeper(game,id){
-  const error=keepElement(game,id);return error||startCombat(game);
+export function confirmKeeper(game,id,firstId=null){
+  const error=keepElement(game,id,firstId);return error||startCombat(game);
 }
 // Keep the same result order as the Bind sheet. Extra copies of a piece
 // provide alternate destinations, not additional tower designs.
@@ -674,7 +683,7 @@ export function bindingMarkerGroups(game){
  return hints;
 }
 export function beginNextWave(game,rng=Math.random) {
-  game.wave++;
+  game.wave+=game.turbo?2:1;
   newHand(game,rng);
 }
 // Normal enemy categories retain their existing weighted stat modifiers.
@@ -812,12 +821,18 @@ function limitFlight(wave,roster){
 }
 function prepareWavePlans(game,rng){
   const previous=game.wavePlans??[];
-  game.wavePlans=[game.wave,game.wave+1].map(wave=>previous.find(plan=>plan.wave===wave)??planWave(wave,rng));
+  game.wavePlans=Array.from({length:game.turbo?4:2},(_,i)=>game.wave+i).map(wave=>previous.find(plan=>plan.wave===wave)??planWave(wave,rng));
+  if(game.turbo)game.pairs=[0,2].map(i=>{
+    const plans=game.wavePlans.slice(i,i+2);
+    return {wave:plans[0].wave,plans,roster:plans.flatMap(p=>p.roster)};
+  });
 }
 export function upcomingWave(game){
+  if(game.turbo)return game.pairs?.[game.phase==="combat"?1:0];
   return game.wavePlans?.find(plan=>plan.wave===game.wave+(game.phase==="combat"?1:0));
 }
 export function summarizeWave(plan){
+  if(plan.plans)return plan.plans.flatMap(p=>summarizeWave(p).map(row=>({...row,wave:p.wave}))).sort((a,b)=>b.count-a.count);
   const counts=new Map();
   for(const type of plan.roster){
     const row=counts.get(type.id);
@@ -1016,12 +1031,27 @@ export function stepCombat(game,dt,rng=Math.random) {
   if(game.race?game.phase==="gameover":game.phase!=="combat") return;
   // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
   game.mobDeaths=[];game.mobEscapes=[];
-  dt=Math.min(Math.max(dt,0),.1);
+  dt=Math.min(Math.max(dt,0),.1)*(game.turbo?1.5:1);
   game.time+=dt;
   if(game.race){
     for(const group of game.activeWaves){
       group.clock+=dt;
       if(group.spawned<group.plan.roster.length&&group.clock>=group.interval){group.clock-=group.interval;spawnEnemy(game,group);}
+    }
+  }else if(game.turbo){
+    const [first,second]=game.groups;
+    for(const group of game.groups){
+      if(group===second && first.spawned*2<first.plan.roster.length)break;
+      const {roster}=group.plan,i=group.spawned;
+      if(i>=roster.length)continue;
+      const swarm=roster[i].id==="bat"&&roster[i-1]?.id==="bat";
+      const delay=group.interval*(swarm?.42:1);
+      group.clock+=dt;
+      if(group.clock>=delay){
+        group.clock-=delay;
+        spawnEnemy(game,group);
+        game.spawned++;
+      }
     }
   }else if(game.spawned<game.spawnTotal){
     game.spawnClock+=dt;
@@ -1076,7 +1106,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   }
   if(game.spawned===game.spawnTotal && game.enemies.length===0) {
     beginNextWave(game,rng);
-    game.message=isBossWave(game.wave)?"Boss chapter ahead! Prepare your five Atlas elements.":"Chapter defended! Build your next five Atlas elements.";
+    if(!game.turbo)game.message=isBossWave(game.wave)?"Boss chapter ahead! Prepare your five Atlas elements.":"Chapter defended! Build your next five Atlas elements.";
   }
 }
 

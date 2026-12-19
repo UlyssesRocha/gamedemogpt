@@ -7,7 +7,7 @@
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
   <link rel="stylesheet" href="./style.css?v=owl2">
-  <link rel="stylesheet" href="./planner.css?v=atlas56">
+  <link rel="stylesheet" href="./planner.css?v=turbo1">
   <script type="importmap">
     {
       "imports": {
@@ -314,7 +314,11 @@
         <button id="allTowersOpen" aria-haspopup="dialog">Codex ↗</button></header>
       <div id="scrollChoices"></div>
       <div id="planStages"></div>
-      <footer><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
+      <footer><div id="matchMode" role="radiogroup" aria-label="Match mode">
+          <label><input type="radio" name="pace" checked>Classic</label>
+          <label><input type="radio" name="pace" id="turboMode">Turbo</label>
+          <small id="modeRules">1 wave · Place 5 · Keep 1</small>
+        </div><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
         <button id="cancelSwap" hidden>Cancel</button><button id="applySwap" hidden>Confirm swap</button>
         <button id="beginFight" disabled>Start match</button></footer>
     </section>
@@ -350,7 +354,7 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=growth1"></script>
+  <script type="module" src="./src/app.js?v=turbo1"></script>
 </body>
 </html>
 

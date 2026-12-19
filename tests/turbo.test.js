@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createGame,placeElement,confirmKeeper,stepCombat,upcomingWave,summarizeWave,beginNextWave,mobStats,combine,undoBinding} from "../src/logic.js";
+
+function build(){
+  const game=createGame(()=>0,undefined,"turbo");
+  for(let i=0;i<7;i++)assert.equal(placeElement(game,6+i,1,i),null);
+  assert.equal(game.phase,"choose");
+  return game;
+}
+
+test("Turbo keeps two distinct pieces atomically and leaves five walls",()=>{
+  const g=build(),[a,b]=g.placements;
+  assert.ok(confirmKeeper(g,a.id));
+  assert.ok(confirmKeeper(g,a.id,a.id));
+  assert.equal(g.placements.length,7);
+  assert.equal(confirmKeeper(g,a.id,b.id),null);
+  assert.equal(g.towers.length,2);
+  assert.equal(g.walls.size,5);
+  assert.equal(createGame().hand.length,5);
+});
+
+test("Turbo overlaps the original rosters, then advances to the previewed pair",()=>{
+  const g=build(),plan=upcomingWave(g);
+  assert.equal(confirmKeeper(g,g.placements[0].id,g.placements[1].id),null);
+  const next=upcomingWave(g);
+  assert.equal(next.wave,3);
+  stepCombat(g,.04);
+  assert.equal(g.time,.06);
+  const [a,b]=g.groups;
+  for(let i=0;i<5000&&!b.spawned;i++)stepCombat(g,.05);
+  assert.equal(b.spawned,1);
+  assert.equal(a.spawned,Math.ceil(a.plan.roster.length/2));
+  for(let i=0;i<5000&&g.phase==="combat";i++){
+    for(const e of g.enemies)e.hp=0;
+    stepCombat(g,.05);
+  }
+  assert.equal(g.spawned,plan.roster.length);
+  assert.equal(g.wave,3);
+  assert.equal(g.phase,"place");
+  assert.deepEqual(upcomingWave(g),next);
+  assert.equal(g.hand.length,7);
+});
+
+test("second-wave bosses use their own chapter stats",()=>{
+  const g=build();
+  for(let i=0;i<4;i++)beginNextWave(g);
+  const plan=upcomingWave(g),boss=plan.plans[1].roster[0];
+  assert.equal(plan.wave,9);
+  assert.equal(summarizeWave(plan).find(m=>m.wave===10).hp,mobStats(10,boss).hp);
+});
+
+test("Turbo allows binding and undo until combat begins",()=>{
+  const g=build(),[a,b,c]=g.placements;
+  assert.equal(combine(g,a.id,b.id),null);
+  assert.equal(undoBinding(g,g.selectedPlaced),null);
+  assert.equal(combine(g,a.id,b.id),null);
+  const result=g.selectedPlaced;
+  assert.equal(confirmKeeper(g,result,c.id),null);
+  assert.ok(undoBinding(g,result));
+});

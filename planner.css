@@ -193,3 +193,12 @@
  #chosenAtlas .atlasMark{animation:atlasReveal .45s ease-out}
  @keyframes atlasReveal{from{transform:scale(.65) rotate(-30deg);opacity:.2}to{transform:none;opacity:1}}
 }
+
+#matchMode{display:grid;grid-template-columns:1fr 1fr;flex:0 0 29vw;text-align:center;align-content:center;height:100%;gap:2px}
+#matchMode label{position:relative;background:#09262b;border:1px solid var(--line);padding:.5dvh 0;font:bold 1em Georgia;cursor:pointer;border-radius:5px}
+#matchMode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#matchMode label:has(:checked){background:var(--action);color:#261a0e;border-color:#ffeaad}
+#matchMode label:has(:focus-visible){outline:2px solid var(--aqua)}
+#modeRules{grid-column:1/-1;color:var(--aqua);font-size:min(1.37vw,3dvh);white-space:nowrap}
+#scrollSelection footer:has(#chosenAtlas:not([hidden]),#applySwap:not([hidden])) #coverage{display:none}
+#scrollSelection footer:has(#applySwap:not([hidden])) #matchMode{display:none}

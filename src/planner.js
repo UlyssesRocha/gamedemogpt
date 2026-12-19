@@ -238,11 +238,21 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
       if(!familiesByRoot.has(root.id))familiesByRoot.set(root.id,[]);
       familiesByRoot.get(root.id).push(plan);
     }
-    function chain(line,branch=false){
+    function chain(line,branch=false,rails=[]){
       if(!line.length)return;
       const row=node("div",branch?"bindChain branch":"bindChain");
       const first=line[0];
-      if(first.tier>0){
+      // Each row draws its own section so the rail follows variable card heights.
+      for(const {parent,turn,continues} of rails){
+        const rail=node("span","branchRail");
+        rail.style.gridColumn=String(parent.depth);
+        rail.dataset.parent=parent.r.id;
+        rail.dataset.turn=String(turn);
+        rail.dataset.continues=String(continues);
+        rail.setAttribute("aria-hidden","true");
+        row.append(rail);
+      }
+      if(first.tier>0&&!rails.some(rail=>rail.turn)){
         const parent=bindings.get(first.r.a);
         const origin=node("span","chainOrigin",parent.name);
         origin.style.gridColumn=String(first.tier);
@@ -267,7 +277,16 @@ export function mountPlanner({chosen,pins,icon,path,showAtlas}) {
     for(const family of familiesByRoot.values()){
       const main=family.filter(p=>!p.r.sig).sort((a,b)=>a.tier-b.tier);
       chain(main);
-      for(const plan of family)if(plan.r.sig)chain([plan],true);
+      // Deepest forks first, keeping the earlier columns open for longer rails.
+      const branches=family.filter(p=>p.r.sig).sort((a,b)=>b.tier-a.tier);
+      branches.forEach((plan,index)=>{
+        const later=branches.slice(index+1);
+        const rails=main.map(parent=>({
+          parent,turn:plan.r.a===parent.r.id,
+          continues:later.some(next=>next.r.a===parent.r.id)
+        })).filter(rail=>rail.turn||rail.continues);
+        chain([plan],true,rails);
+      });
     }
     if(!shown.length)list.append(node("p","",outgoing?"No changes":tab===1?"All towers available":"No matching towers"));
     if(tab===0 && !shown.length && !incoming && chosen.length<SCROLL_COUNT){

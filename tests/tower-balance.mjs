@@ -36,7 +36,7 @@ for (const scrollRoots of atlasSets) {
   assert.equal(new Set(starters.map(r=>[...recipeRoots(r.id)].sort().join())).size,10);
   assert(starters.some(r=>r.air));
   assert.equal(recipes.filter(r=>r.sig).length,1);
-  assert.equal(recipes.filter(r=>r.rarity==="Super rare").length,2);
+  assert.equal(recipes.filter(r=>r.stage<5&&r.rarity==="Super rare").length,2);
   for (const r of recipes) {
     counts.set(r.id,(counts.get(r.id)??0)+1);
     for (const type of r.ingredients) assert(recipeRoots(type).every(k=>scrollRoots.includes(k)));

@@ -308,3 +308,9 @@
 .branchRail[data-turn="true"] + .chainStep::before{
  clip-path:polygon(0 40%,60% 40%,60% 0,100% 50%,60% 100%,60% 60%,0 60%)
 }
+
+.tower-icon.painted:has(>.evolutionArt)::before{transform:scale(var(--art-scale))}
+.tower-icon.painted>.evolutionArt{
+ position:absolute;inset:0;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);
+ background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none
+}

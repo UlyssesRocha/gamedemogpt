@@ -6,7 +6,7 @@ const motifs={
   seal:"wheels", tide:"waves", lantern:"lamps", sun:"rays", spire:"shards", bastion:"towers"
 };
 export function motif(art,level){
-  if(art.id==="river-script")return ["","","waves","pages","trident"][level];
+  if(art.id==="river-script")return ["","","waves","pages","trident","trident"][level];
   return motifs[art.shape];
 }
 const portraits=new Map();
@@ -36,13 +36,13 @@ export function evolutionPortrait(info){
   const sides=[1,-1].map(s=>`<g transform="translate(${s===1?0:100} 0) scale(${s} 1)">
     <g transform="translate(16 ${level===2?59:50}) rotate(${level===2?-18:0}) scale(${level===2?.84:1})">${shapes[kind]}</g>
     ${level>=3?'<g transform="translate(25 24) scale(.69)">'+jewel+'</g>':""}
-    ${level===4?'<path d="M8 70Q14 94 44 91L31 86 33 81Q17 83 8 70" fill="url(#gold)"/>':""}
+    ${level>=4?'<path d="M8 70Q14 94 44 91L31 86 33 81Q17 83 8 70" fill="url(#gold)"/>':""}
   </g>`).join("");
-  const crown=level===4?'<path d="M30 7L42 14 50 1 58 14 70 7 62 22Q50 18 38 22Z" fill="url(#gold)" stroke="#fff1bb"/><g transform="translate(50 13) scale(.68)">'+jewel+'</g>':"";
+  const crown=level>=4?'<path d="M30 7L42 14 50 1 58 14 70 7 62 22Q50 18 38 22Z" fill="url(#gold)" stroke="#fff1bb"/><g transform="translate(50 13) scale(.68)">'+jewel+'</g>':"";
   const enamel={P:"#ffe6a2",V:"#9ee943",X:"#ff496c",T:"#2de5cc",C:"#ff692a",W:"#56bfff",S:"#e6a449",F:"#bb84ff"};
   const diadem=info.sig?[...info.sig.key].map((letter,i)=>
     `<path transform="translate(50 48) rotate(${(i-2)*22})" d="M-4 -32L0 -46 4 -32 0 -28Z" fill="${enamel[letter]}" stroke="#ffe596" stroke-width="1.3"/>`).join(""):"";
-  const halo=level===3?'<ellipse cx="50" cy="22" rx="29" ry="9" fill="none" stroke="url(#gold)" stroke-width="1.8"/>':"";
+  const halo=level===5?'<ellipse cx="50" cy="23" rx="41" ry="15" stroke="#9bffff" stroke-width="2.6" stroke-dasharray="8 3" fill="none"/>':level===3?'<ellipse cx="50" cy="22" rx="29" ry="9" fill="none" stroke="url(#gold)" stroke-width="1.8"/>':"";
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
   <defs><linearGradient id="ink" x2=".3" y2="1"><stop stop-color="white"/><stop offset=".38" stop-color="${ink}"/><stop offset="1" stop-color="#272160"/></linearGradient>
   <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8cd"/><stop offset=".55" stop-color="#ffcb68"/><stop offset="1" stop-color="#a45926"/></linearGradient></defs>

@@ -1,3 +1,4 @@
+import {commands,roster,priorities} from "./commands.js";
 import {atlasSkills,stepSignature} from "./atlas-skills.js";
 import {compareBindingResults} from "./binding-selector.js?v=seal1";
 import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
@@ -236,6 +237,30 @@ for(const [index,[key,name,ingredients,period,ability]] of atlasSkills.entries()
  delete r.alternate;
  known[id]=r;
  RECIPES.push(r);
+}
+// Re-bind the two supporting families alongside the completed primary tower.
+// This keeps the scroll requirements of the original branch.
+function ascend(parent,b,c,name){
+ const ingredients=[parent.id,b,c],stage=parent.stage+1,id=slug(name);
+ const basePieces=costOf(ingredients.map(k=>known[k])),budgetDps=craftBudget(basePieces,stage);
+ const r={...parent,name,id,ingredients,a:parent.id,b,stage,basePieces,budgetDps,entry:"late",
+  damage:parent.damage*budgetDps/parent.budgetDps,
+  range:parent.range?parent.range+.15:0,interval:parent.interval*(parent.power==="control"?.86:1)};
+ if(utilityPower(parent.power))r.utility=parent.utility+.055;
+ known[id]=r;RECIPES.push(r);
+}
+ascend(known["sunwing-guardian"],"whisper-crane","cinder-kite","Dawnfire Phoenix");
+for(const p of RECIPES.filter(r=>r.stage===4&&!r.sig)){
+ const [,b,c]=p.ingredients;
+ ascend(p,p.design==="puppet-master"?"incandescent-loom-ascendant":b,c,({"puppet-master":"The Puppet Sovereign","phoenix-fold":"The Undying Sun","chronos-engine":"The Last Hour","steam-coil":"Storm Crown","tempest-engine":"Eye of the Tempest","living-manuscript":"The Living Library","patient-zero":"The Pale Host","ash-kite":"Skyfire Armada"})[p.design]??p.name+" Prime");
+}
+for(const r of RECIPES){
+ const list=commands(r);
+ if(r.stage===5&&r.design==="puppet-master"){
+  list[1]={...list[1],label:"Coordinated discharge",hint:list[1].hint+" Hits from three different towers trigger a lightning strike once per second."};
+ }
+ for(const id of r.ingredients)for(const c of known[id].commands??[])if(!list.some(x=>x.key===c.key))list.push(c);
+ if(list.length)r.commands=list;
 }
 export const REFINEMENTS=Object.keys(ROOTS).flatMap(root=>[1,2,3,4,5].map(g=>{const a=gradeType(root,g),id=gradeType(root,g+1);return {...MATERIALS[id],id,a,b:a,ingredients:[a,a],refinement:true};}));
 export const ALL_BINDINGS=[...REFINEMENTS,...RECIPES];
@@ -593,7 +618,7 @@ export function atlasCurve(roots){
 export function towerForScrolls(recipe,roots,investment=recipe.basePieces){
  if(!recipe.crafted)return recipe;
  const profile=atlasCurve(roots);
- const factor=profile?.factors[recipe.stage]??1;
+ const factor=profile?.factors[Math.min(4,recipe.stage)]??1;
  // Only reward surplus grades once. A higher-grade substitute should help
  // without making an inexpensive recipe stronger than its next evolution.
  const premium=1+Math.min(.25,Math.max(0,investment/recipe.basePieces-1)*.18);
@@ -735,6 +760,7 @@ export function startCombat(game,rng=Math.random) {
   prepareWavePlans(game,rng);
   delete game.bindingHistory;
   game.phase="combat";
+  delete game.focusUntil;delete game.discharge;
   game.crossingBlocks=occupiedCells(game);
   beginDamageRound(game);
   game.waveFrontier=-1;
@@ -1001,12 +1027,37 @@ function skillImpact(game,t,e,{m,fx,progress}){
 function attack(game,t,e,amount,mult=1,show=true,untargeted=false,from=t,hop=0){
  if(!targetable(t,e,untargeted))return 0;
  const fraction=rootFraction(t,e);if(!fraction)return 0;
+ const mode=t.stage>=3?game.modes?.[t.commands?.[0]?.key]:null;
+ if(game.echo?.id===t.id&&game.echo.end>game.time)mult*=1+game.echo.bonus;
+ if(mode==="Surge")mult*=t.power==="chain"?1.5:1.12;
+ if(mode==="Arc"||mode==="Burst")mult*=.86;
  const hit=Math.max(0,amount*mult*fraction*(movement(e.variant).style==="Burrower"&&e.crossing?.len ? .6 : 1)*(1+Math.max(e.erosion??0,e.curse??0)));
  damageEnemy(game,t.id,e,blockHit(e,t,hit));
+ if((mode==="Acid"||mode==="Numbing")&&!e.elementImmunities?.includes("poison"))applyTowerStatuses(e,{...t,abilities:["corrosion"]});
+ if(mode==="Acid"){e.erosion=Math.max(.12,e.erosion??0);e.erosionTime=2;}
+ if(mode==="Numbing"&&!e.controlImmune)applyTowerStatuses(e,{...t,abilities:["slow"]});
+ if((mode==="Gather"||mode==="Repel")&&!(e.gustUntil>game.time)){
+  const centre=game.enemies.filter(n=>targetable(t,n)&&dist(n,e)<2);
+  const avg=centre.reduce((n,x)=>n+x.progress,0)/Math.max(1,centre.length);
+  shiftEnemy(e,mode==="Repel"?-.45:Math.min(0,avg-e.progress));e.gustUntil=game.time+2;
+ }
+ if(mode==="Arc"||mode==="Burst"||game.networkUntil>game.time&&!(t.arcUntil>game.time)){
+  const n=game.enemies.find(n=>n!==e&&targetable(t,n)&&rootFraction(t,n)&&dist(n,e)<(mode==="Burst"?1.25:2.5));
+  if(n){damageEnemy(game,t.id,n,blockHit(n,t,hit*.4*rootFraction(t,n)));shotEvent(game,t,n,e,1);t.arcUntil=game.time+1;}
+ }
+ const arc=game.discharge;
+ if(arc&&game.focusUntil>game.time&&game.focusId===e.id&&arc.next<=game.time&&living(e)&&!arc.ids.includes(t.id)){
+  arc.ids.push(t.id);
+  if(arc.ids.length>=3){
+   const source=game.towers.find(v=>v.id===arc.source);
+   if(source&&targetable(source,e))skillImpact(game,source,e,{m:.45});
+   arc.ids=[];arc.next=game.time+1;
+  }
+ }
  if(t.brand){e.curse=Math.max(e.curse??0,t.brand);e.curseTime=Math.max(e.curseTime??0,2);}
  if(t.abilities?.includes("erosion")){e.erosion=Math.min(.4,.10+(t.grade??1)*.006+(t.stage??0)*.045);e.erosionTime=2.5;}
  if(t.abilities?.includes("link")){e.linkTime=2.5;e.linkShare=.18+stageOf(t)*.04;}
- if(hit>0&&e.linkTime>0)for(const other of game.enemies.filter(x=>x!==e&&targetable(t,x,true)&&x.linkTime>0&&dist(x,e)<=2.3).slice(0,2))damageEnemy(game,t.id,other,hit*(e.linkShare??.2)*rootFraction(t,other));
+ if(hit>0&&e.linkTime>0)for(const other of game.enemies.filter(x=>x!==e&&targetable(t,x,true)&&x.linkTime>0&&(dist(x,e)<=2.3||e.wovenUntil>game.time&&x.wovenUntil>game.time)).slice(0,2))damageEnemy(game,t.id,other,hit*(e.linkShare??.2)*rootFraction(t,other));
  // A fully immune element cannot apply its associated damage-over-time status.
  const statusTower={...t,abilities:(t.abilities??[]).filter(a=>a!=="burn"||!(e.elementImmunities??[]).includes("coal")).filter(a=>a!=="corrosion"||!(e.elementImmunities??[]).includes("poison")).filter(a=>a!=="freeze"||!(e.elementImmunities??[]).includes("water"))};
  applyTowerStatuses(e,statusTower);
@@ -1042,6 +1093,7 @@ export function setTowerTarget(game,id,x,z){
  t.fixedTarget={x,z};if(t.power==="trap")t.trap=null;return true;
 }
 function controlEnemy(game,t,e){
+ if(t.special?.includes("possess")&&game.focusUntil>game.time&&e.id===game.focusId)return;
  const s=stageOf(t),special=t.special??"";
  if((e.controlLock??0)>0||e.controlImmune||!rootFraction(t,e))return;
  if(special.includes("possess")&&e.boss){applyTowerStatuses(e,{...t,abilities:["slow"]});e.controlLock=3;return;}
@@ -1050,7 +1102,106 @@ function controlEnemy(game,t,e){
  if(special.includes("freeze")){applyTowerStatuses(e,{...t,abilities:["freeze"]});}
  else applyTowerStatuses(e,{...t,abilities:["stun"],hitCount:3});
 }
+function shiftEnemy(e,n){
+ if(e.controlImmune)return;
+ delete e.walk;delete e.crossing;e.rest=2;
+ e.progress=Math.max(0,e.progress+n*(e.boss?.4:1));
+}
+export function issueCommand(g,key,point={}){
+ const c=roster(g).get(key);
+ if(!c||g.phase!=="combat")return "Command unavailable.";
+ const {t}=c;
+ if(c.modes){
+  if(!c.modes.includes(point.mode))return "Choose a mode.";
+  (g.orders??={})[key]=point.mode;
+  return null;
+ }
+ if(g.readyAt?.[key]>g.time)return "Still recharging.";
+ if(c.aim==="tile"&&!inside(point.x,point.z))return "Choose a tile.";
+ const foes=g.enemies.filter(e=>targetable(t,e,key==="ward4"||key==="ward5")&&rootFraction(t,e)>0).sort((a,b)=>b.progress-a.progress);
+ const victim=foes.find(e=>e.id===point.mobId);
+ if(c.aim==="enemy"&&!victim)return "Tap a visible, vulnerable enemy.";
+ const near=(p,r)=>foes.filter(e=>dist(p,e)<=r);
+ let targets=foes;
+ if(c.aim==="tile")targets=near(point,key==="gun4"?2:2.5);
+ if(key==="puppet5")targets=targets.filter(e=>!e.boss&&!e.controlImmune&&!e.controlLock).slice(0,8);
+ if(key==="venom4")targets=foes.filter(e=>e.statuses?.corrosion>0).slice(0,12);
+ if(key==="thread4")targets=foes.filter(e=>e.linkTime>0);
+ if(key==="phoenix4"){
+  const x=point.x-t.x,z=point.z-t.z,l=Math.hypot(x,z);
+  targets=foes.filter(e=>l&&x*(e.x-t.x)+z*(e.z-t.z)>0&&Math.abs(x*(e.z-t.z)-z*(e.x-t.x))<l);
+ }
+ if(["clock4","clock5","wind4","wind5"].includes(key))targets=targets.filter(e=>!e.controlImmune);
+ if(!targets.length&&key!=="phoenix5"&&c.aim!=="tower")return "No valid targets yet.";
+ const impact=(e,m,fx)=>skillImpact(g,t,e,{m,fx});
+ switch(key){
+ case "puppet4":g.discharge=t.stage===5?{source:t.id,ids:[],next:0}:null;g.focusId=victim.id;g.focusUntil=g.time+6;shotEvent(g,t,victim);break;
+ case "puppet5":
+  for(const e of targets){
+   Object.assign(e,{possessed:8,possessedBy:t.id,controlLock:11,mobAttackClock:0,puppetArc:true,possessionDamage:Math.min(e.maxHp*.13,t.budgetDps*1.4)});
+   shotEvent(g,t,e);
+  }break;
+ case "clock4":for(const e of targets){shiftEnemy(e,-3);shotEvent(g,t,e);}break;
+ case "clock5":case "wind5":case "ward5":
+  for(const e of targets){
+   if(key==="ward5")e.exposedUntil=g.time+5;
+   if(!e.controlImmune)e[key==="wind5"?"reverseUntil":"stopUntil"]=g.time+(key==="ward5"?3:4)*(e.boss?.4:1);
+   shotEvent(g,t,e);
+  }break;
+ case "phoenix4":for(const e of targets.slice(0,12))impact(e,1.2,"burn");break;
+ case "phoenix5":
+  if(g.rebirth)return "Rebirth already used or armed.";
+  g.rebirth="armed";break;
+ case "venom4":for(const e of targets){e.statuses.corrosion=0;impact(e,1.25);}break;
+ case "venom5":
+  g.epidemic={id:t.id,end:g.time+8,next:g.time+1};
+  for(const e of targets)impact(e,.65,"corrosion");break;
+ case "storm4":for(const e of near(victim,1.8))impact(e,e===victim?3:.4,"stun");break;
+ case "storm5":g.networkUntil=g.time+7;break;
+ case "book4":case "book5":{
+  const copy=g.towers.find(v=>v.x===point.x&&v.z===point.z&&v.damage>0);
+  if(!copy)return "Choose a damage tower.";
+  g.echo={id:copy.id,end:g.time+(key==="book4"?6:12),bonus:key==="book4"?.5:1};break;
+ }
+ case "wind4":case "thread4":{
+  const anchor=key==="wind4"?targets.reduce((a,b)=>dist(a,point)<dist(b,point)?a:b):targets.at(-1);
+  for(const e of targets){shiftEnemy(e,Math.min(0,anchor.progress-e.progress));impact(e,.55,"slow");}break;
+ }
+ case "gun4":case "gun5":for(const e of targets.slice(0,key==="gun4"?8:24))impact(e,key==="gun4"?1.65:1.2);break;
+ case "thread5":for(const e of targets.slice(0,16)){e.linkTime=6;e.linkShare=.25;e.wovenUntil=g.time+6;shotEvent(g,t,e);}break;
+ case "ward4":for(const e of targets){e.exposedUntil=g.time+5;e.erosion=Math.max(.25,e.erosion||0);e.erosionTime=5;shotEvent(g,t,e);}break;
+ default:return "Command unavailable.";
+ }
+ (g.readyAt??={})[key]=g.time+c.cd;
+ return null;
+}
+function updateOrders(g){
+ const modes=g.modes={};
+ for(const t of g.towers)for(const c of t.commands??[])if(c.modes)modes[c.key]=g.orders?.[c.key]??c.modes[0];
+ if(!modes.puppet)delete g.focusUntil;
+ if(!modes.storm)delete g.networkUntil;
+ if(!modes.book)delete g.echo;
+ if(!modes.phoenix&&g.rebirth==="armed")delete g.rebirth;
+ if(g.epidemic?.end>g.time&&g.epidemic.next<=g.time){
+  g.epidemic.next++;
+  const t=g.towers.find(t=>t.id===g.epidemic.id);
+  const sources=g.enemies.filter(e=>living(e)&&e.statuses?.corrosion>0);
+  if(t)for(const e of g.enemies)if(targetable(t,e)&&!e.statuses?.corrosion&&sources.some(s=>dist(e,s)<2))skillImpact(g,t,e,{m:.3,fx:"corrosion"});
+ }
+}
+
 function combatTowers(game,dt,rng){
+ const modes=game.modes,order=priorities(game,modes);
+ const active=!!modes.puppet;
+ if(modes.thread&&modes.thread!=="Normal"&&!(game.linkNext>game.time)){
+  const owner=game.towers.find(t=>t.commands?.some(c=>c.key==="thread"));
+  if(owner){
+   const sorted=game.enemies.filter(e=>targetable(owner,e)&&rootFraction(owner,e)).sort((a,b)=>modes.thread==="First"?b.progress-a.progress:b.hp-a.hp);
+   for(const e of sorted.slice(0,3)){e.linkTime=Math.max(e.linkTime??0,2);e.linkShare=Math.max(.16,e.linkShare??0);}
+   game.linkNext=game.time+2;
+  }
+ }
+
  const towers=game.towers;
  for(const e of game.enemies){
   e.revealed=!e.invisible||e.exposedUntil>game.time||towers.some(t=>(t.detection??0)>0&&dist(t,e)<=t.detection);
@@ -1071,24 +1222,34 @@ function combatTowers(game,dt,rng){
   if(t.sig)stepSignature(game,t,dt,skillTarget,skillImpact);
   const power=t.power??basePower[t.root]??"single",s=stageOf(t),boost=boostsFor(t,towers,game.time);
   if(power==="boost"||power==="vision")continue;
+  if(modes.book==="Reach"||modes.ward==="Reach")boost.range+=.07;
+  if(modes.book==="Tempo"||modes.ward==="Tempo"||modes.clock==="Haste")boost.speed+=.05;
+  const mode=t.stage>=3?modes[t.commands?.[0]?.key]:null;
   const {range,interval,damage}=boostedCombatStats(t,boost);
-  const candidates=game.enemies.filter(e=>targetable(t,e)&&dist(t,e)<=range).sort((a,b)=>b.progress-a.progress);
-  const target=candidates[0];t.cooldown=(t.cooldown??0)-dt;
-  const dmg=damage*(boost.critical>0&&rng()<boost.critical?1.65:1);
+  const radius=t.effectRadius*(mode==="Heavy"?.75:mode==="Wide"?1.35:1);
+  const candidates=game.enemies.filter(e=>targetable(t,e)&&dist(t,e)<=range&&(!active||rootFraction(t,e)>0)).sort(order);
+  const target=candidates[0];
+  const focus=active&&game.focusUntil>game.time&&target?.id===game.focusId&&!t.fixedTarget;
+  t.cooldown=(t.cooldown??0)-dt*(focus?1.2:1);
+  const dmg=damage*(mode==="Heavy"?1.25:mode==="Wide"?.8:1)*(boost.critical>0&&rng()<boost.critical?1.65:1);
   if(power==="summoner"){
    t.summons??=[];
    if(t.cooldown<=0&&t.summons.length<Math.min(4,s)){t.summons.push({x:t.x,z:t.z,life:12,clock:0});t.cooldown=interval;}
-   for(const unit of t.summons){unit.life-=dt;unit.clock-=dt;const victim=game.enemies.filter(e=>targetable(t,e)&&dist(t,e)<=range+1).sort((a,b)=>dist(unit,a)-dist(unit,b))[0];if(!victim)continue;
+   for(const unit of t.summons){unit.life-=dt;unit.clock-=dt;const victim=game.enemies.filter(e=>targetable(t,e)&&dist(t,e)<=range+1).sort(active?order:(a,b)=>dist(unit,a)-dist(unit,b))[0];if(!victim)continue;
     const d=dist(unit,victim);if(d>.45){const step=Math.min(d,dt*3);unit.x+=(victim.x-unit.x)*step/d;unit.z+=(victim.z-unit.z)*step/d;}
     else if(unit.clock<=0){attack(game,t,victim,(t.budgetDps??dmg/interval)*.8/Math.min(4,s)*.7*(1+boost.power),1,false);shotEvent(game,t,victim,unit);unit.clock=.7/(1+boost.speed);}
    }t.summons=t.summons.filter(u=>u.life>0);continue;
   }
   if(t.pendingImpact){
    t.pendingImpact.time-=dt;
-   if(t.pendingImpact.time<=0){const p=t.pendingImpact;for(const e of game.enemies.filter(e=>targetable(t,e,true)&&dist(p,e)<=t.effectRadius).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,power==="nuker"?12:8))attack(game,t,e,p.damage,1,false,true);t.pendingImpact=null;}
+   if(t.pendingImpact.time<=0){const p=t.pendingImpact;for(const e of game.enemies.filter(e=>targetable(t,e,true)&&dist(p,e)<=radius).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,power==="nuker"?12:8))attack(game,t,e,p.damage,1,false,true);t.pendingImpact=null;}
   }
   if(t.cooldown>0)continue;
   if(power==="curse"){
+   if(mode==="Acid"||mode==="Numbing")for(const e of candidates.slice(0,t.targetLimit??5))if(rootFraction(t,e)&&!e.elementImmunities?.includes("poison")){
+    applyTowerStatuses(e,{...t,abilities:mode==="Numbing"&&!e.controlImmune?["corrosion","slow"]:["corrosion"]});
+    if(mode==="Acid"){e.erosion=Math.max(e.erosion??0,.12);e.erosionTime=2;}
+   }
    const v=t.utility??.12;for(const e of candidates.slice(0,t.targetLimit??5)){if(!rootFraction(t,e))continue;e.curse=Math.max(e.curse??0,v);e.curseTime=2.3;if(t.special?.includes("link")){e.linkTime=2.3;e.linkShare=v;}if(t.special?.includes("slow"))applyTowerStatuses(e,{...t,abilities:["slow"]});if(t.special?.includes("contagion")){for(const n of game.enemies.filter(n=>n!==e&&targetable(t,n,true)&&dist(n,e)<1.3).slice(0,2)){if(rootFraction(t,n)){n.curse=Math.max(n.curse??0,v*.65);n.curseTime=2.3;}}}shotEvent(game,t,e);}
    t.cooldown=interval;continue;
   }
@@ -1099,7 +1260,7 @@ function combatTowers(game,dt,rng){
     if(t.storedEnergy<8)continue;
     t.storedEnergy=0;
    }
-   const p=t.fixed?impactPoint(t,game.route):target;
+   const p=t.fixed&&(!active||t.fixedTarget)?impactPoint(t,game.route):target;
    if(!p)continue;
    t.pendingImpact={x:p.x,z:p.z,damage:dmg,time:power==="nuker"?.85:.55};
    shotEvent(game,t,{x:p.x,z:p.z});t.cooldown=interval;continue;
@@ -1113,7 +1274,7 @@ function combatTowers(game,dt,rng){
    t.trap=null;t.cooldown=interval;continue;
   }
   if(power==="area"||power==="pulse"){
-   const near=game.enemies.filter(e=>targetable(t,e,true)&&dist(t,e)<=Math.min(range,t.effectRadius*(1+boost.range))).sort((a,b)=>b.progress-a.progress);
+   const near=game.enemies.filter(e=>targetable(t,e,true)&&dist(t,e)<=Math.min(range,radius*(1+boost.range))).sort(order);
    if(!near.length)continue;
    t.fieldCast={sequence:(t.fieldCast?.sequence??0)+1,radius:Math.min(range,t.effectRadius*(1+boost.range))};
    for(const [i,e] of near.slice(0,power==="area"?Math.max(5,t.targetLimit??5):7).entries())attack(game,t,e,dmg,1,i===0&&power==="pulse",true);
@@ -1139,22 +1300,23 @@ function combatTowers(game,dt,rng){
    candidates.slice(0,t.targetLimit??2).forEach(e=>attack(game,t,e,dmg));
   }else if(power==="chain"){
    let e=target,source=t;const hit=new Set();
-   for(let i=0;i<Math.min(5,s+2)&&e;i++){
+   for(let i=0;i<(mode==="Surge"?1:Math.min(5,s+2))&&e;i++){
     attack(game,t,e,dmg,Math.pow(.68,i),true,false,source,i);
     source=e;hit.add(e.id);const prev=e;e=game.enemies.filter(n=>targetable(t,n)&&!hit.has(n.id)&&dist(prev,n)<=2.0).sort((a,b)=>dist(prev,a)-dist(prev,b))[0];}
   }else if(power==="piercing"||power==="directional"){
    const aim=t.fixedTarget??target,dx=aim.x-t.x,dz=aim.z-t.z,length=Math.hypot(dx,dz)||1;
    const line=candidates.filter(e=>{const x=e.x-t.x,z=e.z-t.z,d=Math.hypot(x,z)||1,along=(x*dx+z*dz)/length;return along>0&&(power==="directional"?along/d>=.72:Math.abs(x*dz-z*dx)/length<.38);}).sort((a,b)=>dist(a,t)-dist(b,t));
-   const volley=line.slice(0,power==="piercing"?3:5);
+   if(active&&!t.fixedTarget)line.sort(order);
+   const volley=line.slice(0,mode==="Pierce"?1:power==="piercing"?3:5);
    // Send one continuous pass through a line, or one feather per fan target.
    const before=game.shots.length;
-   volley.forEach((e,i)=>attack(game,t,e,dmg,power==="piercing"?[1,.55,.35][i]:1,power==="directional"||i===0));
+   volley.forEach((e,i)=>attack(game,t,e,dmg,mode==="Pierce"?1.65:power==="piercing"?[1,.55,.35][i]:1,power==="directional"||i===0));
    if(power==="piercing"&&game.shots.length>before&&volley.length>1){
     const last=volley.at(-1);
     game.shots.at(-1).through={x:last.x,z:last.z,id:last.id};
    }
   }else if(power==="splash"){
-   attack(game,t,target,dmg);for(const e of game.enemies.filter(e=>e!==target&&targetable(t,e,true)&&dist(e,target)<=t.effectRadius).slice(0,6))attack(game,t,e,dmg,.45,false,true);
+   attack(game,t,target,dmg);for(const e of game.enemies.filter(e=>e!==target&&targetable(t,e,true)&&dist(e,target)<=radius).slice(0,6))attack(game,t,e,dmg,.45,false,true);
   }else attack(game,t,target,dmg);
   t.cooldown=interval;
  }
@@ -1196,20 +1358,23 @@ export function stepCombat(game,dt,rng=Math.random) {
       spawnEnemy(game);
     }
   }
+  updateOrders(game);
   tickAbilities(game,dt);
   const routes=game.race?new Map(game.activeWaves.map(w=>[w.wave,w.route])):null;
   for(const enemy of game.enemies) {
     const route=routes?.get(enemy.wave)??game.route;
     enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>{enemy.quiet=0;recordRoundDamage(game,source,hpBefore,amount)});
     if(enemy.hp<=0)continue;
-    const step=(enemy.possessed??0)>0?0:distance*(enemy.speedScale??1);
+    const step=(enemy.possessed??0)>0||enemy.stopUntil>game.time?0:distance*(enemy.speedScale??1)*(game.modes.clock==="Delay"&&!enemy.controlImmune?.94:1);
+    if(enemy.reverseUntil>game.time&&step>0){shiftEnemy(enemy,-step);enemy.progress=Math.max(0,enemy.progress); }
+    const travel=enemy.reverseUntil>game.time?0:step;
     if(enemy.flying){
-      advanceFlight(enemy,route,step,checkpointIndices);
+      advanceFlight(enemy,route,travel,checkpointIndices);
     }else if(enemy.variant==="scribe"?(enemy.phaseCharges>0||enemy.crossing||enemy.walk):movement(enemy.variant).reach){
       const wasCrossing=enemy.crossing;
-      advanceCrossing(enemy,route,step,dt,checkpointIndices,game.race?game.activeWaves.find(w=>w.wave===enemy.wave)?.blocks:game.crossingBlocks);
+      advanceCrossing(enemy,route,travel,enemy.stopUntil>game.time?0:dt,checkpointIndices,game.race?game.activeWaves.find(w=>w.wave===enemy.wave)?.blocks:game.crossingBlocks);
       if(enemy.variant==="scribe"&&!wasCrossing&&enemy.crossing)enemy.phaseCharges--;
-    }else enemy.progress+=step;
+    }else enemy.progress+=travel;
     // Remember the furthest live creature even if it dies or exits later this tick.
     if(enemy.hp>0)game.waveFrontier=Math.max(game.waveFrontier??-1,Math.min(enemy.progress,route.length-1));
     if(enemy.crossing||enemy.walk||(enemy.flying&&enemy.progress<route.length-1))continue;
@@ -1223,7 +1388,7 @@ export function stepCombat(game,dt,rng=Math.random) {
   game.shots=game.shots.filter(s=>s.ttl>0);
   const survived=[];
   for(const e of game.enemies){
-    if(e.escaped&&e.hp>0) {const before=game.lives;const damage=Math.min(before,escapeDamage(e));game.lives=before-damage;if(damage>0)game.mobEscapes.push({...e,damage,loss:MAX_PURITY-game.lives});continue;}
+    if(e.escaped&&e.hp>0) {const before=game.lives;const damage=Math.min(before,escapeDamage(e));game.lives=before-damage;if(!game.lives&&game.rebirth==="armed"){game.lives=1;game.rebirth="spent";}if(damage>0)game.mobEscapes.push({...e,damage,loss:MAX_PURITY-game.lives});continue;}
     if(e.hp<=0) {
       if(e.variant==="revenant")splitRevenant(game,e,survived);
       game.kills++;game.mobDeaths.push({id:e.id,variant:e.variant,flying:e.flying,categoryColor:e.categoryColor,tier:e.tier,boss:e.boss,x:e.x,z:e.z,progress:e.progress,statuses:{...e.statuses},hp:e.hp,maxHp:e.maxHp});continue;}

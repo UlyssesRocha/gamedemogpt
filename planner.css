@@ -314,3 +314,21 @@
  position:absolute;inset:0;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);
  background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none
 }
+
+#planStages .chainList{position:relative;--link:clamp(24px,2vw,36px);--chainGap:max(12px,1.3dvh)}
+.ingredientLinks{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+.ingredientLinks g{color:#76dcfa;opacity:.64;fill:currentColor}
+.ingredientLinks .secondInput{color:#cea6ff}
+.ingredientLinks path:first-child{fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;opacity:.55}
+.ingredientLinks.tracing g{opacity:.11}
+.ingredientLinks.tracing .lit,.ingredientLinks .lit path:first-child{opacity:1}
+.ingredientLinks .lit path:first-child{stroke-width:2.5}
+.chainStep{grid-template-rows:1fr auto}
+.partnerNames{display:flex;flex-wrap:wrap;gap:0 .55em;padding:0 .45em;background:#0a142dd9;border-radius:0 0 6px 6px}
+#scrollSelection .partnerJump{
+ background:none;border:0;min-height:24px;padding:3px 0;max-width:100%;color:#95e7ff;
+ font:600 max(10px,.75em)/1.15 system-ui;white-space:normal;overflow-wrap:anywhere;text-align:left;
+}
+#scrollSelection .partnerJump:nth-child(2){color:#dfc1ff}
+#scrollSelection .partnerJump:is(:hover,:focus-visible){text-decoration:underline}
+#scrollSelection .chainStep .planCard:focus{outline:2px solid #ffe198;outline-offset:1px}

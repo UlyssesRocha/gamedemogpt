@@ -92,7 +92,7 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
       ctx.restore();
     }else{
       ctx.fillStyle=ring;ctx.font="bold 54px Georgia";ctx.textAlign="center";
-      ctx.fillText(info.name[0],80,98);
+      ctx.fillText(towerIdentity(id,info).glyph??info.name[0],80,98);
     }
     ctx.restore();
   }

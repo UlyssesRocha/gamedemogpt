@@ -95,13 +95,14 @@ export function tickArtifact(g,t,dt,foes,{strike,status,shift,charm}){
   if(k==="pull"&&foes.length<2)return;
   const front=Math.max(...foes.map(e=>e.progress));
   for(const e of foes.slice(0,k==="clock"?1:3)){
+   if(k==="gust"&&e.progress<=1)continue;
    if(e.controlImmune||e.controlLock>0||e.flying&&k!=="gust")continue;
    const gate=k==="clock"&&t.stage>=4&&!e.boss&&!e.gated;
    const back=gate?Math.min(5,e.progress*.2):k==="pull"?Math.min(1.3,Math.max(0,e.progress-(front-1))):1;
    if(!back)continue;
    if(gate)e.gated=true;
    shift(e,-back);e.controlLock=2;
-   strike(e,k==="gust"&&e.flying?.85:.18);
+   if(k!=="gust"||e.flying)strike(e,k==="gust"?.85:.18);
   }
   state.next=now+4;break;
  }

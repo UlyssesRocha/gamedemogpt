@@ -22,7 +22,7 @@ test("each loadout owns one distinct signature with a valid original path",()=>{
   assert.equal(findRecipe(...r.ingredients.slice().reverse()),r);
   names.add(r.name);ids.add(r.id);tiers.add(r.entry);
  }
- assert.equal(names.size,56);assert.equal(ids.size,56);assert.equal(tiers.size,3);
+ assert.equal(names.size,252);assert.equal(ids.size,252);assert.equal(tiers.size,3);
  for(const r of RECIPES)assert.equal(findRecipe(...r.ingredients)?.id,r.id);
 });
 
@@ -36,7 +36,10 @@ test("signatures bind, undo, and enter combat in both modes",()=>{
   assert.equal(combine(g,...ids),null);
   const t=g.towers[0];
   assert.equal(t.type,r.id);
-  if(t.power==="boost")assert.equal(boostsFor({id:200,power:"single"},g.towers,1)[r.sig.trigger],.08);
+  if(t.power==="boost"){
+   const kind=r.special.split(",")[0],over=kind==="overcharge";
+   assert.equal(boostsFor({id:200,power:"single"},g.towers,1)[over?"power":kind],over?t.utility*1.6:t.utility);
+  }
   g.phase="ready";assert.equal(startCombat(g,()=>0),null);
   for(let i=0;i<120&&g.phase==="combat";i++)stepCombat(g,.08,()=>0);
   assert.ok(g.enemies.every(e=>Number.isFinite(e.hp)));
@@ -44,21 +47,11 @@ test("signatures bind, undo, and enter combat in both modes",()=>{
  }
 });
 
-test("signature bonus applies only when the target meets the condition",()=>{
- function hit(slowed){
-  const r=RECIPES.find(t=>t.sig?.key==="XTCWS");
-  const g=createGame(()=>0,recipeRoots(r.id));
-  g.phase="ready";
-  const t={...r,id:++g.nextId,type:r.id,x:1,z:1,cooldown:0};
-  g.towers=[t];
-  startCombat(g,()=>0);
-  g.spawned=g.spawnTotal;
-  const e={id:++g.nextId,x:0,z:0,wave:1,variant:"blot",progress:0,age:0,speed:0,hp:10000,maxHp:10000,statuses:slowed?{slow:1}:{}};
-  g.enemies=[e];
-  stepCombat(g,.01,()=>0);
-  return 10000-e.hp;
- }
- const normal=hit(false);
- assert.ok(normal>0);
- assert.ok(Math.abs(hit(true)/normal-1.25)<1e-6);
+test("Obsidian Shuttle burns enemies on the line between the leaders and rear",async()=>{
+ const {stepSignature}=await import("../src/atlas-skills.js");
+ const t={...RECIPES.find(r=>r.sig?.key==="XTCWS"),id:1,x:2,z:1};
+ const enemies=[[1,1],[2,1],[2,2],[3,1]].map(([x,z],i)=>({id:i+2,x,z,progress:4-i,hp:100}));
+ const hits=[];
+ stepSignature({enemies,towers:[t],route:[],time:1},t,.05,()=>true,(_g,_t,e,job)=>hits.push([e.id,job.fx]));
+ assert.deepEqual(hits,[[2,"burn"],[3,"burn"],[5,"burn"]]);
 });

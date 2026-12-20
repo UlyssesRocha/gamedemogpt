@@ -4,8 +4,18 @@ import {bindingMarkerGroups,RECIPES,bindingOptions,findRecipe} from '../src/logi
 import {groupBindingOptions} from '../src/binding-selector.js';
 import {atlasKeys} from '../src/tower-atlas.js';
 const board=(...types)=>({phase:'choose',placements:types.map((type,id)=>({type,id})),towers:[],selectedTowers:[]});
-test('every crafted design has a painted tile',()=>{
- for(const r of RECIPES)assert.ok(atlasKeys.includes(r.design),r.id);
+import {towerIdentity} from '../src/tower-identity.js';
+test('every crafted design has a painted tile or a distinct metal emblem',()=>{
+ const icons=new Set();
+ for(const r of RECIPES){
+  if(!["copper","gold"].includes(r.root))assert.ok(atlasKeys.includes(r.design),r.id);
+  else{
+   const {svg}=towerIdentity(r.id,r);
+   assert.match(svg,/<svg/);
+   if(r.stage===1)icons.add(svg);
+  }
+ }
+ assert.equal(icons.size,17);
 });
 test('simple upgrades use chevrons, duplicate copies do not stack',()=>{
  const hints=bindingMarkerGroups(board('wax','wax','wax'));

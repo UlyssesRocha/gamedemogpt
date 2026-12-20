@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SCROLL_ROOTS, validScrolls, createGame, drawMaterial, MATERIALS, availableBindings, recipeRoots, materialOdds } from "../src/logic.js";
 const combinations=(items,n)=>n===0?[[]]:items.flatMap((r,i)=>combinations(items.slice(i+1),n-1).map(rest=>[r,...rest]));
-test("all 56 drafts restrict every grade and recursively filter recipes",()=>{
- const drafts=combinations(SCROLL_ROOTS,5);assert.equal(drafts.length,56);
+test("all 252 drafts restrict every grade and recursively filter recipes",()=>{
+ const drafts=combinations(SCROLL_ROOTS,5);assert.equal(drafts.length,252);
  for(const roots of drafts){
   assert.ok(validScrolls(roots));
   const game=createGame(()=>.42,roots);
@@ -26,7 +26,7 @@ test("selection is mandatory in setup and invalid choices are rejected",()=>{
 
 // Balance is a gameplay invariant, not just a filter invariant.
 test("every five-scroll draft has hybrid choices throughout all four stages",()=>{
- const drafts=combinations(SCROLL_ROOTS,5);assert.equal(drafts.length,56);
+ const drafts=combinations(SCROLL_ROOTS,5);assert.equal(drafts.length,252);
  for(const roots of drafts){
   const recipes=availableBindings({scrollRoots:roots}).filter(r=>!r.refinement);
   const label=roots.join(", ");
@@ -36,7 +36,7 @@ test("every five-scroll draft has hybrid choices throughout all four stages",()=
   for(const root of roots)assert.ok(starters.some(r=>recipeRoots(r.id).includes(root)),label+" unused "+root);
  }
 });
-test("each crafted tower is reachable with three scrolls and uses its visual root",()=>{
+test("each tower fits five scrolls and its damage matches its ingredients",()=>{
  const recipes=availableBindings({scrollRoots:SCROLL_ROOTS}).filter(r=>!r.refinement);
- for(const r of recipes){const roots=recipeRoots(r.id);assert.equal(roots.length,3,r.name);assert.ok(roots.includes(r.root),r.name);}
+ for(const r of recipes){const roots=recipeRoots(r.id);assert.ok(roots.length>=2&&roots.length<=5,r.name);assert.deepEqual(new Set(roots),new Set(r.damageRoots),r.name);if(["gold","copper"].includes(r.root))assert.ok(roots.includes(r.root),r.name);}
 });

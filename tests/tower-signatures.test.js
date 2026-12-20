@@ -1,20 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MATERIALS, RECIPES, SCROLL_ROOTS, createGame, enableRace, elementInfo, stepCombat} from "../src/logic.js";
+import {MATERIALS, RECIPES, SCROLL_ROOTS, createGame, enableRace, elementInfo, stepCombat,recipeRoots} from "../src/logic.js";
 import {attackProfile, flightPoint} from "../src/combat-motion.js";
 import {signatureFor} from "../src/tower-signatures.js";
 
 test("every tower grade retains the signature of its three ingredients or starter",()=>{
   const families=RECIPES.filter(r=>r.stage===1);
   const ids=new Set([...SCROLL_ROOTS,...families.map(r=>r.id)]);
-  assert.equal(ids.size,64);
+  assert.equal(ids.size,83);
   for(const type of [...Object.keys(MATERIALS),...RECIPES.map(r=>r.id)]){
     const info=elementInfo(type);
     assert.ok(ids.has(info.design), type);
     const signature=signatureFor(info.design);
     assert.equal(signature.id,info.design);
     assert.ok(signature.tempo>0);
-    if(info.stage)assert.deepEqual([...info.damageRoots].sort(),[...elementInfo(info.design).damageRoots].sort(),type);
+    if(info.stage)assert.deepEqual([...info.damageRoots].sort(),[...recipeRoots(type)].sort(),type);
     const profile=attackProfile({...info,towerType:type});
     assert.equal(profile.design,signature.id);
     assert.equal(profile.ink,signature.ink);

@@ -48,5 +48,5 @@ export function towerIdentity(type,info,{elementOnly=false}={}){
  const glyph={charge:"ϟ",plague:"✿",spikes:"▲",fence:"↯",forge:"♨",storm:"≋",pull:"◎",gust:"➤",guard:"◆",raise:"✚",seal:"⬢",charm:"∞",pyre:"☀",well:"◉",clock:"◷",echo:"»",relay:"✧"}[info?.artifact];
  const secondary=glyph?'<circle cx="27" cy="25" r="9" fill="#091831" stroke="'+accent+'"/><text x="27" y="30" font-size="14" font-weight="bold" text-anchor="middle" fill="'+accent+'" stroke="none">'+glyph+'</text>':stage?'<path d="M29 4l3 3-3 3-3-3z" fill="'+accent+'" stroke="none"/>':'<text x="32" y="11" text-anchor="end" fill="#f5e6b8" stroke="#30291f" stroke-width=".7" paint-order="stroke" font-size="10" font-weight="bold">'+grade+'</text>';
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 '+(elementOnly?36:43)+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+(elementOnly?'':secondary+pips)+'</svg>';
-  return {color,svg,stage,key};
+  return {color,svg,stage,key,glyph};
 }

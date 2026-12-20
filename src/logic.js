@@ -902,7 +902,7 @@ export function mobTypeFor(wave,rng=Math.random){
 }
 export function mobStats(wave,type,turbo=false){
   const base=type.category==="Boss"?waveStats(wave):normalWaveStats(wave);
-  return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100*(turbo ? 0.9 : 1)};
+  return {hp:Math.max(1,Math.round(base.hp*type.hpFactor)),speed:Math.round(base.speed*type.speedFactor*100)/100*(turbo ? 0.9 : 1)*(type.flying ? 0.9 : 1)};
 }
 // Roll each roster once, before it becomes visible. Retain the announced
 // next roster when the chapter advances; combat consumes it in spawn order.

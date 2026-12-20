@@ -435,11 +435,11 @@ function renderInspector(){
   }
   combatTower=null;
   if(build()&&upcomingInspection){
-    const plan=upcomingWave(game),row=plan?.wave===upcomingInspection.wave?summarizeWave(plan).find(m=>m.id===upcomingInspection.id&&m.wave===upcomingInspection.source):null;
+    const plan=upcomingWave(game),row=plan?.wave===upcomingInspection.wave?previewRows(plan).find(m=>m.id===upcomingInspection.id&&m.wave===upcomingInspection.source):null;
     if(row){
       inspectedType=null;hideTowerCard();$("inspector").classList.remove("expandable","stat-compact-inspector");
       $("inspectGuide").hidden=true;$("inspector").setAttribute("aria-label","Upcoming creature inspection");
-      combatHud.renderPreview(previewMob(row,row.wave??plan.wave),game);return;
+      combatHud.renderPreview({...previewMob(row,row.wave??plan.wave),hpLabel:row.hpLabel,speedLabel:row.speedLabel},game);return;
     }
     upcomingInspection=null;
   }
@@ -486,6 +486,28 @@ function renderInspector(){
   else inspect("Ready to defend","Ready","Bind compatible defenders or remove older tiles.","");
 }
 let shownPreview=null;
+function previewRows(plan){
+  const rows=new Map();
+  for(const mob of summarizeWave(plan)){
+    const key=mob.id+":"+mob.tier;
+    const row=rows.get(key);
+    if(!row){
+      rows.set(key,{...mob,minHp:mob.hp,maxHp:mob.hp,minSpeed:mob.speed,maxSpeed:mob.speed});
+      continue;
+    }
+    row.count+=mob.count;
+    row.minHp=Math.min(row.minHp,mob.hp);
+    row.maxHp=Math.max(row.maxHp,mob.hp);
+    row.minSpeed=Math.min(row.minSpeed,mob.speed);
+    row.maxSpeed=Math.max(row.maxSpeed,mob.speed);
+  }
+  const range=(low,high)=>low===high?low:low+"–"+high;
+  for(const row of rows.values()){
+    row.hpLabel=range(row.minHp.toLocaleString(),row.maxHp.toLocaleString());
+    row.speedLabel=range(row.minSpeed.toFixed(2),row.maxSpeed.toFixed(2));
+  }
+  return [...rows.values()].sort((a,b)=>b.count-a.count);
+}
 const nextWavePanel=$("nextWave"),nextWaveToggle=$("nextWaveToggle");
 function setWavePreviewExpanded(expanded){
   nextWaveToggle.setAttribute("aria-expanded",String(expanded));
@@ -496,7 +518,6 @@ function setWavePreviewExpanded(expanded){
   nextWaveToggle.setAttribute("aria-label",label);
   $("nextWaveBody").hidden=!expanded;
   $("nextWaveRows").hidden=!expanded;
-  $("nextWaveNumber").hidden=!expanded;
 }
 setWavePreviewExpanded(false);
 nextWaveToggle.addEventListener("click",()=>{
@@ -532,32 +553,29 @@ function renderWavePreview(){
   if(plan===shownPreview){syncUpcomingSelection();return;}
   shownPreview=plan;
   const boss=(plan.plans??[plan]).some(p=>isBossWave(p.wave));
-  const chapters="Wave "+waveNumber(plan.wave);
   panel.dataset.boss=String(boss);
-  $("nextWaveNumber").textContent=chapters;
   $("nextWaveCount").textContent=plan.roster.length+(boss&&!plan.plans?" boss":" mob")+(plan.roster.length===1?"":"s");
-  const roster=summarizeWave(plan);
-  // summarizeWave ranks by count, with a deterministic roster-order tiebreak.
+  const roster=previewRows(plan);
   const dominant=roster[0];
   if(dominant){
     const portrait=mobIcon(dominant.id,dominant.tier);
     portrait.setAttribute("aria-hidden","true");
     nextWaveToggle.replaceChildren(portrait);
-    nextWaveToggle.dataset.preview=chapters+" · "+dominant.name+" ×"+dominant.count;
+    nextWaveToggle.dataset.preview=dominant.name+" ×"+dominant.count;
   }else{
     nextWaveToggle.textContent="›";
     delete nextWaveToggle.dataset.preview;
   }
   setWavePreviewExpanded(panel.dataset.expanded==="true");
-  panel.setAttribute("aria-label","Next wave, "+chapters+(boss?", boss round":""));
+  panel.setAttribute("aria-label","Next wave, "+$("nextWaveCount").textContent+(boss?", boss round":""));
   $("nextWaveRows").replaceChildren(...roster.map(mob=>{
     const row=makeNode("button","next-wave-row");row.type="button";row.dataset.mobId=mob.id;row.dataset.source=String(mob.wave);
-    row.title=mob.name+" · "+mob.category+" · "+mob.hp.toLocaleString()+" HP · ×"+mob.count;
+    row.title=mob.name+" · "+mob.category+" · "+mob.hpLabel+" HP · ×"+mob.count;
     row.setAttribute("aria-label","Inspect "+row.title);
     const name=makeNode("span","next-wave-name",mob.name);
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
     const detail=makeNode("small","next-wave-stat");
-    detail.append(makeNode("span","next-wave-category",(mob.wave?"Group "+(mob.wave%2?1:2)+" · ":"")+mob.category),statValue("hp",mob.hp.toLocaleString()));
+    detail.append(makeNode("span","next-wave-category",mob.category),statValue("hp",mob.hpLabel));
     const copy=makeNode("span","next-wave-copy");copy.append(name,detail);
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
     row.append(mobIcon(mob.id,mob.tier),copy,count);

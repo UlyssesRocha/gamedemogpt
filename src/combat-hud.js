@@ -97,8 +97,8 @@ export class CombatHud{
   updateDetail(mob,game){
     if(this.detailId!==mob.id)this.buildDetail(mob);
     const s=inspectionStats(mob,game.route);
-    this.hp.control.update(mob.preview?s.maxHp.toLocaleString():s.hp.toLocaleString()+"/"+s.maxHp.toLocaleString(),mob.preview?"Health per creature in this wave.":"");
-    this.speed.control.update(s.speed.toFixed(2),mob.preview?"Full speed after emergence.":"Base speed: "+s.baseSpeed.toFixed(2)+" tiles/s.");
+    this.hp.control.update(mob.preview?(mob.hpLabel??s.maxHp.toLocaleString()):s.hp.toLocaleString()+"/"+s.maxHp.toLocaleString(),mob.preview?"Health per creature in this wave.":"");
+    this.speed.control.update(mob.speedLabel??s.speed.toFixed(2),mob.preview?"Full speed after emergence.":"Base speed: "+s.baseSpeed.toFixed(2)+" tiles/s.");
     this.route.control.update(Math.floor(s.route*100)+"%");
     this.purity.control.update("−"+s.purityDamage+"",mob.preview?"Maximum Scroll Integrity damage at full health.":"Scroll Integrity lost if this creature escapes at its current health.");
     setBar(this.hpBar,s.health);

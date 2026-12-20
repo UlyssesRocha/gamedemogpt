@@ -15,7 +15,7 @@
 #scrollSelection #planTabs{height:100%}
 #planTabs button[aria-pressed=true]{color:#ffd88b;box-shadow:inset 0 -2px #ffc362;border-radius:0}
 #scrollChoices,#planStages,.planStage,.planList{display:grid;min-height:0;min-width:0;gap:1.3dvh}
-#scrollChoices{grid-template:repeat(4,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+#scrollChoices{grid-template:repeat(5,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
 #scrollSelection .seal{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;padding:3px;font:bold 1em Georgia;background:radial-gradient(#17444b,#081f29)}
 #scrollSelection .seal[aria-pressed=true],#scrollSelection .seal[data-swap=add]{border-color:var(--aqua);box-shadow:inset 0 0 12px #37ffe53d}
 #scrollSelection .seal[data-swap=drop]{border-color:salmon}

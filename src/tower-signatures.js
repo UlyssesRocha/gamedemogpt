@@ -1,3 +1,5 @@
+import {metals,metalId} from "./metals.js";
+import {ornaments} from "./metal-art.js";
 // Art direction follows the design through every grade, independently of its
 // gameplay role. A frost and an ash evolution can share rules without sharing art.
 // [silhouette, moving accent, ink colour, cadence, number of repeating elements]
@@ -68,6 +70,8 @@ const designs={
   "tension-clock":["dial","thread",0x67f0bb,1.19,6],
   "dune-harrier":["plume","sand",0xffbe65,1.84,5]
 };
+designs.copper=ornaments.copper;designs.gold=ornaments.gold;
+for(const [name,,,,,key] of metals)designs[metalId(name)]=ornaments[key];
 const signatures=new Map(Object.entries(designs).map(([id,[shape,ink,color,tempo,count]])=>
   [id,Object.freeze({id,shape,ink,color,tempo,count})]));
 export const signatureFor=design=>signatures.get(design);

@@ -1,5 +1,5 @@
 import {evolutionPortrait} from "./evolution-art.js";
-import {crownTower,animateCrown} from "./signature-art.js?v=seal1";
+import {crownTower,animateCrown} from "./signature-art.js?v=illumination1";
 import {atlasKeys} from "./tower-atlas.js";
 import { poseInk, inkModels } from "./ink-models.js?v=inkskills1";
 import { lightAtlas, boardShadows } from "./atelier.js";
@@ -12,16 +12,16 @@ import { makeWritingDesk } from "./desk-art.js?v=atelier1";
 import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
 import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=sealwall1";
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
-import { towerIdentity } from "./tower-identity.js?v=atlas100";
-import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
+import { towerIdentity } from "./tower-identity.js?v=illumination1";
+import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=illumination1";
 import { makeMob, animateMob } from "./mob-art.js?v=rush1";
 import { updateMobOverhead } from "./mob-overhead.js?v=inkskills1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=inkskills1";
 import { MobInkTrails } from "./mob-ink-trails.js?v=rush1";
-import { makeAtlasTower } from "./tower-art.js?v=growth1";
+import { makeAtlasTower } from "./tower-art.js?v=illumination1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=commands1";
+import { SIZE, STOPS, MATERIALS, keyOf, protectedTile, inside, occupiedCells, calculateRoute, bindingMarkerGroups, bindingPool, rangeCells, elementInfo, inAttackRange, checkpointIndices, checkpointStates } from "./logic.js?v=illumination1";
 
 const paper = 0xe7d7ae, charcoal = 0x17243a, darkInk = 0x272443;
 const box = (w,h,d,col) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.86}));
@@ -558,6 +558,37 @@ export class AtlasScene {
         for(const n of game.towers.filter(n=>n.id!==t.id&&!["boost","curse","vision"].includes(n.power)))draw(t.id+":boost:"+n.id,n.x,n.z,.43,0x7bc4a1,.35);
       }
       if(t.detection>0&&(t.power==="vision"||t.power==="boost"))draw(t.id+":vision",t.x,t.z,t.detection,0xeacb7c,.16);
+      const r=t.relic;
+      if(r&&game.phase==="combat"){
+        const other=game.towers.find(v=>v.id===r.partner);
+        if(other){
+          const key="wire:"+t.id;active.add(key);
+          let line=this.powerVisualMap.get(key);
+          if(!line){
+            const geo=new THREE.BufferGeometry();
+            geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(39),3));
+            line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x45faff,transparent:true}));
+            line.frustumCulled=false;this.powerVisuals.add(line);this.powerVisualMap.set(key,line);
+          }
+          const pos=line.geometry.attributes.position;
+          for(let i=0;i<=12;i++){
+            const f=i/12,jitter=reduced||!i||i===12?0:.076*Math.sin(i*19.7+now*.022);
+            pos.setXYZ(i,t.x-8+(other.x-t.x)*f,.35+.42*Math.abs(2*f-1)+jitter,t.z-8+(other.z-t.z)*f+jitter);
+          }
+          pos.needsUpdate=true;line.material.opacity=r.flash>game.time?1:.68;
+          line.material.color.setHex(r.flash>game.time?0xffffff:0x49efff);
+        }
+        r.spirits.forEach((u,i)=>{
+          draw(t.id+":ghost:"+i,u.x,u.z,1.45,0xffdf62,.94,"unit");
+          draw(t.id+":halo:"+i,u.x,u.z,.23,0xffcc42,.83);
+        });
+        const p=r.patch;
+        if(p?.until>game.time){
+          draw(t.id+":seal",p.x,p.z,.69,c,.74,"trap");
+          if(t.artifact==="guard")draw(t.id+":beast",p.x,p.z,2,0xffefad,1,"unit");
+          else for(let i=-1;i<=1;i++)draw(t.id+":teeth:"+i,p.x+i*.24,p.z,1.3,c,.93,"flame");
+        }
+      }
       (t.summons??[]).forEach((u,i)=>draw(t.id+":summon:"+i,u.x,u.z,1,c,.9,"unit"));
     }
     for(const e of game.enemies){

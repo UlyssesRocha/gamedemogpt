@@ -2,8 +2,10 @@
 const title=s=>s?String(s).charAt(0).toUpperCase()+String(s).slice(1):"";
 const round=n=>Number(Number(n||0).toFixed(2));
 const pct=n=>Math.round(100*(n||0))+"%";
-const roots=["paper","poison","wax","thread","coal","water","sand","feather"];
+const roots=["paper","poison","wax","thread","coal","water","sand","feather","copper","gold"];
 const lore={
+ copper:"Copper carries the storm through the Atlas engravings.",
+ gold:"Gold leaf remembers what the ink erased.",
 paper:"Every fold remembers its purpose.",poison:"A little venom goes a long way.",wax:"What the seal commands, the ink obeys.",thread:"No stroke stands alone.",coal:"A quiet ember conceals a fierce heart.",water:"Even the smallest stream wears away stone.",sand:"Every grain carries the weight of time.",feather:"Light as a thought, sharp as a quill.",
 "glass-prism":"A single ray, patiently divided.","steam-geyser":"Pressure turns the wheels of invention.","paper-lantern":"A patient light brands the encroaching ink.","phoenix-fold":"The flame learns to fly.","venom-tide":"A green tide gathers at the margins.","venom-quill":"Every poisoned stroke leaves its mark.","viper-web":"One thread trembles; the whole web answers.","cursed-seal":"An invitation the ink would do well to refuse.","sandstorm":"A thousand grains, one relentless current.","crane-fold":"A flock born from forgotten pages.","seal-press":"The final word is pressed into wax.","living-manuscript":"The page has plans of its own.","clay-sentinel":"A steadfast guardian of the written word.","wind-kite":"It reads the secrets carried by the breeze.","frost-quill":"Winter waits at the tip of its pen.","toxic-furnace":"A breath from the forbidden workshop.","ember-loom":"Fire travels along a woven path.","cinder-stamp":"The imprint outlasts the flame.","venom-script":"Some words are better left unread.","blight-loom":"Its tapestry is woven from decay.","venom-stamp":"One last impression.","river-script":"A flowing hand lends strength to its neighbours.","steam-folio":"The page exhales a focused current.","venom-font":"A dangerous spring beneath the parchment.","frost-seal":"An oath written in winter.","ash-kite":"A shadow rises before the falling ash.",
 "solar-bombard":"The forge holds its breath before the thunder.","puppet-master":"Invisible strings decide who serves whom.","chronos-engine":"The hourglass refuses to accept the present.","patient-zero":"Every victim becomes another messenger.","stasis-sanctuary":"Within these walls, even motion falls silent.","tempest-engine":"The storm cannot be bound to a single page.","sealbolt-ballista":"A precise answer, delivered in parchment.","silk-sluice":"A thread guides the strength of a river.","incandescent-loom":"The longer it weaves, the hotter it burns.","suture-quill":"A stitch joins one wound to the next.","skipping-droplet":"A restless bead that never stays still.","steam-coil":"A spiral of pressure seeks its next outlet.","venom-ricochet":"The poison finds another way.","blot-garden":"Even the margin can grow something dreadful.","kiln-mortar":"A patient kiln shapes a violent answer.","signal-rocket":"A warning written across the sky.","tide-stamp":"Each impression sends a ripple outward.","spore-rocket":"A seed scattered by fire.","silt-snare":"A hidden fold waits for a careless step.","solar-codex":"Its brightest pages illuminate other hands.","overcharge-spindle":"A moment of brilliance, carefully wound.","fortune-seal":"Fate is another seal to be broken.","far-reaching-quill":"Its influence reaches beyond its own ink.","catalytic-reactor":"The smallest spark awakens a greater reaction.","enduring-script":"Its words lend strength to those around it.","mark-of-ruin":"The mark is a promise of what follows.","binding-testament":"A covenant that leaves the enemy exposed.","miasma-crucible":"The crucible exhales a living cloud.","tension-clock":"Every thread keeps time with its neighbours.","dune-harrier":"It watches the sky above the dunes."
@@ -65,10 +67,17 @@ export function towerProfile(t){
  const elements=[...new Set((t.damageRoots??[t.root]).filter(r=>roots.includes(r)))];
  if(t.brand)description+=" Targets take 12% more hit damage for 2s.";
  if(t.puppetArc)description+=" Puppet attacks arc to a second foe for 40% damage.";
+ if(t.rule){
+  description=t.rule+" "+description;
+  if(["forge","well","relay"].includes(t.artifact)){
+   const link=t.artifact==="relay",v=link?.32+.06*s:.14+.035*s;
+   add(t.artifact==="forge"?"Local haste":"Local power","+"+pct(v),"attack",t.rule);
+  }
+ }
  if(t.sig)description=t.sig.text+" "+description;
  if(t.commands)description+=" Commands · "+t.commands.map(c=>c.label+" — "+c.hint).join(" ");
  const rank=t.sig?"Signature":t.stage?["","Construct","Advanced","Ascended","Legendary","Ultimate"][t.stage]??"Crafted":"Grade "+["","I","II","III","IV","V","VI"][t.grade??1];
- return {power:labels[power]??title(power),style,description,detail,tags:[...new Set(tags)],stats,elements,rank,lore:lore[t.design??t.root]??"An invention from the enchanted Atlas."};
+ return {power:labels[power]??title(power),style,description,detail,tags:[...new Set(tags)],stats,elements,rank,lore:lore[t.design??t.root]??lore[t.root]??"An invention from the enchanted Atlas."};
 }
 // Keep selection independent of recipe-browser disclosure.
 export function inspectorRecipeState(open,previousId,selectedId,phaseChanged=false){
@@ -101,7 +110,7 @@ export function towerBoostView(t,boost,sources,effective){
  });
  const sections=[];
  if(!eligible)sections.push("This support tower does not receive friendly boosts.");
- else if(!sources.length)sections.push("No global boosters on the board.");
+ else if(!sources.length)sections.push("No active support in reach.");
  else{
   sections.push(lines.length?"ACTIVE BONUSES\n"+lines.join("\n"):"No applicable active bonuses.");
   if(rows.length)sections.push("BASE → EFFECTIVE\n"+rows.join("\n"));

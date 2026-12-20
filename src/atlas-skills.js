@@ -91,6 +91,18 @@ export function stepSignature(game,t,dt,eligible,impact){
        }
      }
      switch(t.sig.key){
+       default:{
+         const {pattern,mark,extra}=t.sig;
+         const focus=pattern===1?pack():pattern===2?strongest():first;
+         const list=pattern===1?[focus,...closest(focus,4).filter(e=>distance(e,focus)<1.65)]:
+           pattern===3?[...new Set([first,last])]:pattern===4?near.slice(0,4):[focus];
+         const scale=1.25/Math.sqrt(list.length);
+         for(const e of list){
+           hit(e,scale,mark);
+           hit(e,scale*.65,extra,.45);
+         }
+         break;
+       }
        case "PVXTC": { // Ember Sovereign
          near.filter(e=>e.curse>0).slice(0,3).concat(near.some(e=>e.curse>0)?[]:[first]).forEach(e=>burst(e,1.35,.65,"burn"));
          break;

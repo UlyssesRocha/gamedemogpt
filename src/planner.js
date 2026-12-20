@@ -1,7 +1,8 @@
-import {atlasFor} from "./atlases.js?v=commands1";
+import {roles} from "./metals.js";
+import {atlasFor} from "./atlases.js?v=illumination1";
 import { plannerIcon } from "./planner-icons.js";
-import { towerProfile } from "./tower-inspector.js?v=commands1";
-import { towerForScrolls, ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=commands1";
+import { towerProfile } from "./tower-inspector.js?v=illumination1";
+import { towerForScrolls, ALL_BINDINGS, RECIPES, SCROLL_ROOTS, SCROLL_COUNT, recipeRoots, elementInfo, validScrolls } from "./logic.js?v=illumination1";
 
 const bindings = new Map(ALL_BINDINGS.map(r => [r.id,r]));
 const costs = new Map();
@@ -90,6 +91,7 @@ function statRow(r,compact){
 }
 function combatRole(r){
   if(r.sig)return "✦ Signature · "+r.powerLabel;
+  if(r.artifact)return roles[r.artifact];
   if(r.power==="control")return r.special.includes("rewind")?"Pushes enemies back":r.special.includes("possess")?"Turns enemies into allies":"Freezes enemies";
   if(r.power==="curse")return "Amplifies damage";
   if(r.power==="boost")return r.special.includes("overcharge")?"3s boost every 10s":"Allied tower boost";
@@ -127,7 +129,7 @@ const scrollRoles = {
   paper:"Piercing attacks", poison:"Damage over time",
   wax:"Stuns & curses", thread:"Linked damage",
   coal:"Fire & explosions", water:"Slows & freezes",
-  sand:"Armor reduction", feather:"Rapid attacks"
+  sand:"Armor reduction", feather:"Rapid attacks", copper:"Arcs & circuits", gold:"Spirits & auras"
 };
 
 // Route secondary inputs between columns, crossing columns only in a row gap.

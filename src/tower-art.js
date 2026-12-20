@@ -1,6 +1,7 @@
+import {buildMetal} from "./metal-art.js";
 import { buildHybrid } from "./hybrid-art.js";
-import { elementInfo } from "./logic.js?v=signatures1";
-import { signatureFor } from "./tower-signatures.js";
+import { elementInfo } from "./logic.js?v=illumination1";
+import { signatureFor } from "./tower-signatures.js?v=illumination1";
 import { batchDetails, reflections, taperedTube } from "./atelier.js";
 import * as THREE from "three";
 
@@ -42,7 +43,7 @@ function moving(obj,kind){
   obj.userData.atlasMotion=kind;
   return obj;
 }
-const materials={paper:0xf0dfb6,poison:0x83a747,wax:0xc12448,thread:0x138574,coal:0x40363a,water:0x178bd2,sand:0xc8a05f,feather:0xb7a2d2};
+const materials={paper:0xf0dfb6,poison:0x83a747,wax:0xc12448,thread:0x138574,coal:0x40363a,water:0x178bd2,sand:0xc8a05f,feather:0xb7a2d2,copper:0xde763b,gold:0xffdb53};
 const brass=0xd59b53,dark=0x2a2331,ivory=0xf3e4c4;
 const shine=(c,p=.22)=>({emissive:c,emissiveIntensity:p,roughness:.42});
 function node(g,x=0,y=0,z=0,kind){
@@ -350,7 +351,7 @@ const sculpt={paper:paperSculpture,poison:poisonSculpture,wax:waxSculpture,threa
 // the moving core so the original silhouette remains visible when targeting.
 function fittings(g,roots,stage){
   for(let i=0;i<stage-1;i++){
-    const mount=node(g);mount.rotation.y=[0,2.094,-2.094][i];
+    const mount=node(g);mount.rotation.y=i*2*Math.PI/(stage-1);
     const p=node(mount,0,.204,.323);
     switch(roots[i]){
       case "coal":orb(p,.082,0x2b212a,0,0,0);gem(p,.041,0xff6b18,0,.047,.041);break;
@@ -378,7 +379,9 @@ export function makeAtlasTower(t){
  const core=node(g);
  Object.assign(g.userData,{motionCore:core,motionFamily:family,motionGrade:grade,motionStage:stage,
    motionInterval:t.interval??info?.interval??.9,motionPower:t.power??info?.power});
- if(stage){
+ if(root==="gold"||root==="copper"){
+   g.userData.source=buildMetal(core,root,t.artifact??info?.artifact??root,art,stage,kit);
+ }else if(stage){
    buildHybrid(core,art,stage,kit);
    fittings(g,t.damageRoots??info.damageRoots,stage);
    g.userData.source=core.userData.source;

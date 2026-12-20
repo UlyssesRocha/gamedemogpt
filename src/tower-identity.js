@@ -1,5 +1,7 @@
 // Shared, original SVG emblems. Family motif + stage marks identify all 55 types.
 const motifs={
+ copper:['#ff954b','<path stroke="#ff9954" stroke-width="3" d="M7 10Q2 18 7 25M29 10Q34 18 29 25M12 5Q18 2 24 5M11 30Q18 33 24 30"/><path d="M20 5L10 20H17L15 30L27 14H20Z" fill="#70f6ff" stroke="#b3ffff"/>'],
+ gold:['#ffdf58','<circle cx="18" cy="18" r="11" stroke="#ec9b30" stroke-width="3"/><path fill="#ffdf58" d="M18 2L21 14L33 18L21 21L18 34L15 21L3 18L15 14Z"/><path fill="#fffbd6" d="M18 12L21 18L18 24L15 18Z"/>'],
 paper:['#e9d9ad','<path d="M7 5h16l6 6v20H7z" fill="currentColor" fill-opacity=".2"/><path d="M23 5v7h6M12 16h12M12 21h10M12 26h8"/>'],
 ink:['#b3a4ff','<path d="M12 6h12v5l5 7v11H7V18l5-7z" fill="currentColor" fill-opacity=".25"/><path d="M12 11h12M7 20h22"/><path d="M18 15l4 6-4 5-4-5z" fill="currentColor"/>'],
 ember:['#ffb15e','<path d="M19 3c2 9 10 12 10 20a11 11 0 0 1-22 0c0-6 4-10 7-13l1 7z" fill="currentColor" fill-opacity=".3"/><path d="M18 19c-6 6-4 11 1 11s6-6-1-11z" fill="currentColor"/>'],
@@ -43,7 +45,8 @@ export function towerIdentity(type,info,{elementOnly=false}={}){
   const grade=info?.grade??Number(type.match(/-([2-6])$/)?.[1]??1);
  const pips=stage===0?Array.from({length:6},(_,i)=>'<rect x="'+(2+i*5.5)+'" y="36" width="4.5" height="5" rx="1" fill="'+(i<grade?'#eacb79':'#524a3c')+'" stroke="none"/>').join(""):stage===4?'<path d="M11 40l2-4 5 3 5-3 2 4z" fill="currentColor"/>':Array.from({length:stage},(_,i)=>'<path d="M'+(18+(i-(stage-1)/2)*7)+' 35l2.5 3-2.5 3-2.5-3z" fill="currentColor" stroke="none"/>').join("");
   const accent=info?.accent!=null?'#'+info.accent.toString(16).padStart(6,"0"):color;
- const secondary=stage?'<path d="M29 4l3 3-3 3-3-3z" fill="'+accent+'" stroke="none"/>':'<text x="32" y="11" text-anchor="end" fill="#f5e6b8" stroke="#30291f" stroke-width=".7" paint-order="stroke" font-size="10" font-weight="bold">'+grade+'</text>';
+ const glyph={charge:"ϟ",plague:"✿",spikes:"▲",fence:"↯",forge:"♨",storm:"≋",pull:"◎",gust:"➤",guard:"◆",raise:"✚",seal:"⬢",charm:"∞",pyre:"☀",well:"◉",clock:"◷",echo:"»",relay:"✧"}[info?.artifact];
+ const secondary=glyph?'<circle cx="27" cy="25" r="9" fill="#091831" stroke="'+accent+'"/><text x="27" y="30" font-size="14" font-weight="bold" text-anchor="middle" fill="'+accent+'" stroke="none">'+glyph+'</text>':stage?'<path d="M29 4l3 3-3 3-3-3z" fill="'+accent+'" stroke="none"/>':'<text x="32" y="11" text-anchor="end" fill="#f5e6b8" stroke="#30291f" stroke-width=".7" paint-order="stroke" font-size="10" font-weight="bold">'+grade+'</text>';
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 '+(elementOnly?36:43)+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+(elementOnly?'':secondary+pips)+'</svg>';
   return {color,svg,stage,key};
 }

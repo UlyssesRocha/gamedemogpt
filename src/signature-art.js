@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
 // One faceted mesh for the five folded leaves, their gold seams and gemstones.
-// Angles match the eight sockets of the Atlas seal, including its three gaps.
-const stones={P:0xffe5a2,V:0x9ee943,X:0xf63860,T:0x2de5cc,C:0xff692a,W:0x329fff,S:0xe6a449,F:0xbb84ff};
+// Angles match the ten sockets of the Atlas seal, including its five gaps.
+const stones={P:0xffe5a2,V:0x9ee943,X:0xf63860,T:0x2de5cc,C:0xff692a,W:0x329fff,S:0xe6a449,F:0xbb84ff,K:0xff8041,G:0xffdc42};
 const gold=new THREE.Color(0xffcf70),violet=new THREE.Color(0x6047bd);
 const tau=2*Math.PI;
 // Fold profiles follow the catalogue, from the Cinder Court to the Tempest Weave.
@@ -30,7 +30,7 @@ function enamel(key,shape,form){
    for(let i=0;i<3;i++)colors.push(tint.r,tint.g,tint.b);
  }
  for(const [i,letter] of Object.keys(stones).entries()){
-   const angle=i*tau/8,s=Math.sin(angle),c=Math.cos(angle);
+   const angle=i*tau/10,s=Math.sin(angle),c=Math.cos(angle);
    const point=(r,h,x=0)=>[s*r+c*x,h,c*r-s*x];
    const tint=new THREE.Color(stones[letter]);
    const lit=key.includes(letter);
@@ -62,7 +62,7 @@ export function crownTower(root,t){
  const core=root.userData.motionCore;
  core.scale.multiplyScalar(1.11);
  const top=new THREE.Box3().setFromObject(core).max.y;
- const form=patterns[index],shape=forms[form];
+ const form=patterns[index%patterns.length],shape=forms[form];
  const crown=enamel(key,shape,form);
  const height=Math.max(.8,Math.min(1.5,top*.90))+(form==="tide"?.16:0);
  crown.position.y=height;

@@ -1,5 +1,6 @@
+import {animateMetal} from "./metal-art.js";
 import * as THREE from "three";
-import { attackProfile, flightPoint, projectilePoint, towerPose, angleStep, impactStyle, clamp01, smooth } from "./combat-motion.js?v=signatures1";
+import { attackProfile, flightPoint, projectilePoint, towerPose, angleStep, impactStyle, clamp01, smooth } from "./combat-motion.js?v=illumination1";
 const up=new THREE.Vector3(0,1,0);
 const point=(p,y)=>({x:p.x-8,y,z:p.z-8});
 const vector=p=>new THREE.Vector3(p.x,p.y,p.z);
@@ -259,6 +260,7 @@ export function animateTower(root,now,reduced=false,context={}){
  const pose=towerPose(family,grade,stage,interval,t,age,context.cooldown,!!context.target,reduced);
  const {idle,charge,kick,settle,heat}=pose;
  const phase=art?t*art.tempo:pose.phase;
+ if(core?.userData.metal)animateMetal(core.userData.metal,reduced?0:phase,kick);
  const follow=Number.isFinite(age)?Math.sin(age*33)*Math.exp(-age*10):0;
  const aim=age<.15&&u.lastTarget?u.lastTarget:context.target,dt=context.dt??.016;
  if(core&&rest){

@@ -1,21 +1,21 @@
-import {commandHud} from "./command-hud.js?v=skills2";
+import {commandHud} from "./command-hud.js?v=illumination1";
 import {evolutionPortrait} from "./evolution-art.js";
 import {atlasKeys} from "./tower-atlas.js";
-import {atlasFor,crestSVG} from "./atlases.js?v=commands1";
-import {starter,suggestTile,suggestKeeper} from "./guide.js";
-import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=commands1";
+import {atlasFor,crestSVG,atlasSets} from "./atlases.js?v=illumination1";
+import {starter,suggestTile,suggestKeeper} from "./guide.js?v=illumination1";
+import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=illumination1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
-import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=commands1";
+import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=illumination1";
 
-import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=skills2";
-import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
-import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
-import { AtlasScene } from "./scene.js?v=rush1";
+import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=illumination1";
+import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=illumination1";
+import { towerIdentity } from "./tower-identity.js?v=illumination1";
+import { AtlasScene } from "./scene.js?v=illumination1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
-import { CombatHud } from "./combat-hud.js?v=skills2";
+import { CombatHud } from "./combat-hud.js?v=illumination1";
 import { previewMob } from "./mob-inspection.js?v=inkskills1";
 import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=inkskills1";
 
@@ -1279,7 +1279,7 @@ function openCatalogue(preview=false){
  const modes=[["All combinations","all"],...(selected?[["Build with "+elementInfo(selected.type).name,"selected"]]:[]),["First-stage combinations","starter"],["Advanced upgrades","upgrades"],...(preview?[["Compatible with selection","compatible"]]:[["Ready to bind","ready"],["Tracked","tracked"]])];
  $("recipeMode").replaceChildren(...modes.map(([label,value])=>new Option(label,value)));
  if(selected&&recipeSelectedOnly)$("recipeMode").value="selected";
- $("recipeElement").replaceChildren(new Option(preview?"All eight elements":"All chosen elements",""),...(preview?SCROLL_ROOTS:game.scrollRoots).map(r=>new Option(elementInfo(r).name.replace(/ I$/,""),r)));
+ $("recipeElement").replaceChildren(new Option(preview?"All ten elements":"All chosen elements",""),...(preview?SCROLL_ROOTS:game.scrollRoots).map(r=>new Option(elementInfo(r).name.replace(/ I$/,""),r)));
  $("craftingTutorial").open=false;$("basicGradeGuide").open=false;
  renderAtlas();if(!preview)renderProgression();$("codexDialog").showModal();
 }
@@ -1345,7 +1345,7 @@ function atlasBadge(button,atlas,roots,preview,swap=false){
 }
 function openAtlas(atlas,roots,preview,swap){
  $("atlasEmblem").innerHTML=crestSVG(atlas);
- $("atlasNumber").textContent=(swap?"SWAP PREVIEW · ":"ATLAS ")+String(atlas.index+1).padStart(2,"0")+" / 56";
+ $("atlasNumber").textContent=(swap?"SWAP PREVIEW · ":"ATLAS ")+String(atlas.index+1).padStart(2,"0")+" / "+atlasSets.length;
  $("atlasName").textContent=atlas.name;
  $("atlasRoots").replaceChildren(...roots.map(elementBadge));
  $("atlasBreakdown").replaceChildren(...atlas.counts.map((n,i)=>makeNode("span","",["Bind I","Bind II","Bind III","Bind IV","Bind V"][i]+" · "+n)));

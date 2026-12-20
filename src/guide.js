@@ -1,4 +1,4 @@
-import {SIZE,occupiedCells,keyOf,protectedTile,calculateRoute} from "./logic.js?v=guide1";
+import {SIZE,occupiedCells,keyOf,protectedTile,calculateRoute} from "./logic.js?v=illumination1";
 
 export const starter=["paper","coal","feather","water","poison"];
 

@@ -1,4 +1,4 @@
-import { signatureFor } from "./tower-signatures.js";
+import { signatureFor } from "./tower-signatures.js?v=illumination1";
 // Visual-only attack profiles. Game damage remains instant and deterministic.
 const profiles={poison:["poison",0x91bc57,.21,.22],coal:["fire",0xff963d,.21,.22],water:["water",0x75bbef,.18,.07],sand:["sand",0xc9a45b,.19,.12],crystal:["beam",0x8df3f0,.16,0],font:["water",0x91b5d0,.19,.10],frost:["crystal",0x9dddfa,.16,.05],web:["thread",0x74d6ac,.19,.11],phoenix:["fire",0xffb15e,.2,.2],tide:["poison",0x91bc57,.21,.17],guardian:["spark",0xc9a45b,.2,.12],quill:["feather",0x91bc57,.15,.16],bird:["paper",0xffe8b3,.17,.25],kite:["feather",0xc5a5dc,.15,.16],seal:["seal",0xc45f69,.2,.1],book:["paper",0xffe8b3,.19,.2],hourglass:["sand",0xc9a45b,.19,.12],furnace:["fire",0x91bc57,.2,.2],lantern:["fire",0xff963d,.21,.22],
   paper:["paper",0xffe8b3,.19,.20], ink:["ink",0x8475e0,.22,.30],

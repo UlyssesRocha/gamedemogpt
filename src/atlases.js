@@ -1,5 +1,7 @@
+import {roles} from "./metals.js";
+import {metalAtlases,metalId} from "./metals.js";
 // Stable keys are sets, independent of the order in which the seals were picked.
-const codes={paper:"P",poison:"V",wax:"X",thread:"T",coal:"C",water:"W",sand:"S",feather:"F"};
+const codes={paper:"P",poison:"V",wax:"X",thread:"T",coal:"C",water:"W",sand:"S",feather:"F",copper:"K",gold:"G"};
 const entries=[
  ["PVXTC","The Cinder Court","cinder-stamp"],
  ["PVXTW","The Marionette Library","puppet-master"],
@@ -58,9 +60,12 @@ const entries=[
  ["XCWSF","The Monsoon Crown","tempest-engine"],
  ["TCWSF","The Tempest Weave","tempest-engine"]
 ];
+for(const set of metalAtlases)entries.push([set.key,set.title,metalId(set.family[0])]);
 export const atlasSets=entries.map(([key])=>Object.keys(codes).filter(k=>key.includes(codes[k])));
 const catalogue=new Map(entries.map(([key,name,design],i)=>[key,{key,name,design,index:i}]));
 const tactics={
+ single:"Cover a repeated bend to concentrate fire on durable enemies.",
+ piercing:"Aim along straight lanes to hit several enemies per shot.",
  area:"Place fields at crossings to hit the same enemies on multiple passes.",
  pulse:"Keep several bends inside the pulse radius to catch groups.",
  beam:"Give beams a long stretch of path so they can build damage on one target.",
@@ -129,7 +134,15 @@ export function atlasFor(roots,plans){
    "multi/air defence":"Strong air defence against flocks."
  };
  const [few,limited]=strengths.at(-1);
- const weakness=(few===0?"No ":"Limited ")+limited+".";
+ const airPick=families.filter(r=>r.air&&r.damage>0).sort((a,b)=>a.basePieces-b.basePieces)[0];
+ const lateAir=pool.some(({r})=>r.stage>=4&&r.air&&r.damage>0);
+ const armor=families.some(r=>r.abilities.includes("erosion"));
+ const weakness=!lateAir?"Keep "+airPick.name+" for moths and ravens. Upper binds lack air damage.":
+   air<=4?"Few towers hit fliers. Keep "+airPick.name+" near the seals.":
+   control<=2?"Swift wisps can slip through. Cover multiple bends with fast attacks.":
+   !armor?"Scarabs resist direct hits. Stack damage over time or concentrate fire.":
+   group<=4?"Bat swarms can overwhelm single shots. Save space for area damage.":
+   (few===0?"No ":"Limited ")+limited+".";
  // Count exact recipes across the catalogue, independent of seal order.
  const ranked=pool.map(plan=>({
    ...plan,availability:atlasSets.filter(set=>plan.roots.every(root=>set.includes(root))).length
@@ -140,12 +153,12 @@ export function atlasFor(roots,plans){
    if(!featured.some(p=>p.r.design===plan.r.design))featured.push(plan);
  }
  return {...entry,signature,featured,counts:[1,2,3,4,5].map(i=>pool.filter(p=>p.r.stage===i).length),
-  style:signature.r.powerLabel+" · "+role,strategy:entry.key==="VCWSF"?"Poison groups with Spore Rocket, then aim the burning vortex down a long lane.":tactics[signature.r.power],
+  style:(roles[signature.r.artifact]??signature.r.powerLabel)+" · "+role,strategy:signature.r.rule??(entry.key==="VCWSF"?"Poison groups with Spore Rocket, then aim the burning vortex down a long lane.":tactics[signature.r.power]),
   strength:synergy[signature.r.power+"/"+role]??benefits[role],weakness,direct,air,group};
 }
 
-// The eight gem positions follow the picker. Lit stones encode the five scrolls.
-const stones=["#fff4bf","#98eb53","#ff5478","#42f6da","#ff914a","#54bbff","#efbc64","#dab1ff"];
+// The ten gem positions follow the picker. Lit stones encode the five scrolls.
+const stones=["#fff4bf","#98eb53","#ff5478","#42f6da","#ff914a","#54bbff","#efbc64","#dab1ff","#ff8954","#ffdb43"];
 const emblems=[
  "M32 12 47 28 32 51 17 28Z M17 28H47M32 12 26 28 32 51 38 28Z",
  "M15 21 27 26 32 15 37 26 49 21 42 40H22ZM22 45H42M32 29V36",
@@ -158,6 +171,6 @@ const emblems=[
 ];
 export function crestSVG(atlas){
  const accent=stones[atlas.index%8];
- const gems=Object.values(codes).map((code,i)=>'<path transform="rotate('+i*45+' 32 32)" d="M32 1 36 6 32 11 28 6Z" fill="'+(atlas.key.includes(code)?stones[i]:"#223150")+'" stroke="#f3d58c" stroke-width=".8"/>').join("");
+ const gems=Object.values(codes).map((code,i)=>'<path transform="rotate('+i*36+' 32 32)" d="M32 1 36 6 32 11 28 6Z" fill="'+(atlas.key.includes(code)?stones[i]:"#223150")+'" stroke="#f3d58c" stroke-width=".8"/>').join("");
  return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#0d1936" stroke="#efc275" stroke-width="2"/><circle cx="32" cy="32" r="21" fill="'+accent+'" fill-opacity=".15" stroke="'+accent+'"/>'+gems+'<path fill="none" stroke="#ffe6a9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="'+emblems[atlas.index%8]+'"/></svg>';
 }

@@ -6,7 +6,7 @@ import {towerProfile} from "../src/tower-inspector.js";
 
 test("every five-scroll draft matches the game's binding rules",()=>{
   let drafts=0;
-  for(let mask=0;mask<256;mask++){
+  for(let mask=0;mask<(1<<SCROLL_ROOTS.length);mask++){
     const scrollRoots=SCROLL_ROOTS.filter((_,i)=>mask&(1<<i));
     if(scrollRoots.length!==5)continue;
     drafts++;
@@ -14,7 +14,7 @@ test("every five-scroll draft matches the game's binding rules",()=>{
     const visible=plans.filter(p=>p.roots.every(id=>scrollRoots.includes(id)));
     assert.deepEqual(visible.map(p=>p.r.id).sort(),expected.map(r=>r.id).sort());
   }
-  assert.equal(drafts,56);
+  assert.equal(drafts,252);
 });
 test("progression accounts for repeated refinements and exclusive family skills",()=>{
   assert.equal(plans.length,RECIPES.length);

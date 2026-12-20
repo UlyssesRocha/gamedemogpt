@@ -1394,12 +1394,21 @@ export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
     }
   }
   updateOrders(game);
+  // Count active screen time before creating this tick's summons. Fast-forward
+  // must not let a child reach the exit while its spawn animation is hidden.
+  for(const e of game.enemies){
+    if(e.emerging>0)e.emerging=Math.max(0,e.emerging-Math.max(0,elapsed));
+  }
   tickAbilities(game,dt);
   const routes=game.race?new Map(game.activeWaves.map(w=>[w.wave,w.route])):null;
   for(const enemy of game.enemies) {
     const route=routes?.get(enemy.wave)??game.route;
     enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>{enemy.quiet=0;recordRoundDamage(game,source,hpBefore,amount)});
     if(enemy.hp<=0)continue;
+    if(enemy.summoned||enemy.variant==="shard"){
+      enemy.emerging??=.8;
+      if(enemy.emerging>0)continue;
+    }
     const step=(enemy.possessed??0)>0||enemy.stopUntil>game.time?0:distance*(game.rushSpeed??1)*(enemy.speedScale??1)*(game.modes.clock==="Delay"&&!enemy.controlImmune?.94:1);
     if(enemy.reverseUntil>game.time&&step>0){shiftEnemy(enemy,-step);enemy.progress=Math.max(0,enemy.progress); }
     const travel=enemy.reverseUntil>game.time?0:step;
@@ -1473,3 +1482,4 @@ export function launchRaceWave(game,plan,rng=Math.random){
   // Build and combat are independent in Race. Existing groups retain their routes.
   beginNextWave(game,rng);
 }
+

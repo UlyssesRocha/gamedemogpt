@@ -401,3 +401,25 @@
 #firstSteps .primary{margin-left:auto;background:var(--action);color:#241907;border-color:#ffe4a7}
 #app button.coachTarget{outline:2px solid #8df6ff;outline-offset:1px}
 @media(max-height:370px){#firstSteps p{padding:.28em 0}#firstSteps h2{font-size:1.3em}}
+
+/* Let the five scroll rows use the full landscape safe area. */
+@media (orientation:landscape) {
+  #scrollSelection{grid-template-columns:26% minmax(0,1fr)}
+  #scrollChoices{grid-area:1 / 1 / -1 / 2}
+  #scrollSelection :is(header,footer),#planStages{grid-column:2;min-width:0}
+  #scrollSelection #scrollQuestion{font-size:0}
+  #scrollSelection #scrollCount{font:bold clamp(13px,1.85vw,24px) Georgia;white-space:nowrap}
+  #scrollSelection #scrollChoices .seal{
+    grid-template-rows:minmax(0,1fr) auto;
+    align-items:center;
+    font-size:clamp(11px,min(1.65vw,3.6dvh),22px);
+  }
+  #scrollSelection .seal .tower-icon{max-height:9dvh}
+  #scrollSelection .sealRole{font-size:clamp(10px,min(1.18vw,2.55dvh),16px)}
+  #scrollSelection footer #chosenAtlas{max-width:none;justify-content:flex-start}
+  #scrollSelection #beginFight{min-width:18vw}
+  #scrollSelection #chosenAtlas .atlasLabel small{
+    white-space:normal;line-height:1.1;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+}

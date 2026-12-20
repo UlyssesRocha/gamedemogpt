@@ -1,4 +1,4 @@
-import {commandHud} from "./command-hud.js";
+import {commandHud} from "./command-hud.js?v=skills2";
 import {evolutionPortrait} from "./evolution-art.js";
 import {atlasKeys} from "./tower-atlas.js";
 import {atlasFor,crestSVG} from "./atlases.js?v=commands1";
@@ -7,7 +7,7 @@ import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=commands1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=commands1";
 
-import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=rush1";
+import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=skills2";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
 import { AtlasScene } from "./scene.js?v=rush1";
@@ -15,7 +15,7 @@ import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
 import { MOB_STATUS, towerStatusIds } from "./mob-status.js?v=atlas100";
-import { CombatHud } from "./combat-hud.js?v=inkskills1";
+import { CombatHud } from "./combat-hud.js?v=skills2";
 import { previewMob } from "./mob-inspection.js?v=inkskills1";
 import { statIcon, statValue, towerStatValues, statControl, closeStatInfo, statusDescription } from "./stat-icons.js?v=inkskills1";
 
@@ -36,9 +36,7 @@ function toast(message,type=null){
   $("toast").replaceChildren(...(type?[towerLabel(type),makeNode("span",""," · "+message)]:[makeNode("span","",message)]));$("toast").hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3300);
 }
-function needsPair(){
-  return game.turbo && game.phase==="choose" && game.placements.length>1;
-}
+const waveNumber=n=>Math.ceil(n/2);
 function chosenTowers(){return game.selectedTowers.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean);}
 function placementError(x,z){
   if(protectedTile(x,z))return portalArea(x,z)?"That tile is a protected ink pool or parchment area.":"That tile is a protected seal.";
@@ -455,7 +453,7 @@ function renderInspector(){
       const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
       const bindable=bindingOptions(game,piece.id).length>0;
       const mat=piece.crafted?piece:MATERIALS[piece.type];
-      const hint=needsPair()?(game.firstKeeperId===piece.id?"Kept · Tap Unkeep to change your choice.":game.firstKeeperId!=null?"Keep and Start saves both defenders.":"Tap Keep to mark your first defender."):recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":select.length===2?"2/3 selected · Tap the remaining marked ingredient.":bindable?"Bind now with matching new or retained pieces.":game.phase==="choose"?"Choose a keeper to start the wave.":"Placed this round · "+game.used.length+"/"+game.hand.length+" placed";
+      const hint=recipe?"Bind → "+recipe.name+" · Result remains a keeper candidate":select.length===2?"2/3 selected · Tap the remaining marked ingredient.":bindable?"Bind now with matching new or retained pieces.":game.phase==="choose"?"Choose a keeper to start the wave.":"Placed this round · "+game.used.length+"/"+game.hand.length+" placed";
       inspect(mat.name,bindable?"Bindable · New":piece.crafted?(materialTier(piece.type)?.name??"Upgraded")+" · New":"New · "+(materialTier(piece.type)?.name??"Material"),towerDetail(mat,true),hint,symbol[piece.type]||"✦",piece.type);return;
     }
     if(tower){
@@ -482,7 +480,6 @@ function renderInspector(){
     const boss=waveStats(game.wave);
     inspect("Boss chapter "+game.wave,game.used.length+"/"+game.hand.length+" placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile or older wall to place.","♛");
   }else if(game.phase==="place")inspect("Place a piece",game.used.length+"/"+game.hand.length+" placed","Tap an empty tile or older wall to preview, then place.",game.wave<=3?"Its random element is revealed on placement.":"");
-  else if(needsPair())inspect(game.firstKeeperId==null?"Choose your first defender":"Choose your second defender",game.firstKeeperId==null?"0/2":"1/2",game.firstKeeperId==null?"Select a tower and tap Keep.":"Select another tower and tap Keep and Start.","Tap the marked tower to change your choice.");
   else if(game.phase==="choose")inspect("Choose your defender","Keep 1","Bind matching pieces or select one defender to keep.","Keep and Start begins the wave. Other candidates become barriers.");
   else inspect("Ready to defend","Ready","Bind compatible defenders or remove older tiles.","");
 }
@@ -533,7 +530,7 @@ function renderWavePreview(){
   if(plan===shownPreview){syncUpcomingSelection();return;}
   shownPreview=plan;
   const boss=(plan.plans??[plan]).some(p=>isBossWave(p.wave));
-  const chapters=plan.plans?"Waves "+plan.wave+" + "+(plan.wave+1):"Chapter "+String(plan.wave).padStart(2,"0");
+  const chapters="Wave "+waveNumber(plan.wave);
   panel.dataset.boss=String(boss);
   $("nextWaveNumber").textContent=chapters;
   $("nextWaveCount").textContent=plan.roster.length+(boss&&!plan.plans?" boss":" mob")+(plan.roster.length===1?"":"s");
@@ -558,7 +555,7 @@ function renderWavePreview(){
     const name=makeNode("span","next-wave-name",mob.name);
     name.style.color="#"+mob.color.toString(16).padStart(6,"0");
     const detail=makeNode("small","next-wave-stat");
-    detail.append(makeNode("span","next-wave-category",(mob.wave?"W"+mob.wave+" · ":"")+mob.category),statValue("hp",mob.hp.toLocaleString()));
+    detail.append(makeNode("span","next-wave-category",(mob.wave?"Group "+(mob.wave%2?1:2)+" · ":"")+mob.category),statValue("hp",mob.hp.toLocaleString()));
     const copy=makeNode("span","next-wave-copy");copy.append(name,detail);
     const count=makeNode("b","next-wave-quantity","×"+mob.count);
     row.append(mobIcon(mob.id,mob.tier),copy,count);
@@ -582,7 +579,7 @@ function renderDamageRanking(){
   panel.hidden=!round||["select","attune"].includes(game.phase);
   if(panel.hidden){damageShown=null;return;}
   const state=game.phase==="combat"?"Live":game.phase==="gameover"?"Ended":"Last";
-  const heading="Round "+round.wave+" · "+state;
+  const heading="Wave "+waveNumber(round.wave)+" · "+state;
   if(damageShown===round&&damageRevision===round.revision&&damageState===state)return;
   damageShown=round;damageRevision=round.revision;damageState=state;
   $("damageRound").textContent=heading;
@@ -606,7 +603,7 @@ function renderDamageRanking(){
 }
 function updateHud(){
   renderDamageRanking();
-  $("wave").textContent=game.turbo?game.wave+"–"+(game.wave+1):String(game.wave).padStart(2,"0");
+  $("wave").textContent=waveNumber(game.wave);
   if(game.phase==="combat"){
     const seconds=Math.floor(game.waveSeconds??0);
     const clock=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
@@ -637,9 +634,9 @@ function showGuide(){
   let tip;
   if(fighting)tip=["Towers fire automatically. Each escape costs health.","Walls steer enemies. Leave a path through every seal.","Try combining three matching pieces next round."][(game.wave-1)/2];
   else if(choosing){
-    tip=game.placements.length===1?"Keep your last defender and start.":game.firstKeeperId!=null?"Select your second defender, then Keep and Start.":"Bind pieces or mark your first defender. Keep two and the rest become walls.";
+    tip="Bind pieces or pick one defender. Tap Keep and Start. The rest become walls.";
   }else if(pending)tip=pending.error?"Try another tile. Keep the route open.":"Tap again or press Place to reveal a random tower.";
-  else if(!game.used.length)tip=["Stop enemies reaching the exit. Tap an empty tile near the path.","Place eight more. Your defenders stay.","Build near bends so towers can fire for longer."][(game.wave-1)/2];
+  else if(!game.used.length)tip=["Stop enemies reaching the exit. Tap an empty tile near the path.","Place seven more. Your defenders stay.","Build near bends so towers can fire for longer."][(game.wave-1)/2];
   else tip=game.used.length+"/"+game.hand.length+" placed · "+(game.wave>1&&!$("combine").hidden?"Bind two identical pieces or three compatible pieces. You can also keep placing.":"Tap another empty tile near a bend or crossing.");
   $("coachText").textContent=tip;
 }
@@ -683,9 +680,8 @@ function renderUI(){
   $("combine").disabled=!recipe&&!options.length;
   $("combine").textContent="Bind";
   $("combine").setAttribute("aria-label",recipe?"Bind to create "+recipe.name:"Bind selected element: choose from "+options.length+" distinct tower results");
-  const pair=needsPair();
-  $("keep").textContent=!pair?"Keep and Start":game.firstKeeperId==null?"Keep":game.firstKeeperId===game.selectedPlaced?"Unkeep":"Keep and Start";
-  $("keep").disabled=pair ? game.selectedPlaced==null||select.length!==1 : game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
+  $("keep").textContent="Keep and Start";
+  $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   showGuide();
   $("retry").hidden=game.phase!=="gameover";
@@ -722,8 +718,7 @@ function handleTile(x,z,mobId=null){
   clearPreview();game.inspectedTile={x,z};game.selectedPlaced=null;
   if(piece||tower){
     const item=piece??tower,ids=chosenTowers().map(t=>t.id),idx=ids.indexOf(item.id);
-    if(needsPair()&&piece)game.selectedTowers=[piece.id];
-    else if(idx>=0){game.selectedTowers=ids.filter(id=>id!==item.id);}
+    if(idx>=0){game.selectedTowers=ids.filter(id=>id!==item.id);}
     else if(ids.length&&canSelectBinding(game,...ids,item.id)){game.selectedTowers=[...ids,item.id];}
     else game.selectedTowers=[item.id];
     const remaining=chosenTowers();
@@ -1006,14 +1001,7 @@ $("destroy").onclick=()=>{
 };
 $("keep").onclick=()=>{
   const id=game.selectedPlaced;
-  if(needsPair()&&(game.firstKeeperId==null||game.firstKeeperId===id)){
-    const error=toggleFirstKeeper(game,id);
-    if(error){toast(error);return;}
-    clearSelection();scene.update(game);renderUI();
-    toast(game.firstKeeperId==null?"Choose your first defender.":"Kept 1/2 · Choose your second defender.");
-    return;
-  }
-  const ids=needsPair()?[id,game.firstKeeperId]:[id];
+  const ids=[id];
   const otherMixed=game.placements.filter(p=>!ids.includes(p.id)&&p.mixedKeeper);
   if(otherMixed.length&&!window.confirm("Other crafted candidates used retained towers. Starting combat will turn those candidates into barriers. Continue?"))return;
   const err=confirmKeeper(game,...ids);if(err){toast(err);return;}
@@ -1203,7 +1191,7 @@ function renderProgression(){
   const fmt=n=>Number(n.toFixed(1))+"%";
   const materials=materialOdds(game.wave,game.scrollRoots),mobs=mobOdds(game.wave);
   const panel=$("progressionOdds");
-  panel.replaceChildren(makeNode("h3","","Chapter "+game.wave+(isBossWave(game.wave)?" · Boss round":" · Draw and enemy chances")));
+  panel.replaceChildren(makeNode("h3","","Wave "+waveNumber(game.wave)+(isBossWave(game.wave)||isBossWave(game.wave+1)?" · Boss round":" · Draw and enemy chances")));
   const columns=makeNode("div","odds-columns");
   for(const [title,rows] of [["Material draws",materials],["Enemy mix",mobs]]){
     const col=makeNode("section","odds-section");

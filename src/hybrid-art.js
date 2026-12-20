@@ -105,6 +105,137 @@ export function buildHybrid(g,art,stage,kit){
       pane(a,0,.05,0,r,.074,tint,-.25);
     }
   }
+  // These bindings grow their own crests instead of the shared satellite rig.
+  // The moving part that launches the attack owns its outlet.
+  function eyes(p,y,z,spacing,tint){
+    pair(s=>{
+      orb(p,.046,dark,s*spacing,y,z);
+      light(p,s*spacing,y,.034+z,.024,tint);
+    });
+  }
+  function awaken(){
+    const mature=stage>=3, regal=stage>=4;
+    switch(art.id){
+      case "living-manuscript":{
+        journal(g,0,.26,0,1.1);
+        const owl=joint(g,"bookmark owl",0,.65,0,{y:[.035,-.08,.08],rx:[.055,.13,-.18]});
+        orb(owl,.215,0x83412a,0,-.04,0).scale.y=1.21;
+        pair(s=>{
+          orb(owl,.126,ivory,s*.091,.073,.121);
+          pane(owl,s*.104,.13,0,regal?.27:.17,.067,brass,-s*.38);
+          const leaf=joint(owl,"page wing",s*.145,.018,0,{rz:[s*.13,s*.38,-s*.47]});
+          for(let i=0;i<L;i++)pane(leaf,0,0,-i*.032,.225,.069,i%2?gold:ivory,-s*(2.55-i*.32));
+        });
+        eyes(owl,.084,.224,.09,gold);
+        gem(owl,.059,ember,0,.007,.244);
+        outlet(owl,0,.007,.29);break;
+      }
+      case "venom-font":{
+        cyl(g,.32,.26,.095,0x532862,0,.26,0,7);
+        const cap=joint(g,"spore bell",-.036,.74,0,{rz:[.07,-.14,.16],y:[.025,-.1,.09]});
+        beam(g,[0,.27,0],[-.065,.75,0],.105,ivory);
+        cyl(cap,.07,.289,.26,0x812b96,0,.08,0,7);
+        cyl(cap,.289,.235,.06,0xb0e72d,0,-.076,0,7);
+        radial(cap,L+2,.047,p=>orb(p,.048,c,0,0,.22));
+        if(mature)eyes(g,.535,.093,.05,c);
+        pair(s=>{
+          const h=s>0?.26:.145;
+          cyl(g,.036,.056,h,ivory,s*.188,.306+h/2,.134);
+          cyl(g,.02,.138,.128,poison,s*.188,.35+h,.134,6);
+        });
+        outlet(cap,0,.2,0);break;
+      }
+      case "viper-web":{
+        const spider=joint(g,"silk hunter",0,.51,0,{y:[.027,-.08,.052],z:[.01,-.05,.06]});
+        orb(spider,.226,0x16424d,0,.045,-.105);
+        orb(spider,.161,thread,0,0,.126);
+        eyes(spider,.045,.256,.069,c);
+        for(let i=0;i<L;i++)gem(spider,.052,ivory,0,.255,-.21+i*.072);
+        pair(s=>{
+          for(let i=0;i<4;i++){
+            const leg=joint(spider,"thread leg",s*.097,0,(i-1.5)*.085,{rx:[.092,.1,-.18]},i);
+            const knee=[s*.196,.116,(i-1.5)*.055];
+            beam(leg,[0,0,0],knee,.032,thread);
+            beam(leg,knee,[s*.255,-.266,(i-1.5)*.074],.024,dark);
+            orb(leg,.042,brass,...knee);
+          }
+          if(mature)pane(spider,s*.054,0,.23,.127,.036,ivory,s*2.89);
+        });
+        outlet(spider,0,0,.31);break;
+      }
+      case "sandstorm":{
+        orb(g,.213,0xb46024,0,.415,0).scale.z=1.35;
+        const tail=joint(g,"scorpion tail",0,.45,-.16,{rx:[.09,-.25,.32]});
+        const arc=[[0,0,0],[0,.21,-.13],[0,.46,-.106],[0,.6,.052],[0,.55,.218]];
+        for(let i=1;i<arc.length;i++){
+          beam(tail,arc[i-1],arc[i],.071,sand,6);
+          orb(tail,.084,i<=L?gold:dark,...arc[i]);
+        }
+        crystal(tail,0,.47,.25,.23,.067,coal).rotation.x=-.38;
+        pair(s=>{
+          beam(g,[0,.4,0],[s*.24,.45,.15],.063,brass);
+          const claw=joint(g,"pincer",s*.236,.45,.15,{rz:[s*.1,s*.27,-s*.3]});
+          pane(claw,0,0,0,.254,.082,sand,-s*.22);
+          pane(claw,0,0,.038,.17,.047,ember,s*.55);
+        });
+        eyes(g,.48,.224,.076,c);
+        outlet(tail,0,.365,.29);break;
+      }
+      case "frost-quill":{
+        cyl(g,.274,.33,.13,0x204477,0,.268,0,6);
+        const flake=joint(g,"snow quill",0,.755,0,{spinZ:.31,y:[.033,-.085,.1]});
+        for(let i=0;i<6;i++){
+          const arm=node(flake);arm.rotation.z=tau*i/6;
+          pane(arm,0,0,0,.35,.073,i%2?water:ice);
+          if(mature)pair(s=>pane(arm,0,.151,0,.153,.038,ivory,s*.72));
+          if(regal)light(arm,0,.34,0,stage===5?.046:.03);
+        }
+        crystal(flake,0,0,.06,.26,.101,gold);
+        outlet(flake,0,0,.15);break;
+      }
+      case "frost-seal":{
+        pair(s=>{
+          crystal(g,s*.226,.521,0,.655,.145,ice,-s*.16);
+          if(mature)crystal(g,s*.28,.449,.1,.4,.09,water,-s*.29);
+        });
+        const crest=joint(g,"glacial shield",0,.595,.04,{ry:[.19,-.23,.32],y:[.025,-.067,.07]});
+        cyl(crest,.27,.28,.133,0x215591,0,0,0,6).rotation.x=Math.PI/2;
+        seal(crest,0,0,.091,.18);
+        for(let i=0;i<L;i++)pane(crest,(i-(L-1)/2)*.1,.19,0,.24,.057,i%2?gold:ice);
+        outlet(crest,0,0,.19);break;
+      }
+      case "ember-loom":{
+        firepot(g,.25,.295);
+        pair(s=>{
+          beam(g,[s*.195,.29,0],[s*.26,.897,0],.049,coal);
+          gem(g,.079,brass,s*.26,.897,0);
+        });
+        beam(g,[-.26,.88,0],[.26,.88,0],.032,brass);
+        for(let i=-2;i<=2;i++)beam(g,[i*.09,.88,0],[-i*.09,.36,0],.014,i%2?wax:ember);
+        const shuttle=joint(g,"burning shuttle",0,.615,.1,{x:[.096,-.1,.12],y:[.04,-.08,.085]});
+        gem(shuttle,.116,coal,0,0,0).scale.x=1.7;
+        flame(shuttle,0,.159,0,.25+.044*L);
+        if(mature)pair(s=>pane(shuttle,s*.066,.02,0,.245,.067,ember,-s*.62));
+        outlet(shuttle,0,.21,.055);break;
+      }
+      case "crane-fold":{
+        pair(s=>beam(g,[s*.105,.22,0],[s*.061,.607,0],.022,brass));
+        const bird=joint(g,"paper crane",0,.64,0,{rx:[.07,.16,-.22],y:[.023,-.04,.058]});
+        gem(bird,.173,ivory,0,0,0).scale.z=1.52;
+        beam(bird,[0,0,.097],[0,.32,.195],.049,ivory);
+        orb(bird,.084,wax,0,.323,.194);
+        gem(bird,.058,gold,0,.31,.257).scale.z=1.42;
+        pair(s=>{
+          const wing=joint(bird,"pleated fan",s*.056,0,0,{rz:[s*.155,s*.39,-s*.26]});
+          for(let i=0;i<=L;i++)pane(wing,0,.015,.065-i*.049,.307-i*.019,.078,i%2?feather:ivory,-s*(.62+i*.254));
+        });
+        outlet(bird,0,.31,.35);break;
+      }
+      default:return false;
+    }
+    return true;
+  }
+  if(stage>=2&&awaken())return;
   switch(art.id){
     case "glass-prism": {
       // A coal-fired glassworks. The water lens and cut sand facets counter-rotate.

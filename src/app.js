@@ -622,23 +622,84 @@ function updateHud(){
   if(game.phase==="combat")renderInspector();
 }
 // Keep the live health indicator in a stable position throughout the run.
-let guided=false;
+let guided=false, lessonSeen=0;
+const lessons=[
+ ["Protect the exit","Show a good spot",[
+  ["Follow the path","Enemies follow the path through the numbered markers. Each escape costs you health. At zero, you lose."],
+  ["Build before they arrive","Choose a square beside the path. Tap Place to reveal a random tower."],
+  ["Keep one tower","Place seven pieces. Keep one tower to fire at nearby enemies. The others become walls."]]],
+ ["Make the path longer","Try building",[
+  ["Use the walls","Ground enemies walk around walls. A longer path gives towers more time to shoot. Always leave a path through every seal."],
+  ["Build on a wall","Tap an old wall to preview a new piece there. Your previous defender stays, so you can cover another bend."],
+  ["Watch the sky","Flying enemies can cross walls. Check the next enemy portrait and look for towers that can hit air."]]],
+ ["Combine your towers","Start building",[
+  ["Find a match","Tap a tower. If Bind appears, tap it to see what you can make. Recipes shows which pieces go together."],
+  ["Trade pieces for power","Combine two identical pieces of the same grade or three pieces from a recipe. You can use towers from earlier waves."],
+  ["Keep the result","If you used a new piece, choose the result as your keeper. You can undo a Bind before the wave starts. No match? Keep a tower as usual."]]],
+ ["You’re ready to play","Continue playing",[
+  ["Read the next wave","Tap the enemy portrait to see what’s coming. Choose a tower that can hit those enemies."],
+  ["Watch the clock","After 30 seconds enemies move 10% faster. At 60 seconds the bonus rises to 50% and their ink turns red."],
+  ["Try special skills","Advanced towers unlock commands during a wave. Tap a skill to compare its effects. Switching locks that choice for 30 seconds."]]]
+];
+const lessonBox=document.createElement("dialog");
+lessonBox.id="firstSteps";lessonBox.setAttribute("aria-labelledby","lessonTitle");
+document.body.append(lessonBox);
+function openLesson(n){
+ const [title,action,steps]=lessons[n-1];
+ const head=makeNode("h2","",title);head.id="lessonTitle";
+ lessonBox.replaceChildren(makeNode("small","",n===4?"Tutorial complete":"Lesson "+n+" of 3"),head);
+ for(const [label,detail] of steps){
+  const line=makeNode("p","");line.append(makeNode("strong","",label+". "),detail);lessonBox.append(line);
+ }
+ const controls=makeNode("div",""),go=makeNode("button","",action);
+ if(n<4){
+  const skip=makeNode("button","","End tutorial");
+  skip.onclick=()=>{guided=false;lessonBox.close();showGuide();};controls.append(skip);
+ }
+ go.className="primary";go.autofocus=true;
+ go.onclick=()=>{lessonBox.close();if(n===1)$("suggest").click();};
+ controls.append(go);lessonBox.append(controls);lessonBox.showModal();
+}
 function showGuide(){
-  const visible=guided && game.wave<=5 && ["place","choose","combat"].includes(game.phase);
-  $("coach").hidden=!visible;
-  if(!visible)return;
-  const choosing=game.phase==="choose", fighting=game.phase==="combat";
-  const pick=choosing?suggestKeeper(game):null;
-  $("suggest").hidden=fighting || (choosing?!pick||game.selectedPlaced===pick.id&&game.selectedTowers.length===1:pending&&!pending.error);
-  $("suggest").textContent=choosing?"Suggest keeper":"Suggest tile";
-  let tip;
-  if(fighting)tip=["Towers fire automatically. Each escape costs health.","Enemies speed up 10% at 30s and 50% at 60s. Watch for red ink.","Try combining three matching pieces next round."][(game.wave-1)/2];
-  else if(choosing){
-    tip="Bind if you like, then select one new defender. Tap Keep and Start. The rest become walls.";
-  }else if(pending)tip=pending.error?"Try another tile. Keep the route open.":"Tap again or press Place to reveal a random tower.";
-  else if(!game.used.length)tip=["Tap an empty tile near the path. Place seven pieces, then keep one defender.","Place seven more. Your defenders stay.","Build near bends so towers can fire for longer."][(game.wave-1)/2];
-  else tip=game.used.length+"/"+game.hand.length+" placed · "+(game.wave>1&&!$("combine").hidden?"Bind two identical pieces or three compatible pieces. You can also keep placing.":"Tap another empty tile near a bend or crossing.");
-  $("coachText").textContent=tip;
+ const wave=waveNumber(game.wave);
+ if(guided&&game.phase==="place"&&wave<=4&&wave>lessonSeen&&landscape()){
+  lessonSeen=wave;
+  if(wave===4)guided=false;
+  openLesson(wave);
+ }
+ const visible=guided&&wave<=3&&["place","choose","combat"].includes(game.phase);
+ $("coach").hidden=!visible;
+ for(const id of ["place","keep","combine","suggest"])$(id).classList.remove("coachTarget");
+ if(!visible)return;
+ const choosing=game.phase==="choose", fighting=game.phase==="combat";
+ const pick=choosing?suggestKeeper(game):null;
+ const canBind=!$("combine").hidden&&!$("combine").disabled;
+ const chosen=game.placements.find(t=>t.id===game.selectedPlaced);
+ const valid=pending&&!pending.error;
+ $("suggest").hidden=fighting||(choosing?!pick||chosen===pick:!!valid);
+ $("suggest").textContent=choosing?"Suggest tower":"Show spot";
+ let tip,target;
+ if(fighting){
+  tip=["Each group of enemies is a wave. Your tower fires automatically when enemies get close.","Tap an enemy to see its health. The heart shows your remaining health.","Watch the timer. Red ink means enemies are moving 50% faster."][wave-1];
+ }else if(choosing){
+  if(!chosen||$("keep").disabled){
+   tip=canBind?"Tap Bind to combine, or select one new tower to keep.":"Tap one new tower near the path. It will defend this wave.";
+   target=canBind?"combine":"suggest";
+  }else{
+   tip=(chosen.name||"Tower")+" selected. Tap Keep and Start, or tap another new tower. The others become walls.";
+   target="keep";
+  }
+ }else if(pending){
+  tip=valid?"Tap Place to reveal your tower, or tap a different square.":"You can’t build here. Tap Show spot for a safe square.";
+  target=valid?"place":"suggest";
+ }else{
+  const count=game.used.length;
+  const tips=["Tap a square beside the path or use Show spot.","Your five scrolls decide which towers can appear. Try a bend next.","Try the other side of the path. Leave room for enemies to pass.","Cover two stretches of path to give a tower more time to fire.","Walls steer enemies. Keep the path through all seals open.","Two more pieces. Choose another square near the path.","One more piece. Then you’ll choose a defender."];
+  tip=count+"/"+game.hand.length+" · "+(wave>1&&canBind?"Tap Bind to see an upgrade, or place another piece.":wave===2&&!count?"Tap an old wall or empty square near your defender.":wave===3&&!count?"Tap Recipes to see combinations, or start placing.":tips[count]);
+  target=wave>1&&canBind?"combine":"suggest";
+ }
+ if(target&&!$(target).hidden)$(target).classList.add("coachTarget");
+ $("coachText").textContent=tip;
 }
 $("skipGuide").onclick=()=>{guided=false;showGuide();};
 $("suggest").onclick=()=>{
@@ -1344,7 +1405,7 @@ openScrollSelection();
 $("guidedMode").disabled=false;
 $("guidedMode").onclick=()=>{
   if(!landscape()){ $("guidedMode").querySelector("small").textContent="Rotate to landscape, then tap Tutorial.";return; }
-  guided=true;
+  guided=true;lessonSeen=0;
   chosenScrolls=[...starter];
   $("modeStart").hidden=true;
   beginMatch();

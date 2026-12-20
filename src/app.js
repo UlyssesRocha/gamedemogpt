@@ -632,11 +632,11 @@ function showGuide(){
   $("suggest").hidden=fighting || (choosing?!pick||game.selectedPlaced===pick.id&&game.selectedTowers.length===1:pending&&!pending.error);
   $("suggest").textContent=choosing?"Suggest keeper":"Suggest tile";
   let tip;
-  if(fighting)tip=["Towers fire automatically. Each escape costs health.","Walls steer enemies. Leave a path through every seal.","Try combining three matching pieces next round."][(game.wave-1)/2];
+  if(fighting)tip=["Towers fire automatically. Each escape costs health.","Enemies speed up 10% at 30s and 50% at 60s. Watch for red ink.","Try combining three matching pieces next round."][(game.wave-1)/2];
   else if(choosing){
-    tip="Bind pieces or pick one defender. Tap Keep and Start. The rest become walls.";
+    tip="Bind if you like, then select one new defender. Tap Keep and Start. The rest become walls.";
   }else if(pending)tip=pending.error?"Try another tile. Keep the route open.":"Tap again or press Place to reveal a random tower.";
-  else if(!game.used.length)tip=["Stop enemies reaching the exit. Tap an empty tile near the path.","Place seven more. Your defenders stay.","Build near bends so towers can fire for longer."][(game.wave-1)/2];
+  else if(!game.used.length)tip=["Tap an empty tile near the path. Place seven pieces, then keep one defender.","Place seven more. Your defenders stay.","Build near bends so towers can fire for longer."][(game.wave-1)/2];
   else tip=game.used.length+"/"+game.hand.length+" placed · "+(game.wave>1&&!$("combine").hidden?"Bind two identical pieces or three compatible pieces. You can also keep placing.":"Tap another empty tile near a bend or crossing.");
   $("coachText").textContent=tip;
 }

@@ -10,7 +10,7 @@ import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-insp
 import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=illumination1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=illumination1";
 import { towerIdentity } from "./tower-identity.js?v=illumination1";
-import { AtlasScene } from "./scene.js?v=painted2";
+import { AtlasScene } from "./scene.js?v=wax4";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -472,7 +472,7 @@ function renderInspector(){
       const area=portalArea(x,z);
       if(area){inspect(area==="Start"?"Ink pool":"Ancient Scrolls","Sacred · 2×2",area==="Start"?"Creatures emerge from living ink.":"Scroll Integrity "+game.lives+"/100 · Your remaining life. If it reaches 0, the Atlas is lost.","Protected landmark. Cannot build or demolish.");return;}
       const stop=STOPS.find(p=>at(p,x,z)),root=game.scrollRoots[STOPS.indexOf(stop)-1];
-      inspect("Chapter seal "+stop.name,"Protected",root?elementInfo(root).name.replace(/ I$/,"")+" scroll · Required waypoint":"Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.","✦");return;
+      inspect("Chapter seal "+STOPS.indexOf(stop),"Protected",root?elementInfo(root).name.replace(/ I$/,"")+" scroll · Required waypoint":"Required waypoint on the mob route.","Awakens when a creature reaches it. Cannot be removed.","✦");return;
     }
   }
   if(pending&&game.phase==="place"){

@@ -1,65 +1,74 @@
 import { makeInkEndpoint } from "./corruption-art.js?v=60";
 import * as THREE from "three";
-// Ground-level brass and wax landmarks: the number never disappears, even when dormant.
-const colors=[0x76bca0,0x82bca0,0x73b7cf,0xd4ae64,0xa38cc9,0xc67170,0xe0b66c];
-const romans=["S","I","II","III","IV","V","E"];
-function disc(parent,rTop,rBottom,height,y,color,metalness=0){
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,height,24),new THREE.MeshStandardMaterial({color,roughness:.7,metalness}));
-  m.position.y=y;parent.add(m);return m;
-}
 function annulus(parent,inner,outer,y,color,opacity=1){
   const mesh=new THREE.Mesh(new THREE.RingGeometry(inner,outer,48),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity,depthWrite:false}));
   mesh.rotation.x=-Math.PI/2;mesh.position.y=y;parent.add(mesh);return mesh;
 }
+// A low, uneven wax lip surrounds the stamped face. Keep the numeral
+// camera-facing so it stays upright when the player rotates the book.
+function waxLip(index){
+  const geometry=new THREE.TorusGeometry(.414,.063,10,80);
+  const positions=geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i),y=positions.getY(i),angle=Math.atan2(y,x);
+    const wave=Math.sin(7*angle+index)+.55*Math.cos(13*angle-index);
+    const scale=1+.035*wave;
+    positions.setXYZ(i,x*scale,y*scale,positions.getZ(i)*.66+.008*wave);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 function label(index){
-  const canvas=document.createElement("canvas");canvas.width=192;canvas.height=192;
+  const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
   const ctx=canvas.getContext("2d");
-  ctx.beginPath();ctx.arc(96,96,68,0,Math.PI*2);
-  ctx.fillStyle="#242731";ctx.fill();ctx.strokeStyle="#d2b98c";ctx.lineWidth=4;ctx.stroke();
-  ctx.font="bold "+(index===3?65:82)+"px Georgia";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillStyle="#fff1d0";ctx.fillText(romans[index],96,100);
+  ctx.font="bold 218px Georgia, serif";
+  const digit=String(index),metrics=ctx.measureText(digit);
+  ctx.fillStyle="#ffffff";
+  ctx.fillText(digit,128+(metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)/2,
+    128+(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2);
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
 export function makeChapterSeal(index){
   if(index===0||index===6)return makeInkEndpoint(index===6);
-  const g=new THREE.Group(),color=colors[index];
-  disc(g,.465,.49,.075,.087,0x675641);
-  const brass=disc(g,.445,.465,.055,.15,0xa48b60,.24);
-  const wax=disc(g,.34,.36,.045,.19,color);
-  const ring=new THREE.Group();g.add(ring);
-  annulus(ring,.37,.43,.184,0xbca477,.9);
-  for(let j=0;j<12;j++){
-    const a=j*Math.PI/6,tick=new THREE.Mesh(new THREE.BoxGeometry(.038,.018,.074),new THREE.MeshStandardMaterial({color:0xe4cba0,roughness:.75}));
-    tick.position.set(Math.sin(a)*.40,.191,Math.cos(a)*.40);tick.rotation.y=a;ring.add(tick);
-  }
-  const glow=annulus(g,.448,.485,.086,color,0);
-  const ripple=annulus(g,.43,.46,.10,color,0);
-  const badge=new THREE.Sprite(new THREE.SpriteMaterial({map:label(index),transparent:true,depthTest:false,depthWrite:false}));
-  badge.position.y=.32;badge.scale.set(.62,.62,1);badge.renderOrder=4;g.add(badge);
-  const dormant=new THREE.Color(color).lerp(new THREE.Color(0x5a554e),.75);
-  const active=new THREE.Color(color);
-  const brassDim=new THREE.Color(0x8c7858),brassBright=new THREE.Color(0xe0bb79);
-  g.userData.seal={ring,wax,brass,glow,ripple,badge,dormant,active,brassDim,brassBright,state:"dormant",reachedAt:-Infinity};
+  const g=new THREE.Group();
+  const lip=new THREE.Mesh(waxLip(index),new THREE.MeshStandardMaterial({roughness:.42}));
+  lip.rotation.x=-Math.PI/2;lip.position.y=.11;g.add(lip);
+  const face=new THREE.Mesh(new THREE.CylinderGeometry(.39,.405,.06,64),
+    new THREE.MeshBasicMaterial({toneMapped:false}));
+  face.position.y=.085;g.add(face);
+  annulus(g,.312,.327,.118,0xe7bc70);
+  const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.052),
+    new THREE.MeshBasicMaterial({color:0xffdc89}));
+  diamond.position.set(-.222,.144,-.222);diamond.rotation.y=Math.PI/4;diamond.scale.set(.72,.47,1.3);g.add(diamond);
+  const glow=annulus(g,.473,.51,.09,0xffcf65,0);
+  const ripple=annulus(g,.43,.46,.10,0xffefcb,0);
+  const badge=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:label(index),toneMapped:false,transparent:true,depthTest:false,depthWrite:false
+  }));
+  badge.position.y=.135;badge.scale.set(.60,.53,1);badge.renderOrder=4;g.add(badge);
+  g.userData.seal={lip,face,glow,ripple,badge,state:null,reachedAt:-Infinity};
   return g;
 }
 export function resetChapterSeal(g){
   const endpoint=g.userData.endpoint;
   if(endpoint)return;
-  const s=g.userData.seal;s.state="dormant";s.reachedAt=-Infinity;
+  const s=g.userData.seal;s.state=null;s.reachedAt=-Infinity;
 }
 export function animateChapterSeal(g,state,now,reduced=false,showEndpointLabel=true){
   const endpoint=g.userData.endpoint;
   if(endpoint){endpoint.animate(now,reduced,showEndpointLabel);return;}
   const s=g.userData.seal;
-  if(s.state!==state){if(state==="reached"&&s.state!=="reached")s.reachedAt=now;s.state=state;}
-  const focus=state==="focus",reached=state==="reached",pulse=reduced?.5:(Math.sin(now*.004)+1)*.5;
-  const intensity=focus?.6+.35*pulse:reached?.67:.12;
-  s.wax.material.color.copy(s.dormant).lerp(s.active,intensity);
-  s.wax.material.emissive.copy(s.active);s.wax.material.emissiveIntensity=focus?.16+.23*pulse:reached?.10:0;
-  s.brass.material.color.copy(s.brassDim).lerp(s.brassBright,focus?.65+.35*pulse:reached?.65:.15);
-  s.badge.material.opacity=focus?1:reached?.90:.68;
-  s.ring.rotation.y=reduced||state==="dormant"?0:now*.00035;
-  s.glow.material.opacity=focus?.22+.55*pulse:reached?.20:0;
+  const focus=state==="focus",reached=state==="reached";
+  if(s.state!==state){
+    if(reached)s.reachedAt=now;
+    s.state=state;
+    s.face.material.color.setHex(focus?0xffc442:0x171d35);
+    s.lip.material.color.setHex(focus?0xcf7712:0x28304b);
+    s.lip.material.emissive.setHex(focus?0x702c00:0x060817);
+    s.badge.material.color.setHex(focus?0x3b2009:reached?0xfff2ce:0x97958e);
+  }
+  const pulse=reduced?.5:(Math.sin(now*.004)+1)*.5;
+  s.glow.material.opacity=focus?.32+.48*pulse:0;
   s.glow.scale.setScalar(focus?1+.08*pulse:1);
   const age=(now-s.reachedAt)/650;
   const rippleOn=reached&&!reduced&&age>=0&&age<1;

@@ -11,7 +11,7 @@ import { makeFloatingAtlas } from "./atlas-art.js?v=atelier1";
 import { makeWritingDesk } from "./desk-art.js?v=atelier1";
 import { makeTileHighlights } from "./tile-highlights.js?v=parchment-floor1";
 import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wall-art.js?v=sealwall1";
-import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
+import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=wax4";
 import { towerIdentity } from "./tower-identity.js?v=illumination1";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=illumination1";
 import { makeMob, animateMob } from "./mob-art.js?v=rush1";
@@ -662,8 +662,7 @@ export class AtlasScene {
     const reduced=this.reducedMotion.matches;
     const scrolls=roots.map((root,i)=>{
       const marker=this.markers.children[i+1],color=MATERIALS[root].color;
-      const seal=marker.userData.seal;
-      seal.active.setHex(color);seal.dormant.copy(seal.active).lerp(new THREE.Color(0x5a554e),.65);
+      marker.userData.seal.ripple.material.color.setHex(color);
       marker.visible=reduced;
       if(reduced)return null;
       const g=group(),paper=box(.94,.045,.60,0xf4dfad);g.add(paper);

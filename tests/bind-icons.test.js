@@ -31,7 +31,7 @@ test('interchangeable partners yield one result',()=>{
  assert.deepEqual(hints.get(0),{result:'glass-prism',upgrade:false,second:null,more:false});
 });
 test('markers follow the sheet and narrow with selection',()=>{
- const g=board('coal','water','wax','sand','wax');
+ const g=board('copper','copper','gold','thread');
  const hints=bindingMarkerGroups(g);
  for(const t of g.placements){
    const cards=groupBindingOptions(bindingOptions(g,t.id),findRecipe);
@@ -41,7 +41,7 @@ test('markers follow the sheet and narrow with selection',()=>{
  }
  g.placements.splice(3,1);
  g.selectedTowers=[0,2];
- assert.equal(bindingMarkerGroups(g).get(0).result,'steam-geyser');
+ assert.equal(bindingMarkerGroups(g).get(0).result,'divine-circuit');
  assert.equal(bindingMarkerGroups(g).get(0).second,null);
  g.selectedTowers=[0,2,1];
  assert.equal(bindingMarkerGroups(g).size,3);
@@ -51,11 +51,11 @@ test('markers follow the sheet and narrow with selection',()=>{
 
 
 test('two results show two icons and only a third adds the plus',()=>{
- const g=board('coal','water','wax','sand');
+ const g=board('copper','copper-2','gold','thread','copper');
  g.selectedTowers=[0,1];
  const pair=bindingMarkerGroups(g).get(0);
- assert.equal(pair.result,'glass-prism');
- assert.equal(pair.second,'steam-geyser');
+ assert.equal(pair.result,'arc-pylon');
+ assert.equal(pair.second,'divine-circuit');
  assert.equal(pair.more,false);
  g.selectedTowers=[];
  assert.equal(bindingMarkerGroups(g).get(0).more,true);

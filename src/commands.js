@@ -1,3 +1,4 @@
+export const MODE_COOLDOWN=30;
 // One command per school, shared by duplicates. The first mode preserves automatic play.
 export const schools={
  puppet:["Targeting",["First","Strongest","Weakest","Boss","Air","Cluster"],"All towers prioritise progress, current HP, bosses, flyers or dense groups within reach.",

@@ -609,7 +609,9 @@ function updateHud(){
   if(game.phase==="combat"){
     const seconds=Math.floor(game.waveSeconds??0);
     const clock=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
-    const rush=` · ${Math.round((game.rushSpeed??1)*100)}% speed`;
+    const speed=game.rushSpeed??1;
+    const stage=speed>=1.5?"Rage":speed>=1?"Fury":speed>=.85?"Hurry":"Normal";
+    const rush=` · ${stage} ${Math.round(speed*100)}%`;
     $("phase").textContent=(isBossWave(game.wave)||isBossWave(game.wave+1)?"Boss · ":"")+clock+rush;
   }
   const integrity=game.lives;

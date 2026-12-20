@@ -7,7 +7,7 @@
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
   <link rel="stylesheet" href="./style.css?v=owl2">
-  <link rel="stylesheet" href="./planner.css?v=skills2">
+  <link rel="stylesheet" href="./planner.css?v=scrollsummary1">
   <script type="importmap">
     {
       "imports": {
@@ -283,7 +283,7 @@
       <p id="guideIntro"></p>
       <div class="guide-legend"><span><i class="owned-dot"></i>Eligible ingredient</span><span><i class="candidate-dot"></i>Not eligible yet</span><span><i class="missing-dot"></i>Missing</span></div>
       <div id="guideRecipes" class="guide-recipes"></div>
-      <p class="guide-footnote">Bind three compatible pieces or two identical pieces of the same grade at any point during building, including new and retained pieces together. A result using any new piece is a keeper candidate. Place all five, then keep one new defender to start the wave.</p>
+      <p class="guide-footnote">Bind three compatible pieces or two identical pieces of the same grade at any point during building, including new and retained pieces together. A result using any new piece is a keeper candidate. After placing all seven pieces, select one new defender and tap Keep and Start. The other new pieces become walls.</p>
     </dialog>
     <dialog id="codexDialog" class="overlay-panel atlas-catalogue" aria-labelledby="codexTitle">
       <div class="panel-heading"><div><span class="eyebrow">CRAFTING</span><h2 id="codexTitle">Atlas Codex</h2></div><button data-close="codexDialog" aria-label="Close recipes">✕</button></div>
@@ -292,7 +292,7 @@
       <p class="codex-rule">Combine three distinct pieces to craft a new tower. Material grades may exceed the listed minimum. Crafted components and grade upgrades require an exact match.</p>
       <details id="craftingTutorial" class="crafting-tutorial">
         <summary>Learn with your scrolls</summary>
-        <p>Place seven random pieces and keep one. Each wave speeds up after 30 and 60 seconds. Bind three matching pieces or two identical pieces of the same grade as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
+        <p>Place seven pieces each wave. Choose one new defender to keep. The remaining new pieces become walls. Bind three matching pieces or two identical pieces of the same grade as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
         <div id="tutorialExamples" class="tutorial-examples"></div>
         <p>Track a recipe to keep it visible as you build. The exact grades on each icon matter.</p>
       </details>
@@ -314,9 +314,7 @@
         <button id="allTowersOpen" aria-haspopup="dialog">Codex ↗</button></header>
       <div id="scrollChoices"></div>
       <div id="planStages"></div>
-      <footer><div id="matchMode" aria-label="Match rules">
-          <small id="modeRules">Place 7 · Keep 1</small>
-        </div><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
+      <footer><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
         <button id="cancelSwap" hidden>Cancel</button><button id="applySwap" hidden>Confirm swap</button>
         <button id="beginFight" disabled>Start match</button></footer>
     </section>
@@ -352,6 +350,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=skills2"></script>
+  <script type="module" src="./src/app.js?v=scrollsummary1"></script>
 </body>
 </html>

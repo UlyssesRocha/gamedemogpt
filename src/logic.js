@@ -771,7 +771,7 @@ export function startCombat(game,rng=Math.random) {
   beginDamageRound(game);
   game.waveFrontier=-1;
   game.waveSeconds=0;
-  game.rushSpeed=1;
+  game.rushSpeed=game.turbo&&!game.race?waveSpeed(0):1;
   game.spawned=0;
   game.spawnTotal=(game.turbo?game.pairs[0]:game.wavePlans[0]).roster.length;
   if(game.turbo)game.groups=game.pairs[0].plans.map(plan=>{
@@ -1351,6 +1351,14 @@ function combatTowers(game,dt,rng){
  }
 }
 
+// Both packs share the active wave clock, including late spawns and summons.
+export function waveSpeed(seconds) {
+  if(seconds>=60)return 1.10;
+  if(seconds>=30)return 1;
+  if(seconds>=15)return .85;
+  return .75;
+}
+
 export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
   if(game.race?game.phase==="gameover":game.phase!=="combat") return;
   // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
@@ -1359,7 +1367,7 @@ export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
   // Count active seconds before applying the simulation or command speed.
   if(game.turbo&&!game.race){
     game.waveSeconds=(game.waveSeconds??0)+Math.max(0,elapsed);
-    game.rushSpeed=game.waveSeconds>=60?1.5:game.waveSeconds>=30?1.1:1;
+    game.rushSpeed=waveSpeed(game.waveSeconds);
   }
   dt=Math.min(Math.max(dt,0),.1)*(game.turbo?1.5:1);
   game.time+=dt;

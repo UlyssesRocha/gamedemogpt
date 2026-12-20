@@ -451,7 +451,7 @@ function newHand(game, rng) {
   game.selectedPlaced = null;
   game.selectedTowers = [];
   game.phase = "place";
-  game.message = game.turbo?"Turbo · Place eight, keep two.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
+  game.message = game.turbo?"Place eight, keep two.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
 export function createGame(rng = Math.random, roots = SCROLL_ROOTS, mode = "classic") {
   if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");
@@ -764,6 +764,8 @@ export function startCombat(game,rng=Math.random) {
   game.crossingBlocks=occupiedCells(game);
   beginDamageRound(game);
   game.waveFrontier=-1;
+  game.waveSeconds=0;
+  game.rushSpeed=1;
   game.spawned=0;
   game.spawnTotal=(game.turbo?game.pairs[0]:game.wavePlans[0]).roster.length;
   if(game.turbo)game.groups=game.pairs[0].plans.map(plan=>{
@@ -1322,10 +1324,15 @@ function combatTowers(game,dt,rng){
  }
 }
 
-export function stepCombat(game,dt,rng=Math.random) {
+export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
   if(game.race?game.phase==="gameover":game.phase!=="combat") return;
   // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
   game.mobDeaths=[];game.mobEscapes=[];
+  // Count active seconds before applying the simulation or command speed.
+  if(game.turbo&&!game.race){
+    game.waveSeconds=(game.waveSeconds??0)+Math.max(0,elapsed);
+    game.rushSpeed=game.waveSeconds>=60?1.5:game.waveSeconds>=30?1.1:1;
+  }
   dt=Math.min(Math.max(dt,0),.1)*(game.turbo?1.5:1);
   game.time+=dt;
   if(game.race){
@@ -1365,7 +1372,7 @@ export function stepCombat(game,dt,rng=Math.random) {
     const route=routes?.get(enemy.wave)??game.route;
     enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>{enemy.quiet=0;recordRoundDamage(game,source,hpBefore,amount)});
     if(enemy.hp<=0)continue;
-    const step=(enemy.possessed??0)>0||enemy.stopUntil>game.time?0:distance*(enemy.speedScale??1)*(game.modes.clock==="Delay"&&!enemy.controlImmune?.94:1);
+    const step=(enemy.possessed??0)>0||enemy.stopUntil>game.time?0:distance*(game.rushSpeed??1)*(enemy.speedScale??1)*(game.modes.clock==="Delay"&&!enemy.controlImmune?.94:1);
     if(enemy.reverseUntil>game.time&&step>0){shiftEnemy(enemy,-step);enemy.progress=Math.max(0,enemy.progress); }
     const travel=enemy.reverseUntil>game.time?0:step;
     if(enemy.flying){

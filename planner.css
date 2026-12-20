@@ -391,3 +391,15 @@
 #orders .skillGrid button[aria-pressed=true] svg{stroke:currentColor}
 #orders .skillGrid button[aria-pressed=false]:disabled{border-color:#536380;background:#172642}
 @media(max-height:420px){#orders .skillGrid button{padding:5px;gap:2px 4px}#orders>div.skillChoices .skillTimer{margin:2px 0 6px}}
+
+#firstSteps{box-sizing:border-box;width:min(560px,87vw);max-height:92dvh;overflow:auto;border:1px solid #d5b477;border-radius:14px;background:linear-gradient(145deg,#192d50,#0d1830);color:#e2edff;padding:clamp(12px,3.2dvh,24px);font:500 clamp(12px,2.9dvh,16px)/1.35 system-ui;box-shadow:0 10px 42px #0009}
+#firstSteps::backdrop{background:#040b1c99}
+#firstSteps small{color:#90e4e9;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#firstSteps h2{font:700 1.55em Georgia;color:#ffe7ad;margin:.15em 0 .35em}
+#firstSteps p{margin:0;padding:.5em 0;border-top:1px solid #eac77a33}
+#firstSteps strong{color:#ffe7ad}
+#firstSteps div{display:flex;justify-content:space-between;gap:8px;margin-top:.5em}
+#firstSteps button{font:700 1em system-ui;min-height:40px;border-radius:8px;padding:5px 12px;color:#c8d9ef;background:transparent;border:1px solid #89a1be}
+#firstSteps .primary{margin-left:auto;background:var(--action);color:#241907;border-color:#ffe4a7}
+#app button.coachTarget{outline:2px solid #8df6ff;outline-offset:1px}
+@media(max-height:370px){#firstSteps p{padding:.28em 0}#firstSteps h2{font-size:1.3em}}

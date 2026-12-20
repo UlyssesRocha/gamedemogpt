@@ -7,7 +7,7 @@
   <meta name="description" content="Mazequill — a playable single-player origami and ink maze tower-defense prototype.">
   <title>Mazequill — The Living Atlas</title>
   <link rel="stylesheet" href="./style.css?v=owl2">
-  <link rel="stylesheet" href="./planner.css?v=compact-phone2">
+  <link rel="stylesheet" href="./planner.css?v=skills2">
   <script type="importmap">
     {
       "imports": {
@@ -193,19 +193,19 @@
     <header class="hud">
       <div class="hud-left">
         <div class="status-cluster">
-        <div id="chapterStats" class="stats" aria-label="Chapter status">
+        <div id="chapterStats" class="stats" aria-label="Wave status">
           <div id="scrollIntegrity" class="scroll-integrity" data-health="healthy" title="Scroll Integrity — your remaining life. At 0 integrity, the game ends.">
             <span id="integrityIcon" aria-hidden="true"></span>
             <span id="integrityBar" class="integrity-track" role="progressbar" aria-label="Scroll Integrity — remaining player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 out of 100 health points remaining"><span id="integrityFill" class="integrity-fill"></span></span>
             <b id="lives">100</b>
           </div>
-          <div class="chapter-line"><span>Chapter <b id="wave">01</b></span><span id="phase" class="phase">Placement</span></div>
+          <div class="chapter-line"><span>Wave <b id="wave">01</b></span><span id="phase" class="phase">Placement</span></div>
         </div>
           <section id="nextWave" class="next-wave" data-expanded="false" aria-label="Next wave preview">
             <button id="nextWaveToggle" class="next-wave-heading" type="button" aria-label="Next wave preview" aria-expanded="false" aria-controls="nextWaveBody" title="Expand next wave"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h9M5 10h9M5 15h6M5 19h6M15 14l4 4-4 4M12 18h7"/></svg></button>
             <div id="nextWaveBody" class="next-wave-body" hidden>
               <div class="next-wave-summary"><strong>Next wave</strong><span id="nextWaveCount" class="next-wave-count"></span></div>
-              <span id="nextWaveNumber" class="next-wave-number" hidden>Chapter 01</span>
+              <span id="nextWaveNumber" class="next-wave-number" hidden>Wave 01</span>
               <div id="nextWaveRows" class="next-wave-rows" hidden></div>
             </div>
           </section>
@@ -292,7 +292,7 @@
       <p class="codex-rule">Combine three distinct pieces to craft a new tower. Material grades may exceed the listed minimum. Crafted components and grade upgrades require an exact match.</p>
       <details id="craftingTutorial" class="crafting-tutorial">
         <summary>Learn with your scrolls</summary>
-        <p>Place eight random pieces and keep two. Each wave pair speeds up after 30 and 60 seconds. Bind three matching pieces or two identical pieces of the same grade as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
+        <p>Place seven random pieces and keep one. Each wave speeds up after 30 and 60 seconds. Bind three matching pieces or two identical pieces of the same grade as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
         <div id="tutorialExamples" class="tutorial-examples"></div>
         <p>Track a recipe to keep it visible as you build. The exact grades on each icon matter.</p>
       </details>
@@ -300,7 +300,7 @@
       <div class="recipe-filters"><select id="recipeElement" aria-label="Filter by chosen element"></select><select id="recipeMode" aria-label="Filter recipe type"><option value="all">All recipes</option><option value="starter">Starter recipes</option><option value="ready">Ready to bind</option><option value="tracked">Tracked</option></select></div>
       <input id="recipeSearch" type="search" placeholder="Find a tower or ingredient" aria-label="Find a tower or ingredient" autocomplete="off">
       <div id="recipes" class="recipes compact-catalogue"></div>
-      <details id="recipeOdds" class="recipe-odds"><summary>Chapter odds</summary><div id="progressionOdds" class="progression-odds"></div></details>
+      <details id="recipeOdds" class="recipe-odds"><summary>Wave odds</summary><div id="progressionOdds" class="progression-odds"></div></details>
     </dialog>
     <dialog id="recipePathDialog" class="overlay-panel atlas-catalogue" aria-labelledby="recipePathTitle">
       <div class="panel-heading"><div><span class="eyebrow">ATLAS · EVOLUTION PATH</span><h2 id="recipePathTitle">Upgrade path</h2></div><button data-close="recipePathDialog" aria-label="Close upgrade path">✕</button></div>
@@ -315,7 +315,7 @@
       <div id="scrollChoices"></div>
       <div id="planStages"></div>
       <footer><div id="matchMode" aria-label="Match rules">
-          <small id="modeRules">2 waves · Place 8 · Keep 2</small>
+          <small id="modeRules">Place 7 · Keep 1</small>
         </div><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
         <button id="cancelSwap" hidden>Cancel</button><button id="applySwap" hidden>Confirm swap</button>
         <button id="beginFight" disabled>Start match</button></footer>
@@ -352,6 +352,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=rush1"></script>
+  <script type="module" src="./src/app.js?v=skills2"></script>
 </body>
 </html>

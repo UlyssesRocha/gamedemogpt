@@ -7,10 +7,10 @@ import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=commands1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=commands1";
 
-import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=commands1";
+import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, toggleFirstKeeper, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=rush1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=global-boost1";
 import { towerIdentity } from "./tower-identity.js?v=scroll-tutorial1";
-import { AtlasScene } from "./scene.js?v=commands1";
+import { AtlasScene } from "./scene.js?v=rush1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -23,7 +23,7 @@ const $=id=>document.getElementById(id);
 $("integrityIcon").append(statIcon("hp"));
 const symbol={paper:"▱",ink:"◕",ember:"♨",wax:"✥",compass:"✧",thread:"◎",glass:"◇",feather:"⌁"};
 const effects={dart:"Direct attack",ink:"Poison damage over time",ember:"Burn damage",slow:"Slows enemies",chain:"Chain attack"};
-let game=createGame(Math.random,null),pending=null,toastTimer=0,hudClock=0;
+let game=createGame(Math.random,null,"turbo"),pending=null,toastTimer=0,hudClock=0;
 let shownPhase=game.phase,shownWave=game.wave;
 let inspectedType=null,combatTower=null,upcomingInspection=null;
 let cardTowerId=null,cardUpgradeId=null,targetingTower=null,cardExpanded=false,bindingMoveId=null,cardBoostRefresh=null;
@@ -607,6 +607,12 @@ function renderDamageRanking(){
 function updateHud(){
   renderDamageRanking();
   $("wave").textContent=game.turbo?game.wave+"–"+(game.wave+1):String(game.wave).padStart(2,"0");
+  if(game.phase==="combat"){
+    const seconds=Math.floor(game.waveSeconds??0);
+    const clock=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    const rush=game.rushSpeed===1.5?" +50%":game.rushSpeed>1?" +10%":"";
+    $("phase").textContent=(isBossWave(game.wave)||isBossWave(game.wave+1)?"Boss · ":"")+clock+rush;
+  }
   const integrity=game.lives;
   $("lives").textContent=String(integrity);$("kills").textContent=game.kills;
   $("scrollIntegrity").dataset.health=integrity<=0?"depleted":integrity<20?"critical":integrity<=60?"damaged":"healthy";
@@ -621,7 +627,7 @@ function updateHud(){
 // Keep the live health indicator in a stable position throughout the run.
 let guided=false;
 function showGuide(){
-  const visible=guided && game.wave<=3 && ["place","choose","combat"].includes(game.phase);
+  const visible=guided && game.wave<=5 && ["place","choose","combat"].includes(game.phase);
   $("coach").hidden=!visible;
   if(!visible)return;
   const choosing=game.phase==="choose", fighting=game.phase==="combat";
@@ -629,13 +635,11 @@ function showGuide(){
   $("suggest").hidden=fighting || (choosing?!pick||game.selectedPlaced===pick.id&&game.selectedTowers.length===1:pending&&!pending.error);
   $("suggest").textContent=choosing?"Suggest keeper":"Suggest tile";
   let tip;
-  if(fighting)tip=["Towers fire automatically. Each escape costs health.","Walls steer enemies. Leave a path through every seal.","Try combining three matching pieces next round."][game.wave-1];
+  if(fighting)tip=["Towers fire automatically. Each escape costs health.","Walls steer enemies. Leave a path through every seal.","Try combining three matching pieces next round."][(game.wave-1)/2];
   else if(choosing){
-    if(!$("combine").hidden && game.selectedTowers.length===3)tip="Bind these three or clear your selection to keep one.";
-    else if(game.selectedPlaced==null)tip="Tap one new attacker near the path. The rest become walls.";
-    else tip=(pick?.id===game.selectedPlaced?"Good path coverage. ":"")+"Keep and Start saves this tower. The rest become walls.";
+    tip=game.placements.length===1?"Keep your last defender and start.":game.firstKeeperId!=null?"Select your second defender, then Keep and Start.":"Bind pieces or mark your first defender. Keep two and the rest become walls.";
   }else if(pending)tip=pending.error?"Try another tile. Keep the route open.":"Tap again or press Place to reveal a random tower.";
-  else if(!game.used.length)tip=["Stop enemies reaching the exit. Tap an empty tile near the path.","Place five more. Your previous defender stays.","Build near bends so towers can fire for longer."][game.wave-1];
+  else if(!game.used.length)tip=["Stop enemies reaching the exit. Tap an empty tile near the path.","Place eight more. Your defenders stay.","Build near bends so towers can fire for longer."][(game.wave-1)/2];
   else tip=game.used.length+"/"+game.hand.length+" placed · "+(game.wave>1&&!$("combine").hidden?"Bind two identical pieces or three compatible pieces. You can also keep placing.":"Tap another empty tile near a bend or crossing.");
   $("coachText").textContent=tip;
 }
@@ -659,7 +663,7 @@ function renderUI(){
   $("scrollLoadout").replaceChildren(...game.scrollRoots.map((root,i)=>{const el=elementBadge(root);el.title="Seal "+(i+1);return el;}));
   const hasBoss=isBossWave(game.wave)||(game.turbo&&isBossWave(game.wave+1));
   $("app").dataset.boss=String(hasBoss);
-  $("phase").textContent=(game.turbo?"Turbo · ":"")+(hasBoss?"Boss · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Overrun"})[game.phase]??game.phase);
+  $("phase").textContent=(hasBoss?"Boss · ":"")+(({place:"Building",choose:"Bind or keep",ready:"Ready",combat:"Defending",gameover:"Overrun"})[game.phase]??game.phase);
   $("bindLegend").hidden=bindableTowerIds(game).size===0;
   const select=chosenTowers(),recipe=select.length>=2?findRecipe(...select.map(t=>t.type)):null;
   const tile=game.inspectedTile;
@@ -739,7 +743,7 @@ function updateMinimap(){
 }
 const orders=commandHud(()=>game,issueCommand,towerIcon,toast);
 const scene=new AtlasScene($("world"),handleTile,dt=>{
-  if(game.phase==="combat"&&landscape()&&!document.hidden)stepCombat(game,dt*orders.pace());
+  if(game.phase==="combat"&&landscape()&&!document.hidden)stepCombat(game,dt*orders.pace(),Math.random,dt);
   if(game.phase!==shownPhase||game.wave!==shownWave){
     shownPhase=game.phase;shownWave=game.wave;clearSelection();renderUI();
   }
@@ -1143,7 +1147,7 @@ function restart(){
   clearBindingMove();collapseCameraControls();
   setWavePreviewExpanded(false);
   upcomingInspection=null;closeStatInfo();combatTower=null;
-  game=createGame(Math.random,null);lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=false;recipePhase=game.phase;
+  game=createGame(Math.random,null,"turbo");lessonDismissed=false;recipeSelectedOnly=false;recipeSelectedId=null;shownPhase=game.phase;shownWave=game.wave;pending=null;recipePins.clear();recipeFocus=null;recipeDestination=null;recipeOpen=false;recipePhase=game.phase;
   $("minimap").hidden=true;$("mapToggle").setAttribute("aria-pressed","false");$("mapToggle").querySelector("small").textContent="Atlas map off";
   scene.attach(game);scene.resetCamera();renderUI();
   if($("menuDialog").open)$("menuDialog").close();
@@ -1330,15 +1334,13 @@ function openScrollSelection(){
  disposePlanner=mountPlanner({chosen:chosenScrolls,pins:recipePins,icon:towerIcon,path:openRecipePath,showAtlas:showSelectionAtlas});
  $("scrollChoices").querySelector("button").focus({preventScroll:true});
 }
-$("matchMode").onchange=()=>{
- $("modeRules").textContent=$("turboMode").checked?"2 waves · 1.5× · Place 8 · Keep 2":"1 wave · Place 5 · Keep 1";
-};
+
 function beginMatch(){
  if(game.phase!=="select"||!validScrolls(chosenScrolls)||!landscape())return;
  runAtlas=atlasFor(chosenScrolls,plans);
  atlasBadge($("runAtlas"),runAtlas,[...chosenScrolls],false);
  $("scrollRitual").textContent=runAtlas.name+" · Attuning the five seals…";
- game=createGame(Math.random,chosenScrolls,!guided && $("turboMode").checked?"turbo":"classic");game.phase="attune";shownPhase=game.phase;shownWave=game.wave;
+ game=createGame(Math.random,chosenScrolls,"turbo");game.phase="attune";shownPhase=game.phase;shownWave=game.wave;
  disposePlanner?.();
  $("scrollSelection").hidden=true;$("scrollRitual").hidden=false;
  scene.attach(game);scene.resetCamera();renderUI();

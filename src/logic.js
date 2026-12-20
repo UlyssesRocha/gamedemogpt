@@ -1353,7 +1353,7 @@ function combatTowers(game,dt,rng){
 
 // Both packs share the active wave clock, including late spawns and summons.
 export function waveSpeed(seconds) {
-  if(seconds>=60)return 1.10;
+  if(seconds>=60)return 1.5;
   if(seconds>=30)return 1;
   if(seconds>=15)return .85;
   return .75;

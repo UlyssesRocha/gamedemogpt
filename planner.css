@@ -43,7 +43,12 @@
 .planParts .absent{opacity:.48}
 .planInfo .flag{color:var(--aqua)}
 [data-status="− Lose"] .flag{color:salmon}
-#coverage{font-size:.91em}
+#coverage{flex:1;min-width:0;font-size:.95em;gap:.65vw}
+#coverage span{flex:1;text-align:center;white-space:nowrap;padding:.55em 0;border-radius:6px;background:#0a193f99;border:1px solid #86c4e333}
+#coverage span:first-child{color:#ffc096}
+#coverage span:last-child{color:#a7ebbf}
+#scrollSelection footer #chosenAtlas:not([hidden]){flex:1}
+#planNote{white-space:nowrap}
 #scrollSelection footer button{height:88%;padding:0 2vw;font:bold 1.14em Georgia}
 #scrollSelection :is(#beginFight,#applySwap){background:var(--action);color:#261a0e;min-width:22vw}
 #planDetail{padding:6px;color:#f5d197}
@@ -202,14 +207,7 @@
  @keyframes atlasReveal{from{transform:scale(.65) rotate(-30deg);opacity:.2}to{transform:none;opacity:1}}
 }
 
-#matchMode{display:grid;grid-template-columns:1fr 1fr;flex:0 0 29vw;text-align:center;align-content:center;height:100%;gap:2px}
-#matchMode label{position:relative;background:#09262b;border:1px solid var(--line);padding:.5dvh 0;font:bold 1em Georgia;cursor:pointer;border-radius:5px}
-#matchMode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#matchMode label:has(:checked){background:var(--action);color:#261a0e;border-color:#ffeaad}
-#matchMode label:has(:focus-visible){outline:2px solid var(--aqua)}
-#modeRules{grid-column:1/-1;color:var(--aqua);font-size:min(1.37vw,3dvh);white-space:nowrap}
 #scrollSelection footer:has(#chosenAtlas:not([hidden]),#applySwap:not([hidden])) #coverage{display:none}
-#scrollSelection footer:has(#applySwap:not([hidden])) #matchMode{display:none}
 
 #scrollSelection .planCard.signatureCard,.atlasTower:first-child{
  background:radial-gradient(ellipse at 12% 42%,#574281,#262044 48%,#101a34);

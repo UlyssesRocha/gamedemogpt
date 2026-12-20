@@ -1,4 +1,4 @@
-import {commands,roster,priorities} from "./commands.js";
+import {MODE_COOLDOWN,commands,roster,priorities} from "./commands.js?v=skills2";
 import {atlasSkills,stepSignature} from "./atlas-skills.js";
 import {compareBindingResults} from "./binding-selector.js?v=seal1";
 import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
@@ -438,12 +438,11 @@ export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
 }
 function newHand(game, rng) {
   delete game.bindingHistory;
-  delete game.firstKeeperId;
   game.waveFrontier=-1;
   for(const t of game.towers){delete t.skillJobs;delete t.skillWait;delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
-  game.hand = Array.from({length:game.turbo?8:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
+  game.hand = Array.from({length:game.turbo?7:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
   prepareWavePlans(game,rng);
   game.used = [];
   game.placements = [];
@@ -451,7 +450,7 @@ function newHand(game, rng) {
   game.selectedPlaced = null;
   game.selectedTowers = [];
   game.phase = "place";
-  game.message = game.turbo?"Place eight, keep two.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
+  game.message = game.turbo?"Place seven, keep one.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
 export function createGame(rng = Math.random, roots = SCROLL_ROOTS, mode = "classic") {
   if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");
@@ -486,36 +485,25 @@ export function placeElement(game, x, z, handIndex) {
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
   if (game.used.length===game.hand.length) {
     game.phase="choose";
-    game.message=game.turbo?"Choose two defenders or bind first.":"All five placed. Bind compatible pieces or choose one new defender to keep.";
+    game.message=game.turbo?"Choose one defender or bind first.":"All five placed. Bind compatible pieces or choose one new defender to keep.";
   } else {
     game.message=(game.hand.length-game.used.length)+" placements remaining.";
   }
   return null;
 }
 // This reservation is independent of the selection used by Bind and Move.
-export function toggleFirstKeeper(game,id){
-  if(!game.turbo || game.phase!=="choose" || game.placements.length<2 ||
-     !game.placements.some(p=>p.id===id))return "Choose a new defender.";
-  if(game.firstKeeperId===id)delete game.firstKeeperId;
-  else game.firstKeeperId=id;
-  return null;
-}
-export function keepElement(game, pieceId, firstId=game.firstKeeperId) {
+export function keepElement(game, pieceId) {
   if (game.phase !== "choose") return "Finish placement first.";
   const chosen=game.placements.find(p=>p.id===pieceId);
   if (!chosen) return "Select a new piece or crafted keeper candidate.";
   const keep=new Set([pieceId]);
-  if(game.turbo && game.placements.length>1){
-    if(firstId===pieceId || !game.placements.some(p=>p.id===firstId))return "Choose two different defenders.";
-    keep.add(firstId);
-  }
+
   for (const piece of game.placements) {
     if (keep.has(piece.id)) {
       const base=piece.crafted?piece:MATERIALS[piece.type];
       const kept={...base,...piece,name:base.name,cooldown:0};delete kept.mixedKeeper;game.towers.push(kept);
     } else game.walls.add(keyOf(piece.x,piece.z));
   }
-  delete game.firstKeeperId;
   game.placements=[];
   game.phase="ready";
   game.selectedPlaced=null;
@@ -648,13 +636,11 @@ export function combineAt(game,destinationId,...ids){
  // Keep the original objects, including prior merge IDs, outside board snapshots.
  (game.bindingHistory??=new Map()).set(result.id,{
    temporary,
-   reservedInput:ids.includes(game.firstKeeperId)?game.firstKeeperId:null,
    inputs:pieces.map(piece=>({
      piece, pool:game.placements.includes(piece)?"placements":"towers",
      older:game.olderTiles.has(keyOf(piece.x,piece.z))
    }))
  });
- if(ids.includes(game.firstKeeperId))game.firstKeeperId=result.id;
  if(temporary)result.mixedKeeper=game.towers.some(t=>ids.includes(t.id))||pieces.some(t=>t.mixedKeeper);
  game.towers=game.towers.filter(t=>!ids.includes(t.id));game.placements=game.placements.filter(t=>!ids.includes(t.id));
  (temporary?game.placements:game.towers).push(result);
@@ -670,11 +656,8 @@ export function canUndoBinding(game,id){
 }
 export function undoBinding(game,id){
  if(!canUndoBinding(game,id))return "Select a binding from this build before combat.";
- const {inputs,reservedInput}=game.bindingHistory.get(id);
- if(game.firstKeeperId===id){
-   if(reservedInput!=null)game.firstKeeperId=reservedInput;
-   else delete game.firstKeeperId;
- }
+ const {inputs}=game.bindingHistory.get(id);
+
  game.bindingHistory.delete(id);
  game.towers=game.towers.filter(t=>t.id!==id);
  game.placements=game.placements.filter(t=>t.id!==id);
@@ -784,8 +767,8 @@ export function startCombat(game,rng=Math.random) {
   return null;
 }
 // UI confirmation is one atomic transition; keepElement remains usable by tests/tools.
-export function confirmKeeper(game,id,firstId=game.firstKeeperId){
-  const error=keepElement(game,id,firstId);return error||startCombat(game);
+export function confirmKeeper(game,id){
+  const error=keepElement(game,id);return error||startCombat(game);
 }
 // Keep the same result order as the Bind sheet. Extra copies of a piece
 // provide alternate destinations, not additional tower designs.
@@ -1115,7 +1098,10 @@ export function issueCommand(g,key,point={}){
  const {t}=c;
  if(c.modes){
   if(!c.modes.includes(point.mode))return "Choose a mode.";
+  if(point.mode===(g.orders?.[key]??c.modes[0]))return null;
+  if(g.modeReady?.[key]>(g.modeTime??0))return "Still recharging.";
   (g.orders??={})[key]=point.mode;
+  (g.modeReady??={})[key]=(g.modeTime??0)+MODE_COOLDOWN;
   return null;
  }
  if(g.readyAt?.[key]>g.time)return "Still recharging.";
@@ -1328,6 +1314,7 @@ export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
   if(game.race?game.phase==="gameover":game.phase!=="combat") return;
   // Render-only events survive the final kill and chapter transition; never retain dead combat targets.
   game.mobDeaths=[];game.mobEscapes=[];
+  if(!game.race)game.modeTime=(game.modeTime??0)+Math.max(0,elapsed);
   // Count active seconds before applying the simulation or command speed.
   if(game.turbo&&!game.race){
     game.waveSeconds=(game.waveSeconds??0)+Math.max(0,elapsed);

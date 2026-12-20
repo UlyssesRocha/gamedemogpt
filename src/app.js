@@ -1,6 +1,6 @@
 import {commandHud} from "./command-hud.js?v=illumination1";
-import {evolutionPortrait} from "./evolution-art.js";
-import {atlasKeys} from "./tower-atlas.js";
+import {evolutionPortrait} from "./evolution-art.js?v=painted2";
+import {portraitTile} from "./tower-atlas.js?v=painted2";
 import {atlasFor,crestSVG,atlasSets} from "./atlases.js?v=illumination1";
 import {starter,suggestTile,suggestKeeper} from "./guide.js?v=illumination1";
 import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=illumination1";
@@ -10,7 +10,7 @@ import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-insp
 import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=illumination1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=illumination1";
 import { towerIdentity } from "./tower-identity.js?v=illumination1";
-import { AtlasScene } from "./scene.js?v=illumination1";
+import { AtlasScene } from "./scene.js?v=painted2";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -283,11 +283,13 @@ function towerIcon(type){
   const info=elementInfo(type), identity=towerIdentity(type,info);
   const el=makeNode("span","tower-icon");
   el.style.color=identity.color;
-  const slot=atlasKeys.indexOf(info?.design||info?.root);
-  if(slot<0) el.innerHTML=identity.svg;
+  const tile=portraitTile(info);
+  if(!tile) el.innerHTML=identity.svg;
   else {
     el.classList.add("painted");
-    el.style.setProperty("--tile",(slot%8)*100/7+"% "+Math.floor(slot/8)*100/7+"%");
+    el.style.setProperty("--sheet",'url("'+tile.url+'")');
+    el.style.setProperty("--sheet-size",tile.size);
+    el.style.setProperty("--tile",tile.position);
     const level=info.stage||info.grade;
     if(level>1)el.dataset.rank=level;
     const portrait=evolutionPortrait(info);

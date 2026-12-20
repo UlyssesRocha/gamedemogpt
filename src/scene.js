@@ -1,6 +1,6 @@
-import {evolutionPortrait} from "./evolution-art.js";
+import {evolutionPortrait} from "./evolution-art.js?v=painted2";
 import {crownTower,animateCrown} from "./signature-art.js?v=illumination1";
-import {atlasKeys} from "./tower-atlas.js";
+import {portraitTile} from "./tower-atlas.js?v=painted2";
 import { poseInk, inkModels } from "./ink-models.js?v=inkskills1";
 import { lightAtlas, boardShadows } from "./atelier.js";
 import { WorldCorruption } from "./corruption-art.js?v=parchment-floor1";
@@ -30,7 +30,7 @@ const cone = (r,h,color,n=4) => new THREE.Mesh(new THREE.ConeGeometry(r,h,n),new
 const sphere = (r,col) => new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshStandardMaterial({color:col,roughness:.45}));
 const group = () => new THREE.Group();
 // A small camera-facing crafting rune, rendered above an eligible defender.
-let bindAtlas;
+const bindSheets=new Map();
 const badgeOverlays=new Map();
 function badgeOverlay(portrait){
   if(!badgeOverlays.has(portrait.url)){
@@ -66,7 +66,7 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
     ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=edge;ctx.stroke();
   }
   function badge(id,isUpgrade,x,y,r,edge){
-    const info=elementInfo(id),slot=atlasKeys.indexOf(info.design||info.root);
+    const info=elementInfo(id),tile=portraitTile(info),sheet=bindSheets.get(tile?.url);
     const ring=info.sig?"#ffd570":isUpgrade?"#62e3df":edge;
     ctx.save();
     ctx.translate(x,y);
@@ -78,13 +78,13 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
       for(const y of [72,98]){
         ctx.beginPath();ctx.moveTo(57,y);ctx.lineTo(80,y-18);ctx.lineTo(103,y);ctx.stroke();
       }
-    }else if(slot>=0&&bindAtlas?.naturalWidth){
-      const w=bindAtlas.naturalWidth/8,h=bindAtlas.naturalHeight/8;
+    }else if(sheet?.naturalWidth){
+      const w=sheet.naturalWidth/tile.columns,h=sheet.naturalHeight/tile.rows;
       ctx.save();ctx.beginPath();ctx.arc(80,80,54,0,Math.PI*2);ctx.clip();
       ctx.globalCompositeOperation="screen";
       const portrait=evolutionPortrait(info);
       const size=108*(portrait?.scale??1);
-      ctx.drawImage(bindAtlas,slot%8*w,Math.floor(slot/8)*h,w,h,80-size/2,80-size/2,size,size);
+      ctx.drawImage(sheet,tile.x*w,tile.y*h,w,h,80-size/2,80-size/2,size,size);
       if(portrait){
         const overlay=badgeOverlay(portrait);
         if(overlay.naturalWidth)ctx.drawImage(overlay,26,26,108,108);
@@ -108,23 +108,25 @@ function bindRuneTexture({result,upgrade,second,more,kept}) {
     }
     texture.needsUpdate=true;
   }
+  // A refinement can share its marker with a crafted result on either sheet.
+  const images=new Set();
   for(const id of [result,second]){
-    if(!id)continue;
-    const portrait=evolutionPortrait(elementInfo(id));
-    if(!portrait)continue;
-    const overlay=badgeOverlay(portrait);
-    if(!overlay.complete){
-      overlay.addEventListener("load",paint,{once:true});
-      texture.addEventListener("dispose",()=>overlay.removeEventListener("load",paint));
+    if(!id||MATERIALS[id])continue;
+    const info=elementInfo(id),tile=portraitTile(info);
+    if(tile){
+      if(!bindSheets.has(tile.url)){
+        const image=new Image();
+        image.src=tile.url;
+        bindSheets.set(tile.url,image);
+      }
+      images.add(bindSheets.get(tile.url));
     }
+    const portrait=evolutionPortrait(info);
+    if(portrait)images.add(badgeOverlay(portrait));
   }
-  if(!upgrade&&!bindAtlas){
-    bindAtlas=new Image();
-    bindAtlas.src=new URL("../atlas-icons.webp",import.meta.url).href;
-  }
-  if(!upgrade&&!bindAtlas.complete){
-    bindAtlas.addEventListener("load",paint,{once:true});
-    texture.addEventListener("dispose",()=>bindAtlas.removeEventListener("load",paint));
+  for(const image of images)if(!image.complete){
+    image.addEventListener("load",paint,{once:true});
+    texture.addEventListener("dispose",()=>image.removeEventListener("load",paint));
   }
   paint();
   return texture;

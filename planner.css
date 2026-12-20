@@ -61,7 +61,7 @@
 .tower-icon.painted::before {
   content:"";position:absolute;inset:0;margin:auto;
   width:min(100cqw,100cqh);height:min(100cqw,100cqh);
-  background:url("./atlas-icons.webp") var(--tile) / 800% 800% no-repeat;
+  background:var(--sheet) var(--tile) / var(--sheet-size) no-repeat;
 }
 .painted[data-rank]::after {
   content:attr(data-rank);position:absolute;bottom:0;right:0;

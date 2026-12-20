@@ -1,21 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bindingMarkerGroups,RECIPES,bindingOptions,findRecipe} from '../src/logic.js';
+import {bindingMarkerGroups,MATERIALS,RECIPES,bindingOptions,findRecipe} from '../src/logic.js';
 import {groupBindingOptions} from '../src/binding-selector.js';
-import {atlasKeys} from '../src/tower-atlas.js';
+import {portraitTile} from '../src/tower-atlas.js';
 const board=(...types)=>({phase:'choose',placements:types.map((type,id)=>({type,id})),towers:[],selectedTowers:[]});
-import {towerIdentity} from '../src/tower-identity.js';
-test('every crafted design has a painted tile or a distinct metal emblem',()=>{
- const icons=new Set();
- for(const r of RECIPES){
-  if(!["copper","gold"].includes(r.root))assert.ok(atlasKeys.includes(r.design),r.id);
-  else{
-   const {svg}=towerIdentity(r.id,r);
-   assert.match(svg,/<svg/);
-   if(r.stage===1)icons.add(svg);
-  }
+import {existsSync} from 'node:fs';
+import {evolutionPortrait} from '../src/evolution-art.js';
+test('every grade, recipe and signature uses the painted tile of its family',()=>{
+ const families=new Map();
+ for(const info of [...Object.values(MATERIALS),...RECIPES]){
+  const tile=portraitTile(info);
+  assert.ok(tile,info.name);
+  assert.ok(existsSync(new URL(tile.url)),tile.url);
+  assert.ok(tile.x>=0&&tile.x<tile.columns&&tile.y>=0&&tile.y<tile.rows);
+  const key=tile.url+"#"+tile.x+","+tile.y;
+  if(families.has(info.design))assert.equal(key,families.get(info.design));
+  families.set(info.design,key);
+  const overlay=evolutionPortrait(info);
+  if(overlay)assert.ok(!overlay.url.includes('undefined'),info.name);
  }
- assert.equal(icons.size,17);
+ assert.equal(families.size,83);
+ assert.equal(new Set(families.values()).size,families.size);
 });
 test('simple upgrades use chevrons, duplicate copies do not stack',()=>{
  const hints=bindingMarkerGroups(board('wax','wax','wax'));

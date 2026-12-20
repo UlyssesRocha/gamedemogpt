@@ -39,7 +39,7 @@ export function evolutionPortrait(info){
     ${level>=4?'<path d="M8 70Q14 94 44 91L31 86 33 81Q17 83 8 70" fill="url(#gold)"/>':""}
   </g>`).join("");
   const crown=level>=4?'<path d="M30 7L42 14 50 1 58 14 70 7 62 22Q50 18 38 22Z" fill="url(#gold)" stroke="#fff1bb"/><g transform="translate(50 13) scale(.68)">'+jewel+'</g>':"";
-  const enamel={P:"#ffe6a2",V:"#9ee943",X:"#ff496c",T:"#2de5cc",C:"#ff692a",W:"#56bfff",S:"#e6a449",F:"#bb84ff"};
+  const enamel={P:"#ffe6a2",V:"#9ee943",X:"#ff496c",T:"#2de5cc",C:"#ff692a",W:"#56bfff",S:"#e6a449",F:"#bb84ff",K:"#ff8041",G:"#ffdc42"};
   const diadem=info.sig?[...info.sig.key].map((letter,i)=>
     `<path transform="translate(50 48) rotate(${(i-2)*22})" d="M-4 -32L0 -46 4 -32 0 -28Z" fill="${enamel[letter]}" stroke="#ffe596" stroke-width="1.3"/>`).join(""):"";
   const halo=level===5?'<ellipse cx="50" cy="23" rx="41" ry="15" stroke="#9bffff" stroke-width="2.6" stroke-dasharray="8 3" fill="none"/>':level===3?'<ellipse cx="50" cy="22" rx="29" ry="9" fill="none" stroke="url(#gold)" stroke-width="1.8"/>':"";

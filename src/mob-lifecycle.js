@@ -122,7 +122,9 @@ export class MobLifecycle{
       for(const [i,p] of root.userData.parts.entries())if(p.kind==="petal")p.o.rotation.z=p.rz+(moving?Math.sin(phase-i*.65)*.19:0);
     }
     // Brief anticipation, an accelerating rise, then a damped settle. Gameplay position is untouched.
-    const elapsed=now-s.born,duration=spawnDuration(kind),phaseIn=reduced?1:clamp01(elapsed/duration);
+    // Flyers are already airborne and targetable on their first frame.
+    // Keep the below-ground ink reveal for ground creatures only.
+    const elapsed=now-s.born,duration=spawnDuration(kind),phaseIn=(reduced||e.flying)?1:clamp01(elapsed/duration);
     const appear=smooth((phaseIn-.10)/.78),release=smooth((phaseIn-.67)/.33);
     const swell=reduced?0:Math.sin(Math.PI*appear)*.065;
     const hit=clamp01(1-(now-s.hitAt)/170),impact=reduced?0:Math.sin(hit*Math.PI/2)*.085;

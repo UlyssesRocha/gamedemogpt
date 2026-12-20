@@ -835,7 +835,7 @@ export const MOB_TYPES=[
   {id:"mirror",name:"Mirror Shade",category:"Swift",hpFactor:1.08,speedFactor:1.30,color:0x8ee7f8,unlock:13},
   {id:"bloom",name:"Abyssal Bloom",category:"Elite",hpFactor:2.12,speedFactor:.90,color:0xf47ab6,unlock:14},
   {id:"hopper",name:"Foldhopper",category:"Swift",hpFactor:.98,speedFactor:1.06,color:0x96df67,unlock:16},
-  {id:"bat",name:"Blotwing",category:"Easy",hpFactor:.36,speedFactor:1.34,color:0xc587ff,unlock:17},
+  {id:"bat",name:"Blotwing",category:"Easy",hpFactor:.36,speedFactor:1.12,color:0xc587ff,unlock:17},
   {id:"mantis",name:"Margin Mantis",category:"Heavy",hpFactor:1.52,speedFactor:.82,color:0x75df76,unlock:18},
   {id:"worm",name:"Bookworm",category:"Heavy",hpFactor:1.67,speedFactor:.76,color:0xffac35,unlock:19},
   {id:"raven",name:"Ink Raven",category:"Heavy",hpFactor:1.19,speedFactor:.81,color:0x929aff,unlock:21},

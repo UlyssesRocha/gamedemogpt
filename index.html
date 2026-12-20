@@ -292,7 +292,7 @@
       <p class="codex-rule">Combine three distinct pieces to craft a new tower. Material grades may exceed the listed minimum. Crafted components and grade upgrades require an exact match.</p>
       <details id="craftingTutorial" class="crafting-tutorial">
         <summary>Learn with your scrolls</summary>
-        <p>Place five random pieces. Bind three matching pieces or two identical pieces of the same grade as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
+        <p>Place eight random pieces and keep two. Each wave pair speeds up after 30 and 60 seconds. Bind three matching pieces or two identical pieces of the same grade as soon as they are on the board, including retained defenders. Any result using a new piece must be kept to survive the round. Select a recipe to locate its ingredients.</p>
         <div id="tutorialExamples" class="tutorial-examples"></div>
         <p>Track a recipe to keep it visible as you build. The exact grades on each icon matter.</p>
       </details>
@@ -314,10 +314,8 @@
         <button id="allTowersOpen" aria-haspopup="dialog">Codex ↗</button></header>
       <div id="scrollChoices"></div>
       <div id="planStages"></div>
-      <footer><div id="matchMode" role="radiogroup" aria-label="Match mode">
-          <label><input type="radio" name="pace" checked>Classic</label>
-          <label><input type="radio" name="pace" id="turboMode">Turbo</label>
-          <small id="modeRules">1 wave · Place 5 · Keep 1</small>
+      <footer><div id="matchMode" aria-label="Match rules">
+          <small id="modeRules">2 waves · Place 8 · Keep 2</small>
         </div><div id="coverage" title="Compatible families by role"></div><button type="button" id="chosenAtlas" class="atlasBadge" aria-live="polite" hidden></button><small id="planNote"></small>
         <button id="cancelSwap" hidden>Cancel</button><button id="applySwap" hidden>Confirm swap</button>
         <button id="beginFight" disabled>Start match</button></footer>
@@ -354,6 +352,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=commands1"></script>
+  <script type="module" src="./src/app.js?v=rush1"></script>
 </body>
 </html>

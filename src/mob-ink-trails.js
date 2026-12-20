@@ -4,11 +4,12 @@ const STEP=.24, REACH=1.65, LIFE=1050, DEATH_INK_LIFE=6000;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
 function canvas(size){const c=document.createElement("canvas");c.width=c.height=size;return c;}
-function stamp(seed){
+function stamp(seed,rush=false){
   const c=canvas(96),ctx=c.getContext("2d"),r=random(seed);
   ctx.translate(48,48);
   const gradient=ctx.createRadialGradient(0,0,4,0,0,41);
-  gradient.addColorStop(0,"rgba(21,17,33,.94)");gradient.addColorStop(.65,"rgba(31,24,48,.85)");gradient.addColorStop(1,"rgba(37,29,53,0)");
+  if(rush){gradient.addColorStop(0,"rgba(139,8,36,.98)");gradient.addColorStop(.65,"rgba(228,38,48,.9)");gradient.addColorStop(1,"rgba(255,75,32,0)");}
+  else {gradient.addColorStop(0,"rgba(21,17,33,.94)");gradient.addColorStop(.65,"rgba(31,24,48,.85)");gradient.addColorStop(1,"rgba(37,29,53,0)");}
   ctx.fillStyle=gradient;ctx.beginPath();
   for(let i=0;i<40;i++){const a=i*Math.PI/20,rad=31+8*r();const x=Math.cos(a)*rad,y=Math.sin(a)*rad;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();
   // Thick droplets and faint wet highlights within the ink puddle.
@@ -27,6 +28,7 @@ export class MobInkTrails {
     this.texture=new THREE.CanvasTexture(this.canvas);this.texture.colorSpace=THREE.SRGBColorSpace;this.texture.generateMipmaps=false;this.texture.minFilter=THREE.LinearFilter;
     this.mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,toneMapped:false}));
     this.mesh.rotation.x=-Math.PI/2;this.mesh.position.y=.087;this.mesh.renderOrder=3;this.mesh.raycast=()=>{};this.mesh.visible=false;
+    this.rushStamps=Array.from({length:6},(_,i)=>stamp(830+i*197,true));
     this.stamps=Array.from({length:6},(_,i)=>stamp(830+i*197));this.tracks=new Map();this.residuals=[];this.last=-Infinity;this.wave=null;
   }
   clear(){this.tracks.clear();this.residuals=[];this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.texture.needsUpdate=true;this.mesh.visible=false;this.wave=null;this.last=-Infinity;}
@@ -39,12 +41,13 @@ export class MobInkTrails {
     if(alpha<=.01)return;
     const ctx=this.ctx,px=this.canvas.width/this.size;
     ctx.save();ctx.translate((p.x+.5)*px,(p.z+.5)*px);ctx.rotate(p.angle??0);ctx.globalAlpha=alpha;
-    const w=scale*px,h=w*aspect;ctx.drawImage(this.stamps[((seed%6)+6)%6],-w/2,-h/2,w,h);ctx.restore();
+    const w=scale*px,h=w*aspect;ctx.drawImage((this.rushing?this.rushStamps:this.stamps)[((seed%6)+6)%6],-w/2,-h/2,w,h);ctx.restore();
   }
   update(game,now,reduced=false){
     if(!game)return;
     if(this.wave!==game.wave){if(!game.race)this.tracks.clear();this.wave=game.wave;this.last=-Infinity;}
     if(now-this.last<(reduced?80:33))return;this.last=now;
+    this.rushing=game.rushSpeed===1.5;
     const active=new Set();
     if(game.phase==="combat"||game.race)for(const e of game.enemies){
       const route=game.activeRoutes?.get(e.wave)??game.route??[];if(route.length<2)continue;

@@ -14,10 +14,10 @@ import { animateWallFlames, makeParchmentWall, makeTowerFoundation } from "./wal
 import { makeChapterSeal, resetChapterSeal, animateChapterSeal } from "./seal-art.js?v=60";
 import { towerIdentity } from "./tower-identity.js?v=atlas100";
 import { AttackEffects, prepareTowerMotion, animateTower } from "./combat-art.js?v=signatures1";
-import { makeMob, animateMob } from "./mob-art.js?v=inkskills1";
+import { makeMob, animateMob } from "./mob-art.js?v=rush1";
 import { updateMobOverhead } from "./mob-overhead.js?v=inkskills1";
 import { MobLifecycle } from "./mob-lifecycle.js?v=inkskills1";
-import { MobInkTrails } from "./mob-ink-trails.js?v=race3d1";
+import { MobInkTrails } from "./mob-ink-trails.js?v=rush1";
 import { makeAtlasTower } from "./tower-art.js?v=growth1";
 import { orbitOffset, TURN_DURATION_MS } from "./camera-motion.js?v=17";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -739,8 +739,16 @@ export class AtlasScene {
       const visual=this.enemyMap.get(e.id);if(visual){
         if(this.embedded&&visual.userData.networkTarget)visual.position.lerp(visual.userData.networkTarget,reduced?1:1-Math.exp(-dt*15));
         const route=this.game.activeRoutes?.get(e.wave)??this.game.route;
-        animateMob(visual,e,route,t,reduced);this.mobLifecycle.animate(visual,e,t,reduced);
-        if(Object.hasOwn(inkModels,e.variant)||e.flying||e.crossing)poseInk(visual,e,t,reduced);
+        // Integrate pose time and stride separately so changes never snap the feet.
+        const rate=this.game.turbo?(this.game.rushSpeed===1.5?1.25:.7):1;
+        const motion=visual.userData.motionClock??={time:t,last:e.progress,stride:e.progress};
+        motion.time+=dt*1000*rate;
+        motion.stride+=(e.progress-motion.last)*(this.game.turbo?(rate>1?1:.7):1);
+        motion.last=e.progress;
+        const pose=this.game.turbo?{...e,progress:motion.stride}:e;
+        const poseTime=this.game.turbo?motion.time:t;
+        animateMob(visual,e,route,poseTime,reduced,pose);this.mobLifecycle.animate(visual,e,t,reduced);
+        if(Object.hasOwn(inkModels,e.variant)||e.flying||e.crossing)poseInk(visual,pose,poseTime,reduced);
         visual.position.y=e.flying?.60:.10;
         if(e.flying)visual.userData.lifecycle.shadow.position.y=-.508;
         const selected=this.game.phase==="combat"&&!this.game.inspectedTile&&this.game.inspectedMob===e.id;

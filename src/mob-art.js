@@ -117,7 +117,7 @@ export function makeMob(variant="blot",categoryColor=0x66d9a6,tier=1,boss=["boss
   body.traverse(o=>{if(o.userData.motion)root.userData.parts.push({o,kind:o.userData.motion,x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z});});
   return root;
 }
-export function animateMob(root,e,route,time,reduced=false){
+export function animateMob(root,e,route,time,reduced=false,pose=e){
   const body=root.userData.body,kind=root.userData.variant;
   const i=Math.min(Math.max(0,Math.floor(e.progress)),Math.max(0,route.length-2)),a=route[i],b=route[i+1];
   // The authored face points along local -Z.
@@ -132,7 +132,7 @@ export function animateMob(root,e,route,time,reduced=false){
   if(root.userData.opening){
     body.scale.setScalar(root.userData.visualSize);
     body.position.y=0;
-    animateOpeningMob(root.userData,e,time,reduced,immobilised);
+    animateOpeningMob(root.userData,pose,time,reduced,immobilised);
     return;
   }
   const t=time*.001+(e.id??0)*.71, s=still?0:Math.sin(t*10);
@@ -149,7 +149,7 @@ export function animateMob(root,e,route,time,reduced=false){
     if(p.kind==="tail")p.o.rotation.x+=v*.12;
     if(p.kind==="snake")p.o.position.x+=v*.075*(j/3);
     if(p.kind==="serpentSegment"){
-      const n=p.o.userData.segment,phase=e.progress*5.6-n*.78;
+      const n=p.o.userData.segment,phase=pose.progress*5.6-n*.78;
       const amp=.035+n*.008;
       if(!reduced){
         // Distance-driven waves keep the creature still when immobilised.
@@ -160,7 +160,7 @@ export function animateMob(root,e,route,time,reduced=false){
       }
     }
     if(p.kind==="serpentHead"&&!reduced){
-      const phase=e.progress*5.6+.9;
+      const phase=pose.progress*5.6+.9;
       p.o.position.x+=Math.sin(phase)*.035;
       p.o.rotation.y+=Math.cos(phase)*.18;
       p.o.position.y+=still?0:Math.sin(phase)*.025;

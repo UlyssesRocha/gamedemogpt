@@ -97,7 +97,7 @@ export class CombatHud{
   updateDetail(mob,game){
     if(this.detailId!==mob.id)this.buildDetail(mob);
     const s=inspectionStats(mob,game.route);
-    this.hp.control.update(mob.preview?s.maxHp.toLocaleString():s.hp.toLocaleString()+"/"+s.maxHp.toLocaleString(),mob.preview?"Health per creature in chapter "+mob.wave+".":"");
+    this.hp.control.update(mob.preview?s.maxHp.toLocaleString():s.hp.toLocaleString()+"/"+s.maxHp.toLocaleString(),mob.preview?"Health per creature in this wave.":"");
     this.speed.control.update(s.speed.toFixed(2),mob.preview?"Full speed after emergence.":"Base speed: "+s.baseSpeed.toFixed(2)+" tiles/s.");
     this.route.control.update(Math.floor(s.route*100)+"%");
     this.purity.control.update("−"+s.purityDamage+"",mob.preview?"Maximum Scroll Integrity damage at full health.":"Scroll Integrity lost if this creature escapes at its current health.");
@@ -132,7 +132,7 @@ export class CombatHud{
     const mobs=liveMobs(game),mob=selectedMob(game);
     if(!mob)game.inspectedMob=null;
     this.root.parentElement.dataset.combatView=mob?"detail":"roster";
-    this.title.textContent=mob?mob.name:"Wave "+String(game.wave).padStart(2,"0")+" · Live mobs";
+    this.title.textContent=mob?mob.name:"Wave "+(game.turbo?Math.ceil(game.wave/2):game.wave)+" · Live mobs";
     this.title.style.color=mob?colour(mob):"";
     this.summary.textContent=mob?mob.category+" · "+(FORM_LABELS[mob.tier??1]??"Base"):"";
     const remaining=waveRemaining(game);

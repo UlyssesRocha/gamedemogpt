@@ -380,3 +380,16 @@
  #scrollSelection .chainStep .planParts .tower-icon{width:19px;height:19px}
  .chainStep .branchNote{padding:.15em .35em;gap:.15em}
 }
+
+#orders>div:first-child{overflow-y:auto}
+#orders>div:first-child svg{width:1.5em;height:1.5em;fill:none;stroke:#ffd889;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#orders>div.skillChoices{width:min(510px,82vw);box-sizing:border-box;padding:8px 10px 10px}
+#orders .skillChoices .skillClose{position:absolute;right:4px;top:3px;min-height:34px;width:34px;border:0;background:none;box-shadow:none;font-size:20px}
+#orders>div.skillChoices .skillGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#orders .skillGrid button{display:grid;grid-template-columns:auto 1fr;justify-items:start;text-align:left;white-space:normal;align-content:start;padding:7px;gap:4px 6px;font-size:max(12px,1em)}
+#orders .skillGrid small{grid-column:1/-1;font:500 .97em/1.25 system-ui;color:#deebff;text-transform:none}
+#orders .skillGrid button:disabled{cursor:default;filter:none;opacity:1}
+#orders .skillGrid button[aria-pressed=true]{color:#9af5ff;border-color:#8aeafa;background:#20465e}
+#orders .skillGrid button[aria-pressed=true] svg{stroke:currentColor}
+#orders .skillGrid button[aria-pressed=false]:disabled{border-color:#536380;background:#172642}
+@media(max-height:420px){#orders .skillGrid button{padding:5px;gap:2px 4px}#orders>div.skillChoices .skillTimer{margin:2px 0 6px}}

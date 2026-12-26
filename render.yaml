@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mazequill-rush
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/race/status
+    numInstances: 1

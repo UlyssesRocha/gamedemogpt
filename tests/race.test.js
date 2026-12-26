@@ -25,19 +25,37 @@ test("draft rejects banned and duplicate roots, hides locked votes until reveal"
   assert.throws(()=>r.draft(0,["coal","paper","wax","water","sand"]));
   assert.throws(()=>r.draft(0,["paper","paper","wax","water","sand"]));
 });
-test("first eligible seal starts full waves on all boards and permits overlap",()=>{
-  const r=room();assert.equal(r.phase,"race");assert.throws(()=>r.seal(0));
-  r.players[0].game.phase="ready";r.seal(0);
+function finish(r,seat){
+  const g=r.players[seat].game;
+  assert.equal(g.hand.length,7);
+  for(let z=0;z<17&&g.phase==="place";z++)for(let x=0;x<17&&g.phase==="place";x++){
+    if(!g.walls.has(x+","+z))placeElement(g,x,z,g.selectedHand);
+  }
+  assert.equal(g.phase,"choose");
+  return {type:"select",chapter:g.wave,id:g.placements[0].id};
+}
+test("two global launches preserve partial hands and concurrent selections",()=>{
+  const r=room(),slow=r.players[2].game;
+  const first=finish(r,0),second=finish(r,1);
+  assert.equal(placeElement(slow,6,6,0),null);
+  r.command(0,first);
+  r.tick(.05);
+  assert.throws(()=>r.command(0,first));
+  r.command(1,second);
   assert.equal(r.chapter,1);
-  for(const p of r.players){assert.equal(p.game.activeWaves[0].plan.roster.length,8);assert.equal(p.game.wave,2);}
-  r.tick(.05);assert.ok(r.players.every(p=>p.game.enemies.length===1));
-  assert.throws(()=>r.seal(1));
-  // Emulate P1 clearing combat and finishing the next hand.
-  const g=r.players[0].game;g.enemies=[];g.activeWaves=[];g.phase="ready";r.seal(0);
+  r.command(0,finish(r,0));
+  r.tick(.05);
   assert.equal(r.chapter,2);
-  assert.deepEqual(r.players[1].game.activeWaves.map(w=>w.wave),[1,2]);
-  assert.equal(r.players[1].game.enemies[0].wave,1);
-  assert.throws(()=>r.command(1,{type:"place",chapter:2,x:3,z:3}));
+  assert.deepEqual(slow.enemies.map(e=>e.wave),[1,2]);
+  assert.equal(slow.used.length,1);
+  assert.equal(slow.towers.length,0);
+  assert.equal(r.snapshot(2).players[2].board.pending,2);
+  r.command(2,finish(r,2));
+  r.command(2,finish(r,2));
+  assert.equal(r.chapter,2);
+  assert.equal(slow.wave,3);
+  for(let i=0;i<400;i++)r.tick(.05);
+  assert.ok(slow.kills+slow.enemies.length>0);
 });
 test("active paths cannot be obstructed by building",()=>{
   const r=room();r.players[0].game.phase="ready";r.seal(0);

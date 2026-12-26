@@ -461,10 +461,10 @@ export function drawMaterial(wave,rng=Math.random,roots=SCROLL_ROOTS){
 function newHand(game, rng) {
   delete game.bindingHistory;
   game.waveFrontier=-1;
-  for(const t of game.towers){delete t.skillJobs;delete t.skillWait;delete t.bindingSites;delete t.bindingWave;}
+  for(const t of game.towers){if(!game.race){delete t.skillJobs;delete t.skillWait;}delete t.bindingSites;delete t.bindingWave;}
   // Only pre-existing tiles are removable this round, not the five new placements.
   game.olderTiles = new Set([...game.walls, ...game.towers.map(t=>keyOf(t.x,t.z))]);
-  game.hand = Array.from({length:game.turbo?7:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
+  game.hand = Array.from({length:game.turbo||game.race?7:5}, () => drawMaterial(game.wave,rng,game.scrollRoots));
   prepareWavePlans(game,rng);
   game.used = [];
   game.placements = [];
@@ -472,11 +472,11 @@ function newHand(game, rng) {
   game.selectedPlaced = null;
   game.selectedTowers = [];
   game.phase = "place";
-  game.message = game.turbo?"Place seven, keep one.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
+  game.message = game.turbo||game.race?"Place seven, keep one.":isBossWave(game.wave)?"Boss chapter! Place all five elements, then keep one.":"Place all five elements, then keep one.";
 }
 export function createGame(rng = Math.random, roots = SCROLL_ROOTS, mode = "classic") {
   if(roots!==null&&roots!==SCROLL_ROOTS&&!validScrolls(roots))throw Error("Choose exactly five distinct scrolls.");
-  const game = { turbo:mode==="turbo", nextId:0, scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
+  const game = { race:mode==="race", turbo:mode==="turbo", nextId:0, scrollRoots:Object.freeze(roots===null?[]:[...roots]), wave:1, lives:MAX_PURITY, kills:0, phase:roots===null?"select":"place", walls:new Set(), towers:[], placements:[],
     enemies:[], shots:[], mobDeaths:[], mobEscapes:[], hand:[], used:[], selectedHand:0, selectedPlaced:null, selectedTowers:[],
     spawnClock:0, spawned:0, spawnTotal:0, spawnSequence:0, route:[], message:"", time:0 };
   game.route = calculateRoute(game);
@@ -495,6 +495,7 @@ export function placeElement(game, x, z, handIndex) {
   if (game.used.includes(handIndex) || !game.hand[handIndex]) return "Select an unused Atlas element.";
   const replacingWall=canBuildOnWall(game,x,z);
   if (occupiedCells(game).has(keyOf(x,z))&&!replacingWall) return "This tile is occupied.";
+  if(game.race && game.enemies.some(e=>Math.round(e.x)===x&&Math.round(e.z)===z))return "Occupied by an enemy.";
   if(game.race && game.activeWaves.some(w=>w.route.some(p=>p.x===x&&p.z===z))) return "Active ink routes cannot be blocked until their waves clear.";
   const route=calculateRoute(game,keyOf(x,z));
   if (!route) return "That placement blocks a required checkpoint route.";
@@ -507,7 +508,7 @@ export function placeElement(game, x, z, handIndex) {
   game.selectedHand = game.hand.findIndex((_,i)=>!game.used.includes(i));
   if (game.used.length===game.hand.length) {
     game.phase="choose";
-    game.message=game.turbo?"Choose one defender or bind first.":"All five placed. Bind compatible pieces or choose one new defender to keep.";
+    game.message=game.turbo||game.race?"Choose one defender or bind first.":"All five placed. Bind compatible pieces or choose one new defender to keep.";
   } else {
     game.message=(game.hand.length-game.used.length)+" placements remaining.";
   }
@@ -1470,24 +1471,8 @@ export function enableRace(game){
 export function raceCleared(game){
   return !!game.race&&game.lives>0&&game.activeWaves.length===0&&game.enemies.length===0;
 }
-export function sealRaceBuild(game){
-  if(!game.race||game.lives<=0)throw Error("Atlas is not active.");
-  if(game.phase==="ready")return;
-  // A forced launch retains one candidate (prefer a mixed keeper, then damage).
-  // Unplaced draws are forfeited; the player can build the next hand immediately.
-  if(game.placements.length){
-    const candidate=[...game.placements].sort((a,b)=>Number(!!b.mixedKeeper)-Number(!!a.mixedKeeper)||b.damage-a.damage||a.id-b.id)[0];
-    game.phase="choose";
-    const error=keepElement(game,candidate.id);
-    if(error)throw Error(error);
-  }else game.phase="ready";
-}
-export function launchRaceWave(game,plan,rng=Math.random){
-  if(!game.race||game.lives<=0||plan.wave!==game.wave)throw Error("Unexpected race chapter.");
-  sealRaceBuild(game);
+// A global launch snapshots each board without consuming its current hand.
+export function launchRaceWave(game,plan){
   const interval=waveStats(plan.wave).spawnInterval;
   game.activeWaves.push({wave:plan.wave,plan,blocks:occupiedCells(game),route:game.route.map(p=>({...p})),spawned:0,clock:interval,interval});
-  // Build and combat are independent in Race. Existing groups retain their routes.
-  beginNextWave(game,rng);
 }
-

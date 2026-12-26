@@ -1,4 +1,4 @@
-import {SCROLL_ROOTS,validScrolls,createGame,enableRace,raceCleared,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combineAt,canUndoBinding,undoBinding,moveBindingResult,demolishTile,setTowerTarget} from "../src/logic.js";
+import {SCROLL_ROOTS,validScrolls,createGame,enableRace,beginNextWave,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combineAt,canUndoBinding,undoBinding,moveBindingResult,demolishTile,setTowerTarget} from "../src/logic.js";
 
 export function weightedBan(votes,rng=Math.random){
   if(votes.length!==4||votes.some(v=>!SCROLL_ROOTS.includes(v)))throw Error("Four valid ban votes required.");
@@ -31,7 +31,7 @@ export class RaceRoom{
     if(this.phase!=="draft"||!p||p.roots||!validScrolls(roots)||roots.includes(this.banned))throw Error("Choose five distinct permitted scrolls.");
     p.roots=[...roots];
     if(this.players.every(x=>x.roots)){
-      for(const player of this.players)player.game=enableRace(createGame(this.randomFor(1),player.roots));
+      for(const player of this.players)player.game=enableRace(createGame(this.randomFor(1),player.roots,"race"));
       this.phase="race";this.deadline=null;
     }
   }
@@ -47,7 +47,10 @@ export class RaceRoom{
     let error;
     switch(action.type){
       case "place":error=placeElement(g,action.x,action.z,g.selectedHand);break;
-      case "keep":error=keepElement(g,action.id);break;
+      case "select":
+        error=keepElement(g,action.id);
+        if(!error)return this.seal(seat);
+        break;
       case "bind":
         if(!Array.isArray(action.ids)||action.ids.length<2||action.ids.length>3||action.ids.some(id=>!Number.isSafeInteger(id)))throw Error("Select two or three ingredients.");
         error=combineAt(g,action.destinationId??action.ids[0],...action.ids);break;
@@ -55,19 +58,23 @@ export class RaceRoom{
       case "moveBinding":error=moveBindingResult(g,action.id,action.x,action.z);break;
       case "destroy":error=demolishTile(g,action.x,action.z);break;
       case "aim":if(!setTowerTarget(g,action.id,action.x,action.z))error="Target must be inside the selected tower range.";break;
-      case "seal":return this.seal(seat);
+      
       default:throw Error("Unknown action.");
     }
     if(error)throw Error(error);
   }
   seal(seat){
     const p=this.players[seat],g=p?.game;
-    if(this.phase!=="race"||!g||!raceCleared(g)||g.phase!=="ready"||g.wave!==this.chapter+1)throw Error("Clear your waves and keep a defender before sealing.");
-    const next=this.chapter+1;
-    const plan=planWave(next,this.randomFor(next+1000000));
-    // JS processes each command synchronously; only the first valid seal wins.
-    for(const player of this.players)if(player.game.lives>0)launchRaceWave(player.game,plan,this.randomFor(next+1));
-    this.chapter=next;this.lastSeal=seat;
+    if(this.phase!=="race"||!g||g.lives<=0||g.phase!=="ready"||g.wave>this.chapter+1)
+      throw Error("Finish your build first.");
+    // Only the first selection for this hand releases enemies. Others catch up.
+    if(g.wave===this.chapter+1){
+      const plan=planWave(g.wave,this.randomFor(g.wave+1000000));
+      for(const player of this.players)if(player.game.lives>0)launchRaceWave(player.game,plan);
+      this.chapter=g.wave;
+      this.lastSeal=seat;
+    }
+    beginNextWave(g,this.randomFor(g.wave+1));
   }
   tick(dt){
     if(this.phase==="ban"&&Date.now()>=this.deadline){for(const p of this.players)if(p.vote===null)this.vote(p.seat,SCROLL_ROOTS[Math.floor(this.rng()*SCROLL_ROOTS.length)]);}
@@ -83,18 +90,18 @@ export class RaceRoom{
     const alive=this.players.filter(p=>p.game.lives>0);
     if(alive.length<=1){this.phase="finished";this.winner=alive[0]?.seat??null;this.draw=alive.length===0;}
   }
-  snapshot(seat){
+  snapshot(seat,compact=false){
     return {phase:this.phase,seat,chapter:this.chapter,deadline:this.deadline,banned:this.banned,lastSeal:this.lastSeal,winner:this.winner,draw:this.draw,
       players:this.players.map(p=>{
         const g=p.game;
         return {seat:p.seat,name:p.name,voted:p.vote!==null,vote:this.phase==="ban"?null:p.vote,drafted:!!p.roots,
           roots:this.phase==="draft"&&p.seat!==seat?null:p.roots,eliminatedAt:p.eliminatedAt,
-          board:g?{wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:raceCleared(g)&&g.phase==="ready",
+          board:compact&&g&&p.seat!==seat?{wave:g.wave,lives:g.lives,used:g.used.length,count:g.enemies.length}:g?{count:g.enemies.length,wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:g.wave===this.chapter+1&&g.phase==="choose",next:g.hand[g.selectedHand],pending:this.chapter+1-g.wave,
             activeWaves:g.activeWaves.map(w=>({wave:w.wave,route:w.route,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
             undoable:p.seat===seat?[...g.towers,...g.placements].filter(t=>canUndoBinding(g,t.id)).map(t=>t.id):[],
             towers:g.towers,placements:g.placements,walls:[...g.walls],olderTiles:p.seat===seat?[...g.olderTiles]:[],route:g.route,
-            enemies:g.enemies,
-            shots:g.shots,events:p.events,eventSeq:p.eventSeq,message:g.message}:null};
+            enemies:compact?g.enemies.map(({x,z,hp,maxHp,flying,wave})=>({x,z,hp,maxHp,flying,wave})):g.enemies,
+            shots:g.shots,events:compact?[]:p.events,eventSeq:p.eventSeq,message:g.message}:null};
       })};
   }
 }

@@ -12,9 +12,10 @@ async function readJSON(req){
   return data;
 }
 const codeFor=()=>randomBytes(4).toString("hex").toUpperCase();
-function join(room,name){const seat=room.match.join(name),token=randomBytes(24).toString("hex");room.tokens.set(token,seat);room.touched=Date.now();return {seat,token,code:room.code,state:room.match.snapshot(seat)};}
+function join(room,name){const seat=room.match.join(name),token=randomBytes(24).toString("hex");room.tokens.set(token,seat);room.touched=Date.now();return {seat,token,code:room.code,state:room.match.snapshot(seat,true)};}
 export async function handleRace(req,res,url){
   if(!url.pathname.startsWith("/api/race/"))return false;
+  if(url.pathname==="/api/race/status"&&req.method==="GET"){reply(res,200,{race:true});return true;}
   if(req.method!=="POST"){reply(res,405,{error:"POST required."});return true;}
   try{
     const data=await readJSON(req);
@@ -31,7 +32,7 @@ export async function handleRace(req,res,url){
     const seat=room.tokens.get(data.token);room.touched=Date.now();
     if(url.pathname==="/api/race/action")room.match.command(seat,data.action);
     else if(url.pathname!=="/api/race/state"){reply(res,404,{error:"Unknown endpoint."});return true;}
-    reply(res,200,{state:room.match.snapshot(seat)});
+    reply(res,200,{state:room.match.snapshot(seat,true)});
   }catch(error){reply(res,400,{error:error.message||"Invalid request."});}
   return true;
 }

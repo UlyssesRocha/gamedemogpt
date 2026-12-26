@@ -181,9 +181,9 @@
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5V17L15 23L12 36H8V42H40V36H36L33 23L39 17V5H31V11H27V5H21V11H17V5Z M15 23H33 M12 36H36 M24 28V32"/></svg>
         <span>Single Player<small>Endless waves</small></span>
       </button>
-      <button class="mode-option race-locked" type="button" disabled>
+      <button id="raceMode" class="mode-option race-locked" type="button" disabled>
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 5L15 7L36 31L31 36L7 15Z M27 39L39 27 M34 34L42 42 M41 5L33 7L26 15L33 22L41 15Z M15 26L10 31L17 38L22 33 M9 27L21 39 M14 34L6 42"/></svg>
-        <span>Multiplayer<small>Unavailable for now</small></span>
+        <span>Multiplayer<small>Requires a game server</small></span>
       </button>
     </div>
   </section>
@@ -349,6 +349,7 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
+  <script>fetch("./api/race/status").then(async r=>{if(r.ok&&(await r.json()).race){const b=document.getElementById("raceMode");b.disabled=false;b.classList.remove("race-locked");b.querySelector("small").textContent="Wave Rush · 4 players";b.onclick=()=>location.href="./rush.html";}}).catch(()=>{});</script>
   <script type="module" src="./src/app.js?v=wax4"></script>
 </body>
 </html>

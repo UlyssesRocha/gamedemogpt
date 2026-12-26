@@ -1,4 +1,4 @@
-import {loadPeer,openPeer} from './rush-peer.js';
+import {loadPeer,openPeer,findLocalHost} from './rush-peer.js?v=peer2';
 import {SCROLL_ROOTS,STOPS,elementInfo,protectedTile} from './logic.js';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const room=new URLSearchParams(location.search).get('room')||'';
@@ -17,7 +17,8 @@ async function connect(hosting,resume=false){
   disconnected=false;
   notice(hosting?'Opening room…':'Connecting to host…');
   try{
-    transport=await openPeer(await loadPeer(),code,hosting,(message,ended)=>{
+    transport=hosting?null:await findLocalHost(code);
+    transport??=await openPeer(await loadPeer(),code,hosting,(message,ended)=>{
       notice(message);
       if(ended){
         disconnected=true;
@@ -107,7 +108,7 @@ function render(){
   b=me.board;
   $('entry').hidden=true;$('match').hidden=false;
   $('room').textContent='ROOM '+session.code;
-  $('hosting').textContent=transport?.hosting?'Hosting · Keep this tab open':transport?'Hosted by '+players[0].name:'';
+  $('hosting').textContent=transport?.hosting?'Hosting · Keep this tab open':transport?(transport.local?'Local tab · ':'WebRTC · ')+players[0].name:'';
   $('players').textContent=players.map(p=>{
     const g=p.board;
     return nameOf(p)+(g?' · '+(g.lives>0?g.lives+' ♥ · '+g.count+' mobs · '+g.used+'/7':'Out'):(phase==='ban'?p.voted:p.drafted)?' ✓':'');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {Worker} from 'node:worker_threads';
-import {openPeer} from '../src/rush-peer.js';
+import {openPeer,findLocalHost} from '../src/rush-peer.js';
 import {SCROLL_ROOTS} from '../src/logic.js';
 
 // Exercise the real worker, replacing only browser glue and the public network.
@@ -76,7 +76,9 @@ test('browser host owns four seats, handles concurrent selections and guest resu
   assert.deepEqual(waves.map(s=>s.chapter),[1,1]);
   await action(1,'select',await build(1,2,5));
   await new Promise(resolve=>setTimeout(resolve,180));
-  const resumed=await connect(false);
+  const resumed=await findLocalHost("P123456789ABC");
+  assert.ok(resumed?.local);
+  t.after(()=>resumed.close());
   const {state}=await resumed.call({endpoint:'state',token:tokens[3]});
   assert.equal(state.seat,3);
   assert.equal(state.chapter,2);

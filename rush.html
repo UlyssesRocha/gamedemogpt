@@ -22,13 +22,15 @@ button{cursor:pointer;text-transform:capitalize}button:hover{border-color:#ffc86
 <div id="entry">
 <p>Place seven towers and keep one. The first player to confirm each round sends a wave to everyone.</p>
 <input id="name" maxlength="24" placeholder="Nickname" aria-label="Nickname">
-<button class="gold" id="create">Create room</button>
-<input id="code" placeholder="Room code" aria-label="Room code" maxlength="8">
+<button class="gold" id="host">Host game</button>
+<small>Host on this device. Keep this tab open and the screen awake. Leaving ends the match.</small>
+<button id="create" hidden>Create server room</button>
+<input id="code" placeholder="Room code" aria-label="Room code" maxlength="13" autocapitalize="characters">
 <button id="join">Join room</button>
 </div>
 <div id="match" hidden>
 <small id="room"></small> <button id="copy">Copy invite</button>
-<div id="players"></div><h2 id="title"></h2>
+<small id="hosting"></small><div id="players"></div><h2 id="title"></h2>
 <div id="detail"></div><div id="options"></div>
 <button id="confirm" class="gold" hidden></button>
 </div>

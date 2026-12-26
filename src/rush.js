@@ -1,3 +1,4 @@
+import {loadPeer,openPeer} from './rush-peer.js';
 import {SCROLL_ROOTS,STOPS,elementInfo,protectedTile} from './logic.js';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const room=new URLSearchParams(location.search).get('room')||'';
@@ -5,6 +6,36 @@ $('code').value=room;
 let session=JSON.parse(sessionStorage.getItem('rush:'+room)||'null'),state,b,choice=[],busy=false,revision=0,timer;
 const notice=s=>$('notice').textContent=s;
 const nameOf=p=>p.name+(p.seat===state.seat?' (you)':'');
+let transport,connecting=false,disconnected=false;
+const isPeer=code=>/^P[A-F0-9]{12}$/.test(code);
+async function connect(hosting,resume=false){
+  if(connecting||busy)return;
+  const code=hosting?'P'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase():$('code').value.trim().toUpperCase();
+  if(!isPeer(code))return notice('Enter a valid player-hosted room code.');
+  if(!resume)session=null;
+  connecting=true;
+  disconnected=false;
+  notice(hosting?'Opening room…':'Connecting to host…');
+  try{
+    transport=await openPeer(await loadPeer(),code,hosting,(message,ended)=>{
+      notice(message);
+      if(ended){
+        disconnected=true;
+        clearTimeout(timer);
+      }
+    });
+    notice('');
+    await request(resume?'state':hosting?'create':'join');
+    if(!session||disconnected){const msg=$('notice').textContent;transport.close();transport=null;notice(msg);}
+  }catch(e){session=null;notice(e.message);}
+  finally{connecting=false;}
+}
+async function serverRequest(endpoint,body){
+  const res=await fetch('./api/race/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(6000)});
+  if(res.status===404)throw Error('Server rooms require the Node game server.');
+  return res.json();
+}
 async function request(endpoint,action){
   if(busy)return;
   const rev=++revision;
@@ -12,18 +43,18 @@ async function request(endpoint,action){
   clearTimeout(timer);
   if(busy)notice('');
   try{
-    const res=await fetch('./api/race/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...session,action,name:$('name').value,code:session?.code||$('code').value.trim()}),signal:AbortSignal.timeout(6000)});
-    if(res.status===404)throw Error('Open this page through the Node game server.');
-    const data=await res.json();
+    const body=endpoint==='join'||endpoint==='create'?{name:$('name').value,code:$('code').value.trim()}:{...session,action};
+    const data=transport?await transport.call({...body,endpoint}):await serverRequest(endpoint,body);
+    if(disconnected)return;
     if(rev!==revision)return;
     if(data.error){
+      if(endpoint==='state'&&transport&&data.error.startsWith('Host did'))return notice(data.error);
       if(endpoint==='state'){sessionStorage.removeItem('rush:'+session.code);session=null;$('entry').hidden=false;$('match').hidden=canvas.hidden=true;}
       return notice(data.error);
     }
     if(data.token){
       session={token:data.token,code:data.code};
-      sessionStorage.setItem('rush:'+data.code,JSON.stringify(session));
+      if(!transport?.hosting)sessionStorage.setItem('rush:'+data.code,JSON.stringify(session));
       history.replaceState(null,'','?room='+data.code);
     }
     if(state?.phase!==data.state.phase||b?.wave!==data.state.players[data.state.seat].board?.wave)choice=[];
@@ -34,12 +65,27 @@ async function request(endpoint,action){
   finally{
     if(rev===revision){
       busy=false;
-      if(session&&state?.phase!=='finished')timer=setTimeout(()=>request('state'),state?.phase==='race'?125:700);
+      if(!disconnected&&session&&state?.phase!=='finished')timer=setTimeout(()=>request('state'),state?.phase==='race'?125:700);
     }
   }
 }
-$('create').onclick=()=>request('create');
-$('join').onclick=()=>request('join');
+$('host').onclick=()=>connect(true);
+$('create').onclick=()=>{if(!connecting)return request('create');};
+$('join').onclick=()=>{
+  if(connecting)return;
+  const code=$('code').value.trim().toUpperCase();
+  if(isPeer(code))return connect(false);
+  if(!/^[A-F0-9]{8}$/.test(code))return notice('Check the invitation code.');
+  request('join');
+};
+if(!location.hostname?.endsWith('.github.io')){
+  fetch('./api/race/status').then(r=>r.json()).then(data=>{$('create').hidden=!data.race;}).catch(()=>{});
+}
+globalThis.addEventListener?.('beforeunload',e=>{
+  if(transport?.hosting&&session&&state?.phase!=='finished'){
+    e.preventDefault();e.returnValue=true;
+  }
+});
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notice('Invite copied.');}catch{notice(location.href);}};
 function send(type,fields={}){request('action',{type,chapter:b?.wave,...fields});}
 function toggle(id,max){
@@ -61,6 +107,7 @@ function render(){
   b=me.board;
   $('entry').hidden=true;$('match').hidden=false;
   $('room').textContent='ROOM '+session.code;
+  $('hosting').textContent=transport?.hosting?'Hosting · Keep this tab open':transport?'Hosted by '+players[0].name:'';
   $('players').textContent=players.map(p=>{
     const g=p.board;
     return nameOf(p)+(g?' · '+(g.lives>0?g.lives+' ♥ · '+g.count+' mobs · '+g.used+'/7':'Out'):(phase==='ban'?p.voted:p.drafted)?' ✓':'');
@@ -140,4 +187,4 @@ function draw(){
     c.fillStyle='#287651';c.fillRect(pos(e.x)-13,pos(e.z)-18,26*e.hp/e.maxHp,4);
   }
 }
-if(session)request('state');
+if(session){if(isPeer(room))connect(false,true);else request('state');}

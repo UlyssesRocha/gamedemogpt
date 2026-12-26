@@ -278,15 +278,20 @@ export class AtlasScene {
   }
   tintMaze(hex){
     const tint=new THREE.Color(hex);
-    // Cloned atlases share textures and materials. Isolate only the tile faces.
+    // Tint both the tile faces and their translucent cartography. Keep the
+    // same wash for every viewer, with a small correction for yellow paper.
+    const wash=new THREE.Color(0xffffff).lerp(tint,.30);
+    wash.b*=1+.18*tint.b;
+    const floor=this.atlas.root.children.find(child=>child.children.some(m=>m.isInstancedMesh));
+
     const tinted=new Map();
-    this.atlas.root.traverse(mesh=>{
-      if(!mesh.isInstancedMesh||!mesh.material.map)return;
+    floor?.traverse(mesh=>{
+      if(!mesh.isMesh||!mesh.material.map)return;
       const source=mesh.material;
       if(!tinted.has(source)){
         const face=source.clone();
-        face.color.lerp(tint,this.embedded ? .27 : .10);
-        face.emissive.copy(tint).multiplyScalar(this.embedded ? .055 : .02);
+        face.color.multiply(wash);
+        face.emissive.copy(tint).multiplyScalar(.045);
         tinted.set(source,face);
       }
       mesh.material=tinted.get(source);

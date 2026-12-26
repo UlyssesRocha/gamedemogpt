@@ -1,4 +1,5 @@
-import {loadPeer,openPeer,findLocalHost} from './rush-peer.js?v=peer3';
+import {seatColor} from "./seat-colors.js";
+import {loadPeer,openPeer,findLocalHost} from './rush-peer.js?v=route1';
 import {SCROLL_ROOTS} from './logic.js';
 export function startRush({play,planner,icon,toast}){
 const $=id=>document.getElementById(id);
@@ -117,10 +118,12 @@ function render(action){
   $('room').textContent='ROOM '+session.code;
   $('copy').disabled=!!transport?.hosting&&!reachable;
   $('hosting').textContent=transport?.hosting?(reachable?'Hosting online · Keep this tab open':'Reconnecting · New players cannot join yet'):transport?(transport.local?'Local tab · ':'WebRTC · ')+players[0].name:'';
-  $('players').textContent=players.map(p=>{
-    const g=p.board;
-    return nameOf(p)+(g?' · '+(g.lives>0?g.lives+' ♥ · '+g.count+' mobs · '+g.used+'/7':'Out'):(phase==='ban'?p.voted:p.drafted)?' ✓':'');
-  }).join('\n');
+  $('players').replaceChildren(...players.map(p=>{
+    const row=document.createElement('div');
+    row.style.color=seatColor(p.seat);
+    row.textContent='◆ '+nameOf(p)+((phase==='ban'?p.voted:p.drafted)?' ✓':'');
+    return row;
+  }));
   const title=$('title'),detail=$('detail');
   title.textContent='Waiting for players · '+players.length+'/4';
   detail.textContent='';$('confirm').hidden=true;

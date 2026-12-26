@@ -32,3 +32,14 @@ test('every seat sees its own foreground and three complete live neighbours',()=
    });
  }
 });
+
+import {seatColor} from '../src/seat-colors.js';
+test('seat colors follow the player on every rotated table',()=>{
+  const players=[0,1,2,3].map(seat=>({seat,name:'Guest'}));
+  const colors=players.map(p=>seatColor(p.seat));
+  assert.equal(new Set(colors).size,4);
+  for(const viewer of players){
+    const table=seatsFrom(players,viewer.seat);
+    table.forEach((p,i)=>assert.equal(seatColor(p.seat),colors[(viewer.seat+i)%4]));
+  }
+});

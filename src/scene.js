@@ -253,7 +253,7 @@ export class AtlasScene {
   }
   // Rotate each neighbour around the shared entrance. The local origin and
   // raycaster stay unchanged so only the foreground maze accepts input.
-  shareTable(){
+  shareTable(colors){
     if(this.neighbours)return;
     const corner=8.92;
     this.desk.root.position.set(-corner,0,-corner);
@@ -273,7 +273,36 @@ export class AtlasScene {
       view.sharedPool=pool;
       return view;
     });
+    [this,...this.neighbours].forEach((view,index)=>view.tintMaze(colors[index]));
     this.overview();
+  }
+  tintMaze(hex){
+    const tint=new THREE.Color(hex);
+    // Cloned atlases share textures and materials. Isolate only the tile faces.
+    const tinted=new Map();
+    this.atlas.root.traverse(mesh=>{
+      if(!mesh.isInstancedMesh||!mesh.material.map)return;
+      const source=mesh.material;
+      if(!tinted.has(source)){
+        const face=source.clone();
+        face.color.lerp(tint,this.embedded ? .27 : .10);
+        face.emissive.copy(tint).multiplyScalar(this.embedded ? .055 : .02);
+        tinted.set(source,face);
+      }
+      mesh.material=tinted.get(source);
+    });
+    // A narrow enamel inlay on the gilded margin stays clear of playable tiles.
+    const edge=SIZE/2+.18;
+    const frame=new THREE.Shape();
+    frame.moveTo(-edge,-edge);frame.lineTo(-edge,edge);frame.lineTo(edge,edge);
+    frame.lineTo(edge,-edge);frame.closePath();
+    const hole=new THREE.Path(),r=edge-.105;
+    hole.moveTo(-r,-r);hole.lineTo(r,-r);hole.lineTo(r,r);hole.lineTo(-r,r);hole.closePath();
+    frame.holes.push(hole);
+    const inlay=new THREE.Mesh(new THREE.ShapeGeometry(frame),new THREE.MeshBasicMaterial({color:tint,toneMapped:false}));
+    inlay.rotation.x=-Math.PI/2;
+    inlay.position.y=.045;
+    this.atlas.root.add(inlay);
   }
   overview(){
     this.resetCamera();
@@ -809,7 +838,7 @@ export class AtlasScene {
     for(const e of this.game?.enemies??[]){
       const visual=this.enemyMap.get(e.id);if(visual){
         if((this.embedded||this.game.race)&&visual.userData.networkTarget)visual.position.lerp(visual.userData.networkTarget,reduced?1:1-Math.exp(-dt*15));
-        const route=this.game.activeRoutes?.get(e.wave)??this.game.route;
+        const route=e.segment?.length===2?e.segment:this.game.activeRoutes?.get(e.wave)??this.game.route;
         // Integrate pose time and stride separately so changes never snap the feet.
         const rate=this.game.turbo?(this.game.rushSpeed===1.5?1.25:.7):1;
         const motion=visual.userData.motionClock??={time:t,last:e.progress,stride:e.progress};

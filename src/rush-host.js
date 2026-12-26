@@ -1,4 +1,4 @@
-import {RaceRoom} from '../server/race-room.js';
+import {RaceRoom} from '../server/race-room.js?v=route1';
 
 // Only the host transport can mark a request local. Clients never supply seats.
 export function createHost(){

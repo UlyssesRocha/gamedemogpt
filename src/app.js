@@ -1,3 +1,4 @@
+import {seatColor} from "./seat-colors.js";
 import {commandHud} from "./command-hud.js?v=illumination1";
 import {evolutionPortrait} from "./evolution-art.js?v=painted2";
 import {portraitTile} from "./tower-atlas.js?v=painted2";
@@ -10,7 +11,7 @@ import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-insp
 import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=shared1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=illumination1";
 import { towerIdentity } from "./tower-identity.js?v=illumination1";
-import { AtlasScene } from "./scene.js?v=shared1";
+import { AtlasScene } from "./scene.js?v=seat1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -40,7 +41,7 @@ const waveNumber=n=>game.race?n:Math.ceil(n/2);
 let raceSend=null;
 function chosenTowers(){return game.selectedTowers.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean);}
 function placementError(x,z){
-  if(game.race&&game.activeWaves.some(w=>w.route.some(p=>at(p,x,z))))return "Wait for the active wave to clear this path.";
+  if(game.race&&game.enemies.some(e=>Math.round(e.x)===x&&Math.round(e.z)===z))return "Occupied by an enemy.";
   if(protectedTile(x,z))return portalArea(x,z)?"That tile is a protected ink pool or parchment area.":"That tile is a protected seal.";
   if(occupiedCells(game).has(keyOf(x,z))&&!canBuildOnWall(game,x,z))return "That tile is occupied.";
   if(!calculateRoute(game,keyOf(x,z)))return "That placement blocks a required route.";
@@ -1433,7 +1434,7 @@ $("beginFight").onclick=beginMatch;
 renderUI();
 if(new URLSearchParams(location.search).has("rush")){
   $("scrollSelection").hidden=true;
-  Promise.all([import("./rush.js?v=shared1"),import("./rush-board.js?v=shared1")])
+  Promise.all([import("./rush.js?v=seat1"),import("./rush-board.js?v=shared1")])
     .then(([network,boards])=>mountRace(network,boards)).catch(e=>{console.error(e);alert("Could not load multiplayer. Refresh to retry.");});
 }else openScrollSelection();
 
@@ -1467,6 +1468,7 @@ function mountRace({startRush},{syncBoard,seatsFrom}){
     return p=>{
       name.textContent=arrow+" "+(i?p.name:"You");
       name.title=p.name;
+      name.style.color=seatColor(p.seat);
       hp.textContent=p.board.lives+" ♥";
       count.textContent=p.board.lives>0?p.board.used+"/7":"Out";
       row.style.opacity=p.board.lives>0?"1":".55";
@@ -1487,7 +1489,7 @@ function mountRace({startRush},{syncBoard,seatsFrom}){
       disposePlanner?.();disposePlanner=null;
       $("scrollSelection").hidden=$("modeStart").hidden=true;
       $("raceHud").hidden=false;
-      scene.shareTable();
+      scene.shareTable(players.map(p=>seatColor(p.seat)));
     }
     game=syncBoard(initial?null:game,me,false);
     game.chapter=state.chapter;

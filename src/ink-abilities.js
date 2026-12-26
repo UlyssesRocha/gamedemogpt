@@ -48,7 +48,7 @@ function callInk(g,e,kind){
  g.extraSpawned=(g.extraSpawned??0)+1;
  g.enemies.push({id:++g.nextId,variant:kind,name:kind==='blot'?'Ink Blot':'Blot Crawler',
    category:'Easy',categoryColor:0x80cba2,tier:e.tier,boss:false,summoned:true,
-   age:0,progress:e.progress,x:e.x,z:e.z,hp,maxHp:hp,speed:e.speed*1.12,statuses:{},controlLock:0,wave:e.wave});
+   age:0,progress:e.progress,x:e.x,z:e.z,hp,maxHp:hp,speed:e.speed*1.12,statuses:{},controlLock:0,liveRoute:e.liveRoute,rewindFloor:e.rewindFloor,wave:e.wave});
 }
 function transition(g,e){
  while(e.stage<3&&e.hp<=e.maxHp*(.75-.25*e.stage)){

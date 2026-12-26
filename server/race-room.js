@@ -1,4 +1,4 @@
-import {SCROLL_ROOTS,validScrolls,createGame,enableRace,beginNextWave,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combineAt,canUndoBinding,undoBinding,moveBindingResult,demolishTile,setTowerTarget} from "../src/logic.js";
+import {SCROLL_ROOTS,validScrolls,createGame,enableRace,beginNextWave,launchRaceWave,planWave,stepCombat,placeElement,keepElement,combineAt,canUndoBinding,undoBinding,moveBindingResult,demolishTile,setTowerTarget} from "../src/logic.js?v=route1";
 
 export function weightedBan(votes,rng=Math.random){
   if(votes.length!==4||votes.some(v=>!SCROLL_ROOTS.includes(v)))throw Error("Four valid ban votes required.");
@@ -103,7 +103,13 @@ export class RaceRoom{
             activeWaves:g.activeWaves.map(w=>({wave:w.wave,route:w.route,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
             undoable:p.seat===seat?[...g.towers,...g.placements].filter(t=>canUndoBinding(g,t.id)).map(t=>t.id):[],
             towers:g.towers,placements:g.placements,walls:[...g.walls],olderTiles:p.seat===seat?[...g.olderTiles]:[],route:g.route,
-            enemies:g.enemies,
+            enemies:g.enemies.map(({liveRoute,...enemy})=>{
+              if(liveRoute){
+                const i=Math.floor(enemy.progress);
+                enemy.segment=liveRoute.slice(i,i+2);
+              }
+              return enemy;
+            }),
             shots:g.shots,events:compact?p.events.slice(-12):p.events,eventSeq:p.eventSeq,message:g.message}:null};
       })};
   }

@@ -3,9 +3,9 @@ import {metals,metalId,metalAtlases,appendMetalRecipes} from "./metals.js";
 import {MODE_COOLDOWN,commands,roster,priorities} from "./commands.js?v=skills2";
 import {atlasSkills,stepSignature} from "./atlas-skills.js?v=illumination1";
 import {compareBindingResults} from "./binding-selector.js?v=seal1";
-import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=inkskills1";
+import { tickAbilities, absorb, blockHit } from "./ink-abilities.js?v=route1";
 import { movement } from "./movement.js?v=inkskills1";
-import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=inkskills1";
+import { advanceCrossing, advanceFlight, splitRevenant } from "./ink-crossings.js?v=route1";
 import { MAX_PURITY, escapeDamage } from "./corruption-rules.js?v=inkskills1";
 import { advanceMobStatuses, applyTowerStatuses } from "./mob-status.js?v=round-damage1";
 // Mazequill prototype: deterministic rules and pathfinding (no renderer dependency).
@@ -489,6 +489,75 @@ export function canBuildOnWall(game,x,z) {
   return game.phase==="place" && game.walls.has(key) && game.olderTiles?.has(key)
     && !game.towers.some(t=>t.x===x&&t.z===z) && !game.placements.some(t=>t.x===x&&t.z===z);
 }
+// All waves share the current maze. A creature midway through a leg may need
+// its own approach to the next seal until it rejoins the common route.
+function liveRoutes(game,route,blocks){
+  if(!game.race||!game.activeWaves.length)return ()=>{};
+  const indices=checkpointIndices(route),changes=[],cache=new Map();
+  function leg(start,k){
+    const key=k+":"+keyOf(start.x,start.z);
+    if(cache.has(key))return cache.get(key);
+    const blocked=new Set(blocks);
+    if(k!==1)for(const p of portalCells("Start"))blocked.add(keyOf(p.x,p.z));
+    const exit=k===STOPS.length-1;
+    if(!exit)for(const p of portalCells("Exit"))blocked.add(keyOf(p.x,p.z));
+    const path=exit?shortestPortalLeg([start],portalCells("Exit"),blocked):shortestPath(start,STOPS[k],blocked);
+    const result=path&&!exit?path.concat(route.slice(indices[k]+1)):path;
+    cache.set(key,result);
+    return result;
+  }
+  for(const e of game.enemies){
+    const old=e.liveRoute??game.activeWaves.find(w=>w.wave===e.wave)?.route??game.route;
+    if(e.flying){changes.push(()=>{e.liveRoute=old;});continue;}
+    const stops=checkpointIndices(old);
+    const k=stops.findIndex((v,i)=>i>0&&v>e.progress);
+    if(k<0)continue;
+    const c=e.crossing;
+    let i=Math.floor(e.progress),fraction=e.progress-i;
+    let prefix=old.slice(0,i+1),a=old[i],b=old[i+1];
+    if(c){
+      // Finish an airborne jump at its real landing, including shortcuts.
+      const landing={x:old[c.i].x+c.dx,z:old[c.i].z+c.dz};
+      if(blocks.has(keyOf(landing.x,landing.z)))return null;
+      const tail=leg(landing,k);
+      if(!tail)return null;
+      const path=old.slice(0,c.j).concat(tail);
+      changes.push(()=>{e.liveRoute=path;delete c.walk;e.rewindFloor=c.j;});
+      continue;
+    }
+    if(e.walk){
+      const w=e.walk,n=Math.floor(w.done);
+      a={x:w.x+n*w.dx,z:w.z+n*w.dz};
+      b={x:a.x+w.dx,z:a.z+w.dz};
+      prefix=old.slice(0,w.start).concat(a);
+      fraction=w.done-n;
+    }
+    const free=p=>p&&!blocks.has(keyOf(p.x,p.z));
+    const ahead=fraction>0&&free(b)?leg(b,k):null;
+    const back=free(a)?leg(a,k):null;
+    if(!ahead&&!back)return null;
+    // Maintain the fractional world position even if the new wall forces a U-turn.
+    let path,progress=prefix.length-1+fraction;
+    if(!fraction)path=prefix.slice(0,-1).concat(back);
+    else if(ahead&&(!back||ahead.length+1-fraction<=back.length+fraction)){
+      path=prefix.concat(ahead);
+    }else{
+      path=prefix.concat(b,back);
+      progress=prefix.length+1-fraction;
+    }
+    let floor=0;
+    for(let j=0;j<=Math.ceil(progress);j++)if(!free(path[j]))floor=j+1;
+    changes.push(()=>{
+      e.liveRoute=path;e.progress=progress;e.rewindFloor=Math.min(floor,progress);
+      delete e.walk;
+    });
+  }
+  return ()=>{
+    for(const apply of changes)apply();
+    for(const wave of game.activeWaves){wave.route=route;wave.blocks=blocks;}
+  };
+}
+
 export function placeElement(game, x, z, handIndex) {
   if (game.phase !== "place") return "Finish the current phase first.";
   if (!inside(x,z) || protectedTile(x,z)) return "That tile is a protected seal, ink pool or parchment.";
@@ -496,9 +565,12 @@ export function placeElement(game, x, z, handIndex) {
   const replacingWall=canBuildOnWall(game,x,z);
   if (occupiedCells(game).has(keyOf(x,z))&&!replacingWall) return "This tile is occupied.";
   if(game.race && game.enemies.some(e=>Math.round(e.x)===x&&Math.round(e.z)===z))return "Occupied by an enemy.";
-  if(game.race && game.activeWaves.some(w=>w.route.some(p=>p.x===x&&p.z===z))) return "Active ink routes cannot be blocked until their waves clear.";
+
   const route=calculateRoute(game,keyOf(x,z));
   if (!route) return "That placement blocks a required checkpoint route.";
+  const applyRoutes=liveRoutes(game,route,occupiedCells(game,keyOf(x,z)));
+  if(!applyRoutes)return "This would trap a creature before its next seal.";
+  applyRoutes();
   const type=game.hand[handIndex],info=elementInfo(type);
   const piece={...info,id:++game.nextId,x,z,type,cooldown:0};
   if(replacingWall){game.walls.delete(keyOf(x,z));game.olderTiles.delete(keyOf(x,z));}
@@ -553,6 +625,7 @@ export function demolishTile(game,x,z) {
   }
   game.olderTiles.delete(key);
   game.route=calculateRoute(game);
+  liveRoutes(game,game.route,occupiedCells(game))?.();
   game.message=(oldTower?oldTower.name:"Paper barrier")+" removed.";
   return null;
 }
@@ -1412,7 +1485,7 @@ export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
   tickAbilities(game,dt);
   const routes=game.race?new Map(game.activeWaves.map(w=>[w.wave,w.route])):null;
   for(const enemy of game.enemies) {
-    const route=routes?.get(enemy.wave)??game.route;
+    const route=enemy.liveRoute??routes?.get(enemy.wave)??game.route;
     enemy.erosionTime=Math.max(0,(enemy.erosionTime??0)-dt);if(!enemy.erosionTime)enemy.erosion=0;enemy.linkTime=Math.max(0,(enemy.linkTime??0)-dt);const distance=advanceMobStatuses(enemy,dt,(source,hpBefore,amount)=>{enemy.quiet=0;recordRoundDamage(game,source,hpBefore,amount)});
     if(enemy.hp<=0)continue;
     if(enemy.summoned||enemy.variant==="shard"){
@@ -1421,6 +1494,8 @@ export function stepCombat(game,dt,rng=Math.random,elapsed=dt) {
     }
     const step=(enemy.possessed??0)>0||enemy.stopUntil>game.time?0:distance*(game.rushSpeed??1)*(enemy.speedScale??1)*(game.modes.clock==="Delay"&&!enemy.controlImmune?.94:1);
     if(enemy.reverseUntil>game.time&&step>0){shiftEnemy(enemy,-step);enemy.progress=Math.max(0,enemy.progress); }
+    // Rewind effects must not walk back through a newly built wall.
+    if(enemy.rewindFloor&&!enemy.crossing)enemy.progress=Math.max(enemy.progress,enemy.rewindFloor);
     const travel=enemy.reverseUntil>game.time?0:step;
     if(enemy.flying){
       advanceFlight(enemy,route,travel,checkpointIndices);

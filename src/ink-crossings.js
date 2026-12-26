@@ -114,6 +114,6 @@ export function splitRevenant(game,e,out){
     out.push({id:++game.nextId,variant:'shard',name:'Obsidian Shard',
       category:'Easy',categoryColor:0xca86ff,tier:e.tier,boss:false,
       age:3,progress:e.progress,x:e.x,z:e.z,hp,maxHp:hp,
-      speed:e.speed*(1.24+side*.09),statuses:{},controlLock:0,wave:e.wave});
+      speed:e.speed*(1.24+side*.09),statuses:{},controlLock:0,liveRoute:e.liveRoute,rewindFloor:e.rewindFloor,wave:e.wave});
   }
 }

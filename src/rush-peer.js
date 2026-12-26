@@ -131,7 +131,7 @@ function handshake(Peer,code,hosting,notify,onAvailability){
       if(hosting){
         globalThis.addEventListener?.('online',resume);
         globalThis.document?.addEventListener?.('visibilitychange',resume);
-        try{worker=new Worker(new URL('./rush-worker.js',import.meta.url),{type:'module'});}
+        try{worker=new Worker(new URL('./rush-worker.js?v=route1',import.meta.url),{type:'module'});}
         catch{return fail('Cannot start the host worker. Use an up-to-date browser.');}
         worker.onmessage=({data})=>{
           if(data.channel===0)return receive(data);

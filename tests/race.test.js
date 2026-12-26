@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {RaceRoom,weightedBan} from "../server/race-room.js";
-import {SCROLL_ROOTS,normalWaveStats,planWave,placeElement,protectedTile} from "../src/logic.js";
+import {SCROLL_ROOTS,normalWaveStats,planWave,placeElement,protectedTile,demolishTile,checkpointIndices} from "../src/logic.js";
 const votes=["feather","coal","coal","coal"];
 function room(){
   const r=new RaceRoom({rng:()=>.9,seed:123});
@@ -57,10 +57,49 @@ test("two global launches preserve partial hands and concurrent selections",()=>
   for(let i=0;i<400;i++)r.tick(.05);
   assert.ok(slow.kills+slow.enemies.length>0);
 });
-test("active paths cannot be obstructed by building",()=>{
-  const r=room();r.players[0].game.phase="ready";r.seal(0);
-  const g=r.players[1].game,candidate=g.activeWaves[0].route.find(p=>!protectedTile(p.x,p.z));
-  assert.ok(candidate);assert.match(placeElement(g,candidate.x,candidate.z,0),/Active ink routes/);
+test("placing a tower across two active waves detours mobs and later spawns immediately",()=>{
+  const r=room(),host=r.players[0].game,g=r.players[1].game;
+  host.phase="ready";r.seal(0);r.tick(.05);
+  host.phase="ready";r.seal(0);r.tick(.05);
+  const [first,second]=g.enemies;
+  const before=[first.x,first.z];
+  assert.equal(placeElement(g,2,1,0),null);
+  assert.deepEqual([first.x,first.z],before);
+  for(const w of g.activeWaves){
+    assert.ok(w.blocks.has("2,1"));
+    assert.ok(!w.route.some(p=>p.x===2&&p.z===1));
+  }
+  for(const e of [first,second]){
+    assert.ok(checkpointIndices(e.liveRoute).every(i=>i>=0));
+    assert.ok(!e.liveRoute.slice(Math.ceil(e.progress)).some(p=>p.x===2&&p.z===1));
+  }
+  r.tick(.05);
+  assert.ok(Math.hypot(first.x-before[0],first.z-before[1])<.3);
+  for(let i=0;i<90;i++){
+    r.tick(.05);
+    assert.ok(!g.enemies.some(e=>Math.round(e.x)===2&&Math.round(e.z)===1));
+  }
+});
+test("rerouting preserves the next seal and removal restores a shortcut",()=>{
+  const r=room(),g=r.players[1].game;
+  r.players[0].game.phase="ready";r.seal(0);r.tick(.05);
+  const e=g.enemies[0];e.progress=10.25;e.x=4.25;e.z=8;
+  assert.match(placeElement(g,4,8,0),/Occupied/);
+  assert.equal(placeElement(g,6,8,0),null);
+  assert.equal(checkpointIndices(e.liveRoute).findIndex(i=>i>e.progress),2);
+  const length=e.liveRoute.length;
+  g.placements=[];g.walls.add("6,8");g.olderTiles.add("6,8");
+  assert.equal(demolishTile(g,6,8),null);
+  assert.ok(e.liveRoute.length<length);
+  assert.deepEqual([e.x,e.z],[4.25,8]);
+});
+test("an isolated mob prevents placement even if the main maze remains open",()=>{
+  const r=room(),g=r.players[1].game;
+  r.players[0].game.phase="ready";r.seal(0);r.tick(.05);
+  const e=g.enemies[0];e.x=2;e.z=4;e.progress=4;
+  g.walls=new Set(["1,4","3,4","2,3"]);
+  assert.match(placeElement(g,2,5,0),/trap/);
+  assert.equal(g.used.length,0);
 });
 test("all remaining opponents eliminated ends match immediately",()=>{
   const r=room();for(const p of r.players.slice(1))p.game.lives=0;

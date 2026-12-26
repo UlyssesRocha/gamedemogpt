@@ -27,6 +27,7 @@ button{cursor:pointer;text-transform:capitalize}button:hover{border-color:#ffc86
 <button id="create" hidden>Create server room</button>
 <input id="code" placeholder="Room code" aria-label="Room code" maxlength="13" autocapitalize="characters">
 <button id="join">Join room</button>
+<label style="display:block;font-size:13px"><input type="checkbox" id="remote" style="width:auto"> Test WebRTC between tabs</label>
 </div>
 <div id="match" hidden>
 <small id="room"></small> <button id="copy">Copy invite</button>
@@ -37,5 +38,5 @@ button{cursor:pointer;text-transform:capitalize}button:hover{border-color:#ffc86
 <div role="status" id="notice"></div>
 <a href="./">Home</a> · <a href="./rush.html">New session</a>
 </section></main>
-<script type="module" src="./src/rush.js?v=peer2"></script>
+<script type="module" src="./src/rush.js?v=peer3"></script>
 </html>

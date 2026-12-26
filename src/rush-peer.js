@@ -10,9 +10,34 @@ export function loadPeer(){
   });
 }
 
-export function openPeer(Peer,code,hosting,notify){
+// Retry only the handshake. A join or a game command must never be replayed.
+export async function openPeer(Peer,code,hosting,notify,onAvailability=()=>{}){
+  for(let attempt=1;attempt<=3;attempt++){
+    try{return await handshake(Peer,code,hosting,notify,onAvailability);}
+    catch(e){
+      if(hosting||!e.retry||attempt===3)throw e;
+      notify('Looking for the host again · '+(attempt+1)+'/3');
+      await new Promise(resolve=>setTimeout(resolve,attempt*1200));
+    }
+  }
+}
+
+function handshake(Peer,code,hosting,notify,onAvailability){
   const peer=new Peer(hosting?'mazequill-'+code:'guest-'+crypto.randomUUID(),{secure:true});
-  let discovery;
+  let discovery,retryTimer,retries=0;
+  function reconnect(){
+    if(!hosting||closed||!peer.disconnected||peer.destroyed)return;
+    try{peer.reconnect();}catch{schedule();}
+  }
+  function schedule(){
+    if(closed||!hosting)return;
+    onAvailability(false);
+    clearTimeout(retryTimer);
+    if(peer.destroyed)return;
+    retryTimer=setTimeout(reconnect,Math.min(10000,500*2**Math.min(retries++,5)));
+  }
+  const resume=()=>{if(peer.disconnected&&!closed){clearTimeout(retryTimer);reconnect();}};
+  let established=false;
   let worker,link,serial=0,channelId=0,closed=false;
   const channels=new Map(),pending=new Map();
   function receive({id,result}){
@@ -21,12 +46,15 @@ export function openPeer(Peer,code,hosting,notify){
   function stop(message){
     if(closed)return;
     closed=true;
+    clearTimeout(retryTimer);
+    globalThis.removeEventListener?.('online',resume);
+    globalThis.document?.removeEventListener?.('visibilitychange',resume);
     discovery?.close();
     for(const conn of channels.values())conn.close?.();
     worker?.terminate();
     peer.destroy();
     for(const done of pending.values())done({error:message});
-    notify(message,true);
+    if(established)notify(message,true);
   }
   function call(body){
     if(closed)return Promise.resolve({error:'Disconnected. Open the invite again.'});
@@ -47,25 +75,32 @@ export function openPeer(Peer,code,hosting,notify){
   }
   return new Promise((resolve,reject)=>{
     let ready=false;
-    const timer=setTimeout(()=>fail('Connection timed out. Check the code or try a different network.'),20000);
-    function fail(message){
+    let signaling=false;
+    const timer=setTimeout(()=>fail(signaling?'Host connection timed out. Try another network or switch hosts.':'Could not reach the room directory. Check your connection.',!signaling),15000);
+    function fail(message,retry=false){
+      if(closed)return;
       clearTimeout(timer);
       stop(message);
-      reject(Error(message));
+      reject(Object.assign(Error(message),{retry}));
     }
     function connected(){
       clearTimeout(timer);
-      ready=true;
+      ready=established=true;
       resolve({call,hosting,close:()=>stop('Room closed.')});
     }
     peer.on('error',err=>{
       if(closed)return;
-      if(!ready)fail(err.type==='peer-unavailable'?'Room unavailable. Check the code and host.':'Could not connect · '+err.type);
-      else if(hosting)notify('Connection issue · '+err.type);
-      else stop('Connection lost. Refresh to reconnect.');
+      if(!ready){
+        if(err.type==='peer-unavailable')return fail('Host offline. Have the host reopen the game tab and check the current invite.',true);
+        return fail('Could not connect · '+err.type,['network','socket-error','socket-closed'].includes(err.type));
+      }
+      if(hosting){
+        if(peer.disconnected||peer.destroyed)schedule();
+        else notify('Connection issue · '+err.type);
+      }else if(!link?.open)stop('Connection lost. Refresh to reconnect.');
     });
     peer.on('disconnected',()=>{
-      if(!closed&&ready&&hosting)notify('Signaling interrupted. Existing players can keep playing.');
+      if(ready&&hosting)schedule();
     });
     peer.on('connection',conn=>{
       if(!hosting||!ready||channels.size>=10){conn.close();return;}
@@ -85,8 +120,17 @@ export function openPeer(Peer,code,hosting,notify){
       conn.on('error',remove);
     });
     peer.on('open',()=>{
-      if(ready||closed)return;
+      if(closed)return;
+      signaling=true;
       if(hosting){
+        clearTimeout(retryTimer);
+        retries=0;
+        onAvailability(true);
+      }
+      if(ready)return;
+      if(hosting){
+        globalThis.addEventListener?.('online',resume);
+        globalThis.document?.addEventListener?.('visibilitychange',resume);
         try{worker=new Worker(new URL('./rush-worker.js',import.meta.url),{type:'module'});}
         catch{return fail('Cannot start the host worker. Use an up-to-date browser.');}
         worker.onmessage=({data})=>{
@@ -121,7 +165,7 @@ export function openPeer(Peer,code,hosting,notify){
         link=peer.connect('mazequill-'+code,{reliable:true,serialization:'binary'});
         link.on('data',receive);
         link.on('open',connected);
-        const lost=()=>fail('Host disconnected. Refresh to reconnect if the room is still open.');
+        const lost=()=>fail(ready?'Host disconnected. Refresh to reconnect if the room is still open.':'Connection to the host closed during setup.',!ready);
         link.on('close',lost);
         link.on('error',lost);
       }

@@ -1,4 +1,4 @@
-import {loadPeer,openPeer,findLocalHost} from './rush-peer.js?v=peer2';
+import {loadPeer,openPeer,findLocalHost} from './rush-peer.js?v=peer3';
 import {SCROLL_ROOTS,STOPS,elementInfo,protectedTile} from './logic.js';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const room=new URLSearchParams(location.search).get('room')||'';
@@ -6,25 +6,26 @@ $('code').value=room;
 let session=JSON.parse(sessionStorage.getItem('rush:'+room)||'null'),state,b,choice=[],busy=false,revision=0,timer;
 const notice=s=>$('notice').textContent=s;
 const nameOf=p=>p.name+(p.seat===state.seat?' (you)':'');
-let transport,connecting=false,disconnected=false;
+let reachable=false,transport,connecting=false,disconnected=false;
 const isPeer=code=>/^P[A-F0-9]{12}$/.test(code);
 async function connect(hosting,resume=false){
   if(connecting||busy)return;
   const code=hosting?'P'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase():$('code').value.trim().toUpperCase();
   if(!isPeer(code))return notice('Enter a valid player-hosted room code.');
   if(!resume)session=null;
+  transport=null;
   connecting=true;
   disconnected=false;
   notice(hosting?'Opening room…':'Connecting to host…');
   try{
-    transport=hosting?null:await findLocalHost(code);
+    transport=hosting||$('remote').checked?null:await findLocalHost(code);
     transport??=await openPeer(await loadPeer(),code,hosting,(message,ended)=>{
       notice(message);
       if(ended){
         disconnected=true;
         clearTimeout(timer);
       }
-    });
+    },online=>{reachable=online;});
     notice('');
     await request(resume?'state':hosting?'create':'join');
     if(!session||disconnected){const msg=$('notice').textContent;transport.close();transport=null;notice(msg);}
@@ -60,7 +61,7 @@ async function request(endpoint,action){
     }
     if(state?.phase!==data.state.phase||b?.wave!==data.state.players[data.state.seat].board?.wave)choice=[];
     state=data.state;
-    if($('notice').textContent.startsWith('Connection'))notice('');
+    if($('notice').textContent.startsWith('Connection interrupted.'))notice('');
     render();
   }catch(e){if(rev===revision)notice(session?'Connection interrupted. Refreshing room…':e.message);}
   finally{
@@ -108,7 +109,8 @@ function render(){
   b=me.board;
   $('entry').hidden=true;$('match').hidden=false;
   $('room').textContent='ROOM '+session.code;
-  $('hosting').textContent=transport?.hosting?'Hosting · Keep this tab open':transport?(transport.local?'Local tab · ':'WebRTC · ')+players[0].name:'';
+  $('copy').disabled=!!transport?.hosting&&!reachable;
+  $('hosting').textContent=transport?.hosting?(reachable?'Hosting online · Keep this tab open':'Reconnecting · New players cannot join yet'):transport?(transport.local?'Local tab · ':'WebRTC · ')+players[0].name:'';
   $('players').textContent=players.map(p=>{
     const g=p.board;
     return nameOf(p)+(g?' · '+(g.lives>0?g.lives+' ♥ · '+g.count+' mobs · '+g.used+'/7':'Out'):(phase==='ban'?p.voted:p.drafted)?' ✓':'');

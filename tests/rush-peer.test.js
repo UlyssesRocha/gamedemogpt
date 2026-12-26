@@ -88,3 +88,38 @@ test('browser host owns four seats, handles concurrent selections and guest resu
   assert.ok(b.enemies.length>=2);
   assert.equal(state.players[1].board.placements,undefined);
 });
+
+test('host recovers its directory listing without replacing the running room',async t=>{
+  const previous=globalThis.Worker;
+  globalThis.Worker=ModuleWorker;
+  t.after(()=>{globalThis.Worker=previous;});
+  class Reconnecting extends Peer{
+    reconnect(){this.disconnected=false;this.emit('open');}
+  }
+  const status=[];
+  const host=await openPeer(Reconnecting,'P000000000001',true,()=>{},v=>status.push(v));
+  t.after(()=>host.close());
+  const {token}=await host.call({endpoint:'create',name:'Original'});
+  const peer=Peer.hosts.get('mazequill-P000000000001');
+  peer.disconnected=true;
+  peer.emit('disconnected');
+  await new Promise(resolve=>setTimeout(resolve,650));
+  assert.deepEqual(status,[true,false,true]);
+  const {state}=await host.call({endpoint:'state',token});
+  assert.equal(state.players[0].name,'Original');
+  let attempts=0;
+  class RetryGuest extends Peer{
+    connect(id){
+      if(++attempts===1){
+        queueMicrotask(()=>this.emit('error',{type:'peer-unavailable'}));
+        return new EventEmitter();
+      }
+      return super.connect(id);
+    }
+  }
+  const guest=await openPeer(RetryGuest,'P000000000001',false,()=>{});
+  t.after(()=>guest.close());
+  const joined=await guest.call({endpoint:'join',name:'Guest'});
+  assert.equal(attempts,2);
+  assert.equal(joined.state.players.length,2);
+});

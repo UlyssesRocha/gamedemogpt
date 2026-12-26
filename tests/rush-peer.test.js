@@ -86,7 +86,8 @@ test('browser host owns four seats, handles concurrent selections and guest resu
   assert.equal(b.used,1);
   assert.equal(b.pending,2);
   assert.ok(b.enemies.length>=2);
-  assert.equal(state.players[1].board.placements,undefined);
+  assert.ok(Array.isArray(state.players[1].board.placements));
+  assert.equal(state.players[1].board.next,undefined);
 });
 
 test('host recovers its directory listing without replacing the running room',async t=>{

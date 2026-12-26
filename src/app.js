@@ -7,10 +7,10 @@ import {mountPlanner,showPlanDetail,plans} from "./planner.js?v=illumination1";
 import { groupBindingOptions } from "./binding-selector.js?v=seal1";
 import { towerProfile, inspectorRecipeState, towerBoostView } from "./tower-inspector.js?v=illumination1";
 
-import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=illumination1";
+import { issueCommand, atlasCurve, towerForScrolls, MATERIALS, RECIPES, ALL_BINDINGS, REFINEMENTS, SCROLL_ROOTS, SCROLL_COUNT, validScrolls, availableBindings, starterBindings, recipeRoots, createGame, placeElement, keepElement, combineAt, canUndoBinding, undoBinding, bindingDestinations, moveBindingResult, findRecipe, startCombat, stepCombat, keyOf, protectedTile, canBuildOnWall, occupiedCells, calculateRoute, canDemolish, demolishTile, waveStats, isBossWave, recipeGuide, bindableTowerIds, bindingPool, bindingOptions, canSelectBinding, elementInfo, confirmKeeper, STOPS, portalArea, materialTier, materialOdds, mobOdds, mobStats, upcomingWave, summarizeWave, setTowerTarget, recipeAccepts, bindingResultPreview, rankedRoundDamage, boostsFor, boostedCombatStats } from "./logic.js?v=shared1";
 import { recipeEntries, rankRecipes, craftingSuggestions, craftingLesson, upgradePath, nextUpgrades, selectedRecipeContext, recipesUsingTower } from "./recipe-tracker.js?v=illumination1";
 import { towerIdentity } from "./tower-identity.js?v=illumination1";
-import { AtlasScene } from "./scene.js?v=wax4";
+import { AtlasScene } from "./scene.js?v=shared1";
 import { mobIconSvg } from "./mob-icons.js?v=33";
 import { enhanceMobPortrait } from "./mob-portrait-pack.js?v=opening1";
 import { AtlasMinimap } from "./minimap.js?v=atlas-trio";
@@ -36,9 +36,11 @@ function toast(message,type=null){
   $("toast").replaceChildren(...(type?[towerLabel(type),makeNode("span",""," · "+message)]:[makeNode("span","",message)]));$("toast").hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3300);
 }
-const waveNumber=n=>Math.ceil(n/2);
+const waveNumber=n=>game.race?n:Math.ceil(n/2);
+let raceSend=null;
 function chosenTowers(){return game.selectedTowers.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean);}
 function placementError(x,z){
+  if(game.race&&game.activeWaves.some(w=>w.route.some(p=>at(p,x,z))))return "Wait for the active wave to clear this path.";
   if(protectedTile(x,z))return portalArea(x,z)?"That tile is a protected ink pool or parchment area.":"That tile is a protected seal.";
   if(occupiedCells(game).has(keyOf(x,z))&&!canBuildOnWall(game,x,z))return "That tile is occupied.";
   if(!calculateRoute(game,keyOf(x,z)))return "That placement blocks a required route.";
@@ -69,6 +71,7 @@ function preview(x,z){
 function confirmPlacement(){
   if(game.phase!=="place"||!pending||pending.error||pending.handIndex!==game.selectedHand)return;
   const {x,z}=pending;
+  if(game.race)return raceSend("place",{x,z});
   const error=placeElement(game,x,z,pending.handIndex);
   if(error){toast(error);return;}
   clearSelection();shownPhase=game.phase;game.inspectedTile={x,z};
@@ -478,11 +481,11 @@ function renderInspector(){
   if(pending&&game.phase==="place"){
     inspect("Unknown element",pending.error?"Invalid tile":canBuildOnWall(game,pending.x,pending.z)?"Replace wall":"Placement preview",pending.error||"Tile "+(pending.x+1)+", "+(pending.z+1)+" · Tap again or press Place","The element is revealed only after placement.","?");return;
   }
-  if(game.phase==="place"&&isBossWave(game.wave)){
+  if(game.phase==="place"&&isBossWave(game.wave)&&!game.pending){
     const boss=waveStats(game.wave);
     inspect("Boss chapter "+game.wave,game.used.length+"/"+game.hand.length+" placed",boss.count+" × "+(upcomingWave(game)?.roster[0]?.name??"Boss")+" · "+boss.hp.toLocaleString()+" HP each","Build a maze for sustained damage. Tap an empty tile or older wall to place.","♛");
   }else if(game.phase==="place")inspect("Place a piece",game.used.length+"/"+game.hand.length+" placed","Tap an empty tile or older wall to preview, then place.",game.wave<=3?"Its random element is revealed on placement.":"");
-  else if(game.phase==="choose")inspect("Choose your defender","Keep 1","Bind matching pieces or select one defender to keep.","Keep and Start begins the wave. Other candidates become barriers.");
+  else if(game.phase==="choose")inspect("Choose your defender","Keep 1","Bind matching pieces or select one defender to keep.",game.race&&game.pending?"Keep one defender to catch up.":"Your other candidates become barriers.");
   else inspect("Ready to defend","Ready","Bind compatible defenders or remove older tiles.","");
 }
 let shownPreview=null;
@@ -623,7 +626,7 @@ function renderDamageRanking(){
 }
 function updateHud(){
   renderDamageRanking();
-  $("wave").textContent=waveNumber(game.wave);
+  $("wave").textContent=game.race?Math.max(1,game.chapter):waveNumber(game.wave);
   if(game.phase==="combat"){
     const seconds=Math.floor(game.waveSeconds??0);
     const clock=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
@@ -763,7 +766,7 @@ function renderUI(){
   $("combine").disabled=!recipe&&!options.length;
   $("combine").textContent="Bind";
   $("combine").setAttribute("aria-label",recipe?"Bind to create "+recipe.name:"Bind selected element: choose from "+options.length+" distinct tower results");
-  $("keep").textContent="Keep and Start";
+  $("keep").textContent=game.race?(game.pending?"Select & Continue":"Select & Start"):"Keep and Start";
   $("keep").disabled=game.selectedPlaced==null||!!(game.phase==="choose"&&recipe);
   $("seal").hidden=true;$("seal").disabled=true;
   showGuide();
@@ -774,11 +777,12 @@ function handleTile(x,z,mobId=null){
   if(orders.tap(x,z,mobId))return;
   if(bindingMoveId!==null){
     if(!landscape())return;
+    if(game.race)return raceSend("moveBinding",{id:bindingMoveId,x,z});
     const error=moveBindingResult(game,bindingMoveId,x,z);
     if(error){toast("Tap a highlighted original ingredient tile, or Cancel move.");return;}
     clearBindingMove();scene.update(game);renderUI();toast("Result moved. You can move it again before the wave.");return;
   }
-  if(targetingTower!==null){const id=targetingTower;targetingTower=null;if(x!=null&&z!=null&&setTowerTarget(game,id,x,z)){game.message="Target set.";scene.update(game);renderUI();}else{game.message="Choose a target inside the tower range.";renderUI();}return;}
+  if(targetingTower!==null){const id=targetingTower;targetingTower=null;if(game.race)return raceSend("aim",{id,x,z});if(x!=null&&z!=null&&setTowerTarget(game,id,x,z)){game.message="Target set.";scene.update(game);renderUI();}else{game.message="Choose a target inside the tower range.";renderUI();}return;}
   if(!landscape())return;
   recipeFocus=null;recipeDestination=null;game.recipeHighlightIds=[];
   if(game.phase==="combat"){
@@ -1078,6 +1082,7 @@ $("destroy").onclick=()=>{
   const tower=game.towers.find(t=>at(t,tile.x,tile.z));
   const name=tower?.name||"paper barrier";
   if(!window.confirm("Destroy "+name+" permanently? This frees the tile but gives no refund."))return;
+  if(game.race)return raceSend("destroy",{x:tile.x,z:tile.z});
   const err=demolishTile(game,tile.x,tile.z);
   if(err){toast(err);return;}
   clearSelection();scene.update(game);renderUI();toast("Removed.",tower?.type);
@@ -1087,12 +1092,14 @@ $("keep").onclick=()=>{
   const ids=[id];
   const otherMixed=game.placements.filter(p=>!ids.includes(p.id)&&p.mixedKeeper);
   if(otherMixed.length&&!window.confirm("Other crafted candidates used retained towers. Starting combat will turn those candidates into barriers. Continue?"))return;
+  if(game.race)return raceSend("select",{id});
   const err=confirmKeeper(game,...ids);if(err){toast(err);return;}
   shownPhase=game.phase;clearSelection();scene.update(game);renderUI();
 };
 function executeBinding(destinationId,...ids){
   clearBindingMove();
   const pieces=ids.map(id=>bindingPool(game).find(t=>t.id===id)).filter(Boolean).map(t=>({...t}));
+  if(game.race)return raceSend("bind",{destinationId,ids});
   const err=combineAt(game,destinationId,...ids);if(err){toast(err);return;}
   upcomingInspection=null;closeStatInfo();
   const result=bindingPool(game).find(t=>t.id===game.selectedTowers[0]);
@@ -1196,6 +1203,7 @@ function openBindingOptions(source,required=[source.id],exact=false){
   dialog.showModal();
 }
 $("undoBinding").onclick=()=>{
+  if(game.race)return raceSend("undoBinding",{id:game.selectedTowers[0]});
   const err=undoBinding(game,game.selectedTowers[0]);
   if(err){toast(err);return;}
   clearSelection();scene.update(game);renderUI();toast(game.message);
@@ -1214,6 +1222,7 @@ $("combine").onclick=()=>{
 };
 $("seal").onclick=()=>{const err=startCombat(game);if(err){toast(err);return;}shownPhase=game.phase;clearSelection();scene.update(game);renderUI();};
 function restart(){
+  if(game.race){location.href="./";return;}
   guided=false;
   clearBindingMove();collapseCameraControls();
   setWavePreviewExpanded(false);
@@ -1422,7 +1431,11 @@ function beginMatch(){
 };
 $("beginFight").onclick=beginMatch;
 renderUI();
-openScrollSelection();
+if(new URLSearchParams(location.search).has("rush")){
+  $("scrollSelection").hidden=true;
+  Promise.all([import("./rush.js?v=shared1"),import("./rush-board.js?v=shared1")])
+    .then(([network,boards])=>mountRace(network,boards)).catch(e=>{console.error(e);alert("Could not load multiplayer. Refresh to retry.");});
+}else openScrollSelection();
 
 $("guidedMode").disabled=false;
 $("guidedMode").onclick=()=>{
@@ -1432,3 +1445,85 @@ $("guidedMode").onclick=()=>{
   $("modeStart").hidden=true;
   beginMatch();
 };
+
+function mountRace({startRush},{syncBoard,seatsFrom}){
+  let drafting=false,focused=false;
+  function planner(banned,deadline,submit){
+    if(!drafting){
+      drafting=true;
+      $("modeStart").hidden=true;
+      openScrollSelection();
+      const excluded=$("scrollChoices").children[SCROLL_ROOTS.indexOf(banned)];
+      excluded.disabled=true;
+      excluded.title="Banned this match";
+      excluded.style.opacity=".32";
+      $("beginFight").onclick=()=>{if(validScrolls(chosenScrolls)&&!chosenScrolls.includes(banned))submit([...chosenScrolls]);};
+    }
+    $("beginFight").textContent="Lock scrolls · "+Math.max(0,Math.ceil((deadline-Date.now())/1000))+"s";
+  }
+  const rows=["▼","▶","▲","◀"].map((arrow,i)=>{
+    const row=makeNode("div","",""),name=makeNode("span","",""),hp=makeNode("b","",""),count=makeNode("i","","");
+    row.append(name,hp,count);$("raceScores").append(row);
+    return p=>{
+      name.textContent=arrow+" "+(i?p.name:"You");
+      name.title=p.name;
+      hp.textContent=p.board.lives+" ♥";
+      count.textContent=p.board.lives>0?p.board.used+"/7":"Out";
+      row.style.opacity=p.board.lives>0?"1":".55";
+    };
+  });
+  function focus(own){
+    focused=own;
+    if(own)scene.resetCamera();else scene.overview();
+    $("raceFocus").textContent=own?"Show all mazes":"Focus my maze";
+  }
+  $("raceFocus").onclick=()=>focus(!focused);
+  cameraFocus.addEventListener("click",()=>{focused=true;$("raceFocus").textContent="Show all mazes";});
+  function play(state,action){
+    const players=seatsFrom(state.players,state.seat),me=players[0];
+    const initial=!game.race,chapter=game.chapter,oldPhase=game.phase;
+    const pieces=action?.type==="bind"?bindingPool(game).filter(t=>action.ids.includes(t.id)):[];
+    if(initial){
+      disposePlanner?.();disposePlanner=null;
+      $("scrollSelection").hidden=$("modeStart").hidden=true;
+      $("raceHud").hidden=false;
+      scene.shareTable();
+    }
+    game=syncBoard(initial?null:game,me,false);
+    game.chapter=state.chapter;
+    if(initial||chapter!==state.chapter||action?.type==="select")game.wavePlans=state.preview?[state.preview]:[];
+    for(let i=0;i<4;i++){
+      rows[i](players[i]);
+      if(!i)continue;
+      const view=scene.neighbours[i-1];
+      const board=syncBoard(view.game,players[i],true);
+      if(!view.game)view.attach(board);else view.update(board);
+    }
+    if(initial){scene.attach(game);focus(false);}
+    if(state.phase==="finished"||state.phase==="error"){
+      game.phase="gameover";
+      const title=state.phase==="error"?"Room stopped":state.draw?"Draw":state.winner===state.seat?"Victory":state.players[state.winner].name+" wins";
+      clearSelection();renderUI();
+      $("inspectTitle").textContent=title;
+      $("retry").textContent="Leave";
+      toast(title);
+      return;
+    }
+    if(action||initial||oldPhase!==game.phase){
+      clearSelection();
+      const piece=action?.type==="place"?game.placements.find(t=>at(t,action.x,action.z)):
+        action?.type==="bind"?bindingPool(game).find(t=>!pieces.some(p=>p.id===t.id)&&pieces.some(p=>at(t,p.x,p.z))):null;
+      if(piece){
+        game.inspectedTile={x:piece.x,z:piece.z};
+        game.selectedTowers=[piece.id];
+        if(game.phase==="choose"&&game.placements.includes(piece))game.selectedPlaced=piece.id;
+        if(pieces.length)scene.bindingEffect(pieces,piece);
+      }
+    }
+    shownPhase=game.phase;shownWave=game.wave;
+    if(!initial&&chapter!==game.chapter)toast(state.players[state.lastSeal].name+" started Wave "+game.chapter);
+    if(initial||action||chapter!==game.chapter||oldPhase!==game.phase)renderUI();
+    scene.update(game);
+  }
+  raceSend=startRush({play,planner,icon:towerIcon,toast});
+}

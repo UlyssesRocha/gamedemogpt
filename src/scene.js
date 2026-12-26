@@ -176,8 +176,9 @@ export class AtlasScene {
     lightAtlas(this.scene);
     this.desk=makeWritingDesk();this.scene.add(this.desk.root);
     }
-    const atlas=makeFloatingAtlas(SIZE);this.atlas=atlas;
-    atlas.root.add(makeDeskContactShadow(SIZE));this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
+    const atlas=embedded?.atlas?{root:embedded.atlas.root.clone()}:makeFloatingAtlas(SIZE);this.atlas=atlas;
+    if(!embedded?.atlas)atlas.root.add(makeDeskContactShadow(SIZE));
+    this.scene.add(atlas.root);this.corruption=new WorldCorruption(this.scene,SIZE);this.impacts=0;
     this.markers=group();this.scene.add(this.markers);
     this.goldTrail=group();this.goldTrail.visible=false;this.scene.add(this.goldTrail);
     const stroke=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
@@ -249,6 +250,37 @@ export class AtlasScene {
     this.resize();
     requestAnimationFrame(t=>this.tick(t));
     }else this.last=performance.now();
+  }
+  // Rotate each neighbour around the shared entrance. The local origin and
+  // raycaster stay unchanged so only the foreground maze accepts input.
+  shareTable(){
+    if(this.neighbours)return;
+    const corner=8.92;
+    this.desk.root.position.set(-corner,0,-corner);
+    for(const prop of this.desk.root.children.slice(1))prop.visible=false;
+    this.controls.minZoom=.32;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
+    const pool=this.markers.children[0];
+    pool.scale.set(2.37,1,2.37);
+    pool.position.set(-corner-1.185,.13,-corner-1.185);
+    this.neighbours=[1,2,3].map(turn=>{
+      const root=group();
+      root.rotation.y=turn*Math.PI/2;
+      root.position.set(corner,0,corner).applyAxisAngle(new THREE.Vector3(0,1,0),root.rotation.y);
+      root.position.add(new THREE.Vector3(-corner,0,-corner));
+      this.scene.add(root);
+      const view=new AtlasScene(this.canvas,null,null,{root,atlas:this.atlas,renderer:this.renderer,camera:this.camera,controls:this.controls});
+      view.sharedPool=pool;
+      return view;
+    });
+    this.overview();
+  }
+  overview(){
+    this.resetCamera();
+    const offset=new THREE.Vector3(-6.45,0,-6.45);
+    this.camera.position.add(offset);this.controls.target.add(offset);
+    this.camera.zoom=Math.min((this.camera.right-this.camera.left)/52,(this.camera.top-this.camera.bottom)/44);
+    this.camera.updateProjectionMatrix();this.controls.update();
   }
   resize() {
     const w=Math.max(1,this.canvas.parentElement.clientWidth),h=Math.max(1,this.canvas.parentElement.clientHeight);
@@ -382,6 +414,7 @@ export class AtlasScene {
   attach(game) {
     disposeChildren(this.scrollObjects);this.scrollRitual=null;
     this.markers.children.forEach((m,i)=>{m.visible=i===0||i===6||!["select","attune"].includes(game.phase);});
+    if(this.sharedPool)this.markers.children[0].visible=false;
     this.game=game;this.signature="";this.bindSignature="";this.rangeKey=null;this.attacks.clear();this.mobInk.clear();this.mobLifecycle.clear();this.corruption.reset();this.impacts=0;for(const m of this.markers.children)m.userData.endpoint?.reset();
     this.sealRoute=null;this.sealWave=null;for(const seal of this.markers.children)resetChapterSeal(seal);
     disposeChildren(this.enemyObjects);this.enemyMap.clear();
@@ -446,10 +479,16 @@ export class AtlasScene {
     for(const e of game.enemies) {
       if(!this.enemyMap.has(e.id)){
         const obj=makeMob(e.variant,e.categoryColor,e.tier,e.boss);obj.userData.mobId=e.id;
-        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];if(!e.summoned&&e.variant!=="shard")entry.userData.endpoint.spawn(e.x-8-entry.position.x,e.z-8-entry.position.z,now,e.boss);this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
+        this.mobLifecycle.prepare(obj,e,now);const entry=this.markers.children[0];if(!e.summoned&&e.variant!=="shard"){
+          const pool=this.sharedPool??entry;
+          const point=new THREE.Vector3(e.x-8,0,e.z-8);
+          if(this.embedded)point.applyEuler(this.scene.rotation).add(this.scene.position);
+          point.sub(pool.position).divide(pool.scale);
+          pool.userData.endpoint.spawn(point.x,point.z,now,e.boss);
+        }this.enemyMap.set(e.id,obj);this.enemyObjects.add(obj);
       }
       const visual=this.enemyMap.get(e.id);
-      if(this.embedded){if(!visual.userData.networkTarget)visual.position.set(e.x-8,.10,e.z-8);visual.userData.networkTarget=new THREE.Vector3(e.x-8,.10,e.z-8);}
+      if(this.embedded||game.race){if(!visual.userData.networkTarget)visual.position.set(e.x-8,.10,e.z-8);visual.userData.networkTarget=new THREE.Vector3(e.x-8,.10,e.z-8);}
       else visual.position.set(e.x-8,e.flying?.60:.10,e.z-8);
       visual.visible=!e.invisible||!!e.revealed;
       this.mobLifecycle.observe(visual,e,game.shots,now,reduced);
@@ -743,7 +782,7 @@ export class AtlasScene {
       this.sealRoute=game.route;this.sealIndices=checkpointIndices(game.route);
 
     }
-    const states=checkpointStates(game,this.sealIndices);
+    const states=checkpointStates(game.race&&game.enemies.length?{...game,phase:"combat",waveFrontier:Math.max(...game.enemies.map(e=>e.progress))}:game,this.sealIndices);
     this.animateGoldTrail(states.indexOf("focus"),t,reduced);
     this.markers.children.forEach((seal,i)=>animateChapterSeal(seal,states[i],t,reduced,game.wave===1&&(!this.embedded||i!==0)));
   }
@@ -753,7 +792,7 @@ export class AtlasScene {
     if(!this.embedded){if(this.orbit)this.advanceOrbit(t);else this.controls.update();}
     this.animateBindMarkers(t);
     const reduced=this.reducedMotion.matches;
-    animateWallFlames(t,reduced);
+    if(!this.embedded)animateWallFlames(t,reduced);
     this.desk.animate(t,reduced);this.tileHighlights.animate(t,reduced);
     this.animateSeals(t,reduced);this.animateScrollRitual(t);
     const combat=this.game?.phase==="combat"||!!this.game?.race&&this.game.enemies.length>0,enemies=combat?(this.game.enemies??[]).filter(e=>e.hp>0&&!e.escaped):[],states=new Map([...(this.game?.towers??[]),...(this.game?.placements??[])].map(x=>[x.id,x]));
@@ -769,7 +808,7 @@ export class AtlasScene {
     }
     for(const e of this.game?.enemies??[]){
       const visual=this.enemyMap.get(e.id);if(visual){
-        if(this.embedded&&visual.userData.networkTarget)visual.position.lerp(visual.userData.networkTarget,reduced?1:1-Math.exp(-dt*15));
+        if((this.embedded||this.game.race)&&visual.userData.networkTarget)visual.position.lerp(visual.userData.networkTarget,reduced?1:1-Math.exp(-dt*15));
         const route=this.game.activeRoutes?.get(e.wave)??this.game.route;
         // Integrate pose time and stride separately so changes never snap the feet.
         const rate=this.game.turbo?(this.game.rushSpeed===1.5?1.25:.7):1;
@@ -792,7 +831,9 @@ export class AtlasScene {
     this.corruption.animate(t,reduced,this.objects,this.markers);
     this.mobInk.update(this.game,t,reduced);
     this.attacks.animate(t,this.enemyMap,reduced,this.camera.zoom>=(this.embedded?3.1:1.65));
-    if(!this.embedded){this.renderer.render(this.scene,this.camera);
+    if(!this.embedded){
+      for(const view of this.neighbours??[])if(view.game)view.tick(t);
+      this.renderer.render(this.scene,this.camera);
     requestAnimationFrame(time=>this.tick(time));}
   }
 }

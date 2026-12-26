@@ -1,0 +1,20 @@
+#raceLobby,#raceHud{background:var(--glass);border:1px solid var(--border);box-shadow:var(--frame);border-radius:12px;color:var(--ivory)}
+#raceLobby{position:absolute;right:6vw;top:50%;transform:translateY(-50%);width:min(46vw,475px);max-height:92dvh;overflow:auto;padding:clamp(12px,2vw,26px);font-size:clamp(12px,1.25vw,16px)}
+#raceLobby :is(input,button){padding:.6em;border:1px solid var(--border);border-radius:8px;font:inherit;margin:3px 0}
+#raceLobby input{width:100%;background:var(--inset);color:var(--ivory)}
+#raceLobby :is(small,a){color:var(--muted)}
+#raceLobby #entry small{display:block;margin:4px 0 12px}
+#raceLobby :is(#host,#join,#confirm){width:100%;background:var(--action);color:var(--ink);font-weight:700}
+#raceLobby #options{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#raceLobby #options button{display:flex;gap:6px;align-items:center;text-transform:capitalize}
+#raceLobby #options .picked{outline:2px solid var(--gold)}
+#raceLobby #players{white-space:pre-line;margin:8px 0;overflow-wrap:anywhere}
+#raceLobby #notice{color:var(--gold);margin:8px 0}
+#raceLobby #title{font:700 1.3em Georgia;color:var(--gold);margin:.5em 0}
+#raceHud{pointer-events:auto;padding:4px 7px;width:clamp(146px,17vw,212px);font-size:clamp(10px,1vw,14px);font-variant-numeric:tabular-nums}
+#raceScores>div{display:grid;grid-template-columns:1fr auto auto;gap:6px;line-height:1.55}
+#raceScores span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#raceScores b{color:var(--gold)}
+#raceFocus{min-height:24px;width:100%;font:inherit;font-weight:700;color:var(--gold);padding:4px;background:var(--card)}
+#raceScores i{font-style:normal;color:var(--muted)}
+@media(orientation:portrait){#raceLobby{width:90vw;right:5vw;top:58%;max-height:74dvh}}

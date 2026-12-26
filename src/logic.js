@@ -963,6 +963,7 @@ function prepareWavePlans(game,rng){
   });
 }
 export function upcomingWave(game){
+  if(game.race)return game.wavePlans?.[0];
   if(game.turbo)return game.pairs?.[game.phase==="combat"?1:0];
   return game.wavePlans?.find(plan=>plan.wave===game.wave+(game.phase==="combat"?1:0));
 }

@@ -25,6 +25,7 @@
     }
     #app { --bottom:calc(15px + env(safe-area-inset-bottom)); }
   </style>
+  <link rel="stylesheet" href="./rush.css?v=shared1">
 </head>
 <body>
   <small id="buildVersion"></small>
@@ -181,11 +182,30 @@
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 5V17L15 23L12 36H8V42H40V36H36L33 23L39 17V5H31V11H27V5H21V11H17V5Z M15 23H33 M12 36H36 M24 28V32"/></svg>
         <span>Single Player<small>Endless waves</small></span>
       </button>
-      <button id="raceMode" class="mode-option" type="button" onclick="location.href='./rush.html'">
+      <button id="raceMode" class="mode-option" type="button" onclick="location.href='./?rush=1'">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 5L15 7L36 31L31 36L7 15Z M27 39L39 27 M34 34L42 42 M41 5L33 7L26 15L33 22L41 15Z M15 26L10 31L17 38L22 33 M9 27L21 39 M14 34L6 42"/></svg>
         <span>Multiplayer<small>Wave Rush · 4 players</small></span>
       </button>
     </div>
+    <div id="raceLobby" hidden><div id="entry">
+<p>Place seven towers and keep one. The first player to confirm each round sends a wave to everyone.</p>
+<input id="name" maxlength="24" placeholder="Nickname" aria-label="Nickname">
+<button class="primary" id="host">Host game</button>
+<small>Host on this device. Keep this tab open and the screen awake. Leaving ends the match.</small>
+<button id="create" hidden>Create server room</button>
+<input id="code" placeholder="Room code" aria-label="Room code" maxlength="13" autocapitalize="characters">
+<button id="join">Join room</button>
+<label hidden style="display:block;font-size:13px"><input type="checkbox" id="remote" style="width:auto"> Test WebRTC between tabs</label>
+</div>
+<div id="match" hidden>
+<small id="room"></small> <button id="copy">Copy invite</button>
+<small id="hosting"></small><div id="players"></div><h2 id="title"></h2>
+<div id="detail"></div><div id="options"></div>
+<button id="confirm" class="primary" hidden></button>
+</div>
+<div role="status" id="notice"></div>
+<a href="./">Home</a> · <a href="./?rush=1">New session</a>
+</div>
   </section>
   <script>document.getElementById("soloMode").addEventListener("click",()=>{document.getElementById("modeStart").hidden=true;});</script>
   <div id="app" data-phase="select">
@@ -218,6 +238,7 @@
         <button id="skipGuide" aria-label="Dismiss guide" type="button">×</button>
       </aside>
       <div class="hud-right">
+        <aside id="raceHud" hidden aria-label="Live players"><button id="raceFocus" type="button">Focus my maze</button><div id="raceScores"></div></aside>
         <section id="damageRanking" class="damage-ranking" aria-label="Tower damage ranking" hidden>
           <button id="damageToggle" class="damage-toggle" type="button" aria-expanded="false" aria-controls="damageBody" title="Show tower damage ranking"><span aria-hidden="true">▥</span><strong>Damage</strong><span id="damageTotal">0</span><span class="damage-chevron" aria-hidden="true">⌄</span></button>
           <div id="damageBody" hidden><div id="damageRound" class="damage-round"></div><div id="damageRows" class="damage-rows" role="region" aria-label="Towers ranked by damage" tabindex="0"></div></div>
@@ -349,6 +370,6 @@
     <div id="toast" class="toast" role="alert" hidden></div>
     <div id="orientation" class="orientation" role="status"><div><span class="rotate-symbol">▱ ↻</span><h1>Turn your phone</h1><p>Mazequill is designed for landscape play.</p></div></div>
   </div>
-  <script type="module" src="./src/app.js?v=wax4"></script>
+  <script type="module" src="./src/app.js?v=shared1"></script>
 </body>
 </html>

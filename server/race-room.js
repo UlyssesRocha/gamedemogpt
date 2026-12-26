@@ -91,17 +91,20 @@ export class RaceRoom{
     if(alive.length<=1){this.phase="finished";this.winner=alive[0]?.seat??null;this.draw=alive.length===0;}
   }
   snapshot(seat,compact=false){
-    return {phase:this.phase,seat,chapter:this.chapter,deadline:this.deadline,banned:this.banned,lastSeal:this.lastSeal,winner:this.winner,draw:this.draw,
+    const nextWave=this.chapter+1;
+    this.preview??=null;
+    if(this.phase==="race"&&this.preview?.wave!==nextWave)this.preview=planWave(nextWave,this.randomFor(nextWave+1000000));
+    return {preview:this.preview,phase:this.phase,seat,chapter:this.chapter,deadline:this.deadline,banned:this.banned,lastSeal:this.lastSeal,winner:this.winner,draw:this.draw,
       players:this.players.map(p=>{
         const g=p.game;
         return {seat:p.seat,name:p.name,voted:p.vote!==null,vote:this.phase==="ban"?null:p.vote,drafted:!!p.roots,
           roots:this.phase==="draft"&&p.seat!==seat?null:p.roots,eliminatedAt:p.eliminatedAt,
-          board:compact&&g&&p.seat!==seat?{wave:g.wave,lives:g.lives,used:g.used.length,count:g.enemies.length}:g?{count:g.enemies.length,wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:g.wave===this.chapter+1&&g.phase==="choose",next:g.hand[g.selectedHand],pending:this.chapter+1-g.wave,
+          board:g?{count:g.enemies.length,wave:g.wave,lives:g.lives,kills:g.kills,phase:g.phase,used:g.used.length,canSeal:g.wave===this.chapter+1&&g.phase==="choose",next:p.seat===seat?g.hand[g.selectedHand]:undefined,time:g.time,pending:this.chapter+1-g.wave,
             activeWaves:g.activeWaves.map(w=>({wave:w.wave,route:w.route,remaining:w.plan.roster.length-w.spawned+g.enemies.filter(e=>e.wave===w.wave).length})),
             undoable:p.seat===seat?[...g.towers,...g.placements].filter(t=>canUndoBinding(g,t.id)).map(t=>t.id):[],
             towers:g.towers,placements:g.placements,walls:[...g.walls],olderTiles:p.seat===seat?[...g.olderTiles]:[],route:g.route,
-            enemies:compact?g.enemies.map(({x,z,hp,maxHp,flying,wave})=>({x,z,hp,maxHp,flying,wave})):g.enemies,
-            shots:g.shots,events:compact?[]:p.events,eventSeq:p.eventSeq,message:g.message}:null};
+            enemies:g.enemies,
+            shots:g.shots,events:compact?p.events.slice(-12):p.events,eventSeq:p.eventSeq,message:g.message}:null};
       })};
   }
 }
